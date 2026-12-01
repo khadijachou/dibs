@@ -26,6 +26,7 @@ function harness({ reads, block, outcome = 'ok', goals = [], saved = null, sendT
     saveSwitch: (rec) => { store = rec },
     clearSwitch: () => { store = null },
     now: () => 123,
+    sleep: async () => {}, // instant: the retry loop never waits real seconds in tests
     demo,
   }
   return { io, calls, store: () => store }
@@ -158,4 +159,27 @@ test('finishSwitch recovery: no saved switch, target must be a checked pool', as
   const r = await finishSwitch({ to: { address: MINT, name: 'Mint Pool' }, address: 'a', io: h.io })
   assert.equal(r.ok, true)
   assert.equal(h.calls.update.newDelegation, MINT)
+})
+
+test('finishSwitch confirms on a later read: a tx not visible on the first read is not a failure', async () => {
+  // precheck read, then two reads where step 2 is not visible yet, then the confirming read.
+  const h = harness({ reads: [
+    st({ inactive: 10000, from: FROM }),
+    st({ inactive: 10000, from: FROM, delegation: GARUDA }),
+    st({ inactive: 10000, from: FROM, delegation: GARUDA }),
+    st({ active: 10000, delegation: MINT }),
+  ], block: RELEASE, saved })
+  const r = await finishSwitch({ to: { address: MINT, name: 'Mint Pool' }, address: 'a', io: h.io })
+  assert.equal(r.ok, true)
+  assert.equal(h.store(), null) // cleared only after it was confirmed
+})
+
+test('finishSwitch stays unconfirmed (and keeps the pointer) when step 2 never becomes visible', async () => {
+  const reads = [st({ inactive: 10000, from: FROM })]
+  for (let i = 0; i < 6; i++) reads.push(st({ inactive: 10000, from: FROM, delegation: GARUDA }))
+  const h = harness({ reads, block: RELEASE, saved })
+  const r = await finishSwitch({ to: { address: MINT, name: 'Mint Pool' }, address: 'a', io: h.io })
+  assert.equal(r.ok, false)
+  assert.equal(r.why, 'unconfirmed')
+  assert.ok(h.store(), 'pointer kept for the done state to clear on the next load')
 })

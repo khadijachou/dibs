@@ -79,7 +79,3 @@ export const pausedActions = (state) => PAUSING.has(typeof state === 'string' ? 
 
 // True while a switch is under way (the stake checks must report no gap and no finished unlock). Same set as pausedActions.
 export const isSwitching = pausedActions
-
-// A cheap synchronous gate for the flow screens (Add, Unlock): a saved switch means moving or ready, when every money
-// action is paused. Returns the saved switch or null. Recovery (no saved pointer) is handled by the Savings/Home banner.
-export const savedSwitchNow = () => switchStore.get()

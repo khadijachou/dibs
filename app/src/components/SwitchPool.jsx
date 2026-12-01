@@ -1,19 +1,19 @@
-// Switch pool (v1.9), the screens around lib/switchFlow.js. One hook, useSwitchController, reads the chain and owns the
-// sheet state; Savings and Home both mount it. Savings also puts the "Change" button in its Pool row (via onChange).
-// Every money send goes through lib/switchFlow.js, which re-reads the chain and refuses an early or wrong step; nothing
-// here sends without it. Display and orchestration only.
+// Switch pool (v1.9), the screens around lib/switchFlow.js. useSwitchController reads the chain and owns the sheet
+// state; Savings and Home both mount it. useSwitchGate is the lighter read other screens use to pause their own money
+// actions (Add, Unlock, purchase, restake) from the chain, so recovery (nothing saved) pauses them too. Every money
+// send goes through lib/switchFlow.js, which re-reads the chain and refuses an early or wrong step.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Icon, Notice, Sheet } from './ui.jsx'
 import { getBlockNumber, isDemo, readStaker } from '../lib/nimiq.js'
 import { listGoals } from '../lib/goals.js'
 import { itemName } from '../lib/itemName.js'
-import { switchState, switchStore, BLOCK_GOAL } from '../lib/poolSwitch.js'
+import { switchState, switchStore, pausedActions, BLOCK_GOAL } from '../lib/poolSwitch.js'
 import { startSwitch, finishSwitch } from '../lib/switchFlow.js'
 import { loadPools } from '../lib/poolsApi.js'
 import { checkedPool, currentPool, isChecked, sameAddress } from '../lib/pools.js'
 import { poolName } from '../lib/pace.js'
-import { releaseAtMs, releaseBlockOf } from '../lib/release.js'
+import { releaseAtMs } from '../lib/release.js'
 import { readyTimeText } from './ReleaseClock.jsx'
 import { SwitchPoolSheet } from './PoolPicker.jsx'
 import { track } from '../lib/stats.js'
@@ -27,9 +27,36 @@ function releaseAtOf(st, block) {
   return releaseAtMs(from, Number(block))
 }
 const timeStr = (ms, lang) => (ms != null ? readyTimeText(ms, lang) : null)
+const poolNameOf = (saved) => saved?.to?.name || checkedPool(saved?.to?.address)?.name || ''
 
-// The one controller. Reads st, block, goals, the saved switch and the demo flag; recomputes on `nonce`. onReload lets the
-// host (Savings) refresh its own figures after a send. Returns the banner card, the active sheet, and the Change entry.
+// Read the full switch state from the chain for this address, so every caller pauses the same way (moving, ready,
+// recovering, recovering-wait all pause). The saved pointer is the value until the read answers, so a saved switch
+// pauses instantly; recovery (nothing saved) pauses once the first read lands. Returns
+// { state, paused, pool, releaseAt, blockingItem, loading }.
+export function useSwitchGate(address) {
+  const { t } = useApp()
+  const [gate, setGate] = useState(() => {
+    const saved = switchStore.get()
+    return { state: saved ? 'moving' : 'idle', paused: Boolean(saved), pool: poolNameOf(saved), releaseAt: null, blockingItem: '', loading: true }
+  })
+  useEffect(() => {
+    let live = true
+    readStaker(address).then(async (st) => {
+      let block = null
+      try { block = Number(await getBlockNumber()) } catch { /* height unknown */ }
+      if (!live) return
+      const saved = switchStore.get()
+      const sw = switchState({ st, goals: listGoals(address), saved, block, demo: isDemo() })
+      const blocking = sw.reason === BLOCK_GOAL ? listGoals(address).find((g) => g.status === 'unlocking') : null
+      setGate({ state: sw.state, paused: pausedActions(sw.state), pool: poolNameOf(saved), releaseAt: releaseAtOf(st, block), blockingItem: blocking ? itemName(t, blocking, { title: true }) : '', loading: false })
+    }).catch(() => { if (live) setGate((g) => ({ ...g, loading: false })) })
+    return () => { live = false }
+  }, [address, t])
+  return gate
+}
+
+// The one controller. Reads st, block, goals, the saved switch and the demo flag; recomputes on `nonce`. onReload lets
+// the host (Savings) refresh its own figures after a send. Returns the banner card, the active sheet, and the Change entry.
 export function useSwitchController({ address, onReload }) {
   const { t, lang, toast } = useApp()
   const [nonce, setNonce] = useState(0)
@@ -37,7 +64,7 @@ export function useSwitchController({ address, onReload }) {
   const [pools, setPools] = useState(null)
   const [sheet, setSheet] = useState(null) // null | 'picker' | { kind:'before', to } | 'blocked' | 'recover'
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(null) // an error line shown in the open sheet
+  const [err, setErr] = useState(null) // 'start' | 'notyet' | 'checking': a line shown in the open sheet / Ready card
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
@@ -51,15 +78,14 @@ export function useSwitchController({ address, onReload }) {
       if (!live) return
       const saved = switchStore.get()
       const sw = switchState({ st, goals: listGoals(address), saved, block, demo: isDemo() })
-      // 'done': the chain already shows the new pool active but the pointer lingered (clear did not persist). Drop it.
-      if (sw.state === 'done') { switchStore.clear(); setRead({ st, block, sw: switchState({ st, goals: listGoals(address), saved: null, block, demo: isDemo() }) }); return }
+      // 'done': the chain already shows the new pool active but the pointer lingered (step 2 landed late). Drop it now.
+      if (sw.state === 'done') { switchStore.clear(); setRead({ st, block, sw: switchState({ st, goals: listGoals(address), saved: null, block, demo: isDemo() }) }); setErr(null); return }
       setRead({ st, block, sw })
     }).catch(() => { if (live) setRead(null) })
     return () => { live = false }
   }, [address, nonce])
 
-  // The pools list (cached for the session). Loaded once on mount so the "Change" button knows whether it can show
-  // (hidden when the list cannot load), and reused for the picker and recovery.
+  // The pools list (cached for the session). Loaded once on mount so "Change" knows whether it can show.
   const ensurePools = useCallback(() => {
     if (pools) return Promise.resolve(pools)
     return loadPools().then((p) => { if (alive.current) setPools(p); return p }).catch(() => null)
@@ -72,7 +98,6 @@ export function useSwitchController({ address, onReload }) {
   const releaseAt = releaseAtOf(st, block)
   const saved = sw?.saved || null
 
-  // --- actions ---
   const openChange = useCallback(() => {
     setErr(null)
     if (sw?.state === 'blocked') { setSheet('blocked'); return }
@@ -88,11 +113,11 @@ export function useSwitchController({ address, onReload }) {
     if (!alive.current) return
     setBusy(false)
     if (r.ok) { setSheet(null); track('pool_switch', { step: 'start' }); reload() }
-    else if (r.why === 'cancelled') { /* sheet stays open, no error line: the user chose to cancel */ }
+    else if (r.why === 'cancelled') { /* sheet stays open, no error line */ }
     else setErr('start')
   }, [busy, address, reload])
 
-  const doFinish = useCallback(async (to, { stay = false } = {}) => {
+  const doFinish = useCallback(async (to, { stay = false } = {}) => { // eslint-disable-line no-unused-vars
     if (busy) return
     setBusy(true); setErr(null)
     const r = await finishSwitch({ to, address })
@@ -104,38 +129,33 @@ export function useSwitchController({ address, onReload }) {
       toast(r.stayed ? t('sw_stayed', { pool: to.name }) : t('sw_done', { pool: to.name }))
       reload()
     } else if (r.why === 'cancelled') { /* nothing */ }
-    else { setErr('finish'); reload() } // refused/unconfirmed: keep the Ready card, re-read
+    else if (r.why === 'unconfirmed') { setErr('checking'); reload() } // landed but not visible yet: "Checking", the done state clears it next load
+    else { setErr('notyet'); reload() } // refused before the release / wrong state: "Not yet", keep the Ready card
   }, [busy, address, reload, toast, t])
 
-  // --- derived display ---
   const poolNameNow = poolName()
   const fromName = saved?.from?.name || poolNameNow
-  const toName = saved?.to?.name || (checkedPool(saved?.to?.address)?.name) || ''
+  const toName = poolNameOf(saved)
   const targetGone = saved && !isChecked(saved.to?.address)
-  // The goal whose unlock ends last (one unlock at a time, so usually the single unlocking goal).
-  const blockingGoal = sw?.reason === BLOCK_GOAL ? listGoals(address).find((g) => g.status === 'unlocking') : null
-
-  // Change shows only once the pools list has loaded (hidden when it cannot), and only from idle or blocked (a saved
-  // switch replaces it with the moving/ready banner). Blocked still shows it: tapping opens the Blocked sheet.
   const canChange = Array.isArray(pools) && pools.length >= 2 && (sw?.state === 'idle' || sw?.state === 'blocked')
 
-  // Banner: the card shown at the top of Savings and Home (moving / ready / recovering). null otherwise.
   let banner = null
   if (sw?.state === 'moving') banner = <MovingCard pool={toName} releaseAt={releaseAt} lang={lang} />
   else if (sw?.state === 'ready') banner = <ReadyCard pool={toName} oldPool={fromName} gone={targetGone} busy={busy} err={err}
     onFinish={() => doFinish({ address: saved.to.address, name: toName })} onStay={() => doFinish({ address: saved.from.address, name: fromName }, { stay: true })} />
-  else if (sw?.state === 'recovering') banner = <RecoverCard releaseAt={null} ready busy={busy} onPick={() => { ensurePools(); setSheet('recover') }} />
+  else if (sw?.state === 'recovering') banner = <RecoverCard ready busy={busy} onPick={() => { ensurePools(); setSheet('recover') }} />
   else if (sw?.state === 'recovering-wait') banner = <RecoverCard releaseAt={releaseAt} lang={lang} />
 
-  // Overlay: the active sheet.
   let overlay = null
-  if (sheet === 'picker') overlay = <SwitchPoolSheet pools={pools} currentAddress={currentPool()} onClose={() => setSheet(null)} onPick={onPick} />
-  else if (sheet?.kind === 'before') overlay = <BeforeStartSheet to={sheet.to} releaseAt={releaseAt} busy={busy} err={err} onClose={() => setSheet(null)} onGo={() => doStart(sheet.to)} />
-  else if (sheet === 'blocked') overlay = <BlockedSheet blockingGoal={blockingGoal} releaseAt={releaseAt} onClose={() => setSheet(null)} />
-  else if (sheet === 'recover') overlay = <SwitchPoolSheet pools={pools} currentAddress={null} title={t('sw_recover_title')} lead={t('sw_recover')} actionKey="sw_recover_use" onClose={() => setSheet(null)} onPick={(p) => doFinish({ address: p.address, name: p.name })} />
+  if (sheet === 'picker') overlay = <SwitchPoolSheet pools={pools} currentAddress={currentPool()} title={t('sw_pick_title')} onClose={() => setSheet(null)} onPick={onPick} />
+  else if (sheet?.kind === 'before') overlay = <BeforeStartSheet to={sheet.to} releaseAt={releaseAt} busy={busy} err={err === 'start'} onClose={() => setSheet(null)} onGo={() => doStart(sheet.to)} />
+  else if (sheet === 'blocked') overlay = <BlockedSheet item={read && sw?.reason === BLOCK_GOAL ? itemLabelOf(t, address) : ''} releaseAt={releaseAt} onClose={() => setSheet(null)} />
+  else if (sheet === 'recover') overlay = <SwitchPoolSheet pools={pools} currentAddress={null} title={t('sw_recover')} lead={t('sw_recover_sub')} onClose={() => setSheet(null)} onPick={(p) => doFinish({ address: p.address, name: p.name })} />
 
   return { sw, state: sw?.state || null, switching: ['moving', 'ready', 'recovering', 'recovering-wait'].includes(sw?.state), toName, loading: read == null, banner, overlay, onChange: openChange, canChange, poolName: poolNameNow }
 }
+
+const itemLabelOf = (t, address) => { const g = listGoals(address).find((x) => x.status === 'unlocking'); return g ? itemName(t, g, { title: true }) : '' }
 
 // --- cards and sheets ---
 
@@ -144,9 +164,8 @@ function MovingCard({ pool, releaseAt, lang }) {
   const time = timeStr(releaseAt, lang)
   return (
     <section className="card sw-card sw-moving">
-      <div className="sw-head"><span className="sw-ic"><Icon name="tabStake" size={18} /></span><b>{t('sw_moving_title', { pool })}</b></div>
-      <p>{time ? t('sw_moving_line', { pool, time }) : t('sw_moving_status')}</p>
-      {time && <p className="small sw-sub">{t('sw_moving_wait', { time })}</p>}
+      <div className="sw-head"><span className="sw-ic"><Icon name="tabStake" size={18} /></span><b>{t('sw_moving', { pool })}</b></div>
+      <p>{time ? t('sw_moving_sub', { time }) : t('sw_status')}</p>
     </section>
   )
 }
@@ -155,12 +174,13 @@ function ReadyCard({ pool, oldPool, gone, busy, err, onFinish, onStay }) {
   const { t } = useApp()
   return (
     <section className="card sw-card sw-ready">
-      <div className="sw-head"><span className="sw-ic coral"><Icon name="tabStake" size={18} /></span><b>{t('sw_ready_title', { pool })}</b></div>
-      <p>{gone ? t('sw_gone', { pool: oldPool }) : t('sw_ready_line', { pool })}</p>
-      {err && <p className="small sw-err">{t('sw_ready_not_yet')}</p>}
-      {!gone && <button type="button" className="btn" disabled={busy} onClick={onFinish}>{t('sw_ready_go', { pool })}</button>}
+      <div className="sw-head"><span className="sw-ic coral"><Icon name="tabStake" size={18} /></span><b>{gone ? t('sw_ready') : t('sw_ready')}</b></div>
+      <p>{gone ? t('sw_gone', { pool: oldPool }) : t('sw_ready_sub', { pool })}</p>
+      {err === 'checking' && <p className="small sw-sub">{t('sw_checking')}</p>}
+      {err === 'notyet' && <p className="small sw-err">{t('sw_not_yet')}</p>}
+      {!gone && <button type="button" className="btn" disabled={busy} onClick={onFinish}>{t('sw_finish', { pool })}</button>}
       <button type="button" className="sw-link" disabled={busy} onClick={onStay}>{t('sw_stay', { pool: oldPool })}</button>
-      {!gone && <p className="small sw-sub">{t('sw_ready_norush')}</p>}
+      {!gone && <p className="small sw-sub">{t('sw_no_rush')}</p>}
     </section>
   )
 }
@@ -170,26 +190,21 @@ function RecoverCard({ releaseAt, lang, ready, busy, onPick }) {
   const time = timeStr(releaseAt, lang)
   return (
     <section className="card sw-card sw-ready">
-      <div className="sw-head"><span className="sw-ic coral"><Icon name="tabStake" size={18} /></span><b>{t('sw_recover_title')}</b></div>
-      <p>{ready ? t('sw_recover') : time ? t('sw_recover_wait', { time }) : t('sw_moving_status')}</p>
-      {ready && <button type="button" className="btn" disabled={busy} onClick={onPick}>{t('sw_recover_pick')}</button>}
+      <div className="sw-head"><span className="sw-ic coral"><Icon name="tabStake" size={18} /></span><b>{t('sw_recover')}</b></div>
+      <p>{ready ? t('sw_recover_sub') : time ? t('sw_recover_wait', { time }) : t('sw_status')}</p>
+      {ready && <button type="button" className="btn" disabled={busy} onClick={onPick}>{t('sw_pick')}</button>}
     </section>
   )
 }
 
-// Before you start: four rows, the estimate, the go button and a ghost "Not now".
+// Before you move: the lead, four rows, the estimate, the go button and a ghost "Not now".
 function BeforeStartSheet({ to, releaseAt, busy, err, onClose, onGo }) {
   const { t, lang } = useApp()
   const time = timeStr(releaseAt, lang)
-  const rows = [
-    ['sw_start_r1_t', 'sw_start_r1_s'],
-    ['sw_start_r2_t', 'sw_start_r2_s'],
-    ['sw_start_r3_t', 'sw_start_r3_s'],
-    ['sw_start_r4_t', 'sw_start_r4_s'],
-  ]
+  const rows = [['sw_exp_1', 'sw_exp_1b'], ['sw_exp_2', 'sw_exp_2b'], ['sw_exp_3', 'sw_exp_3b'], ['sw_exp_4', 'sw_exp_4b']]
   return (
     <Sheet title={t('sw_start_title')} onClose={onClose}>
-      <p className="pool-lead">{t('sw_start_lead', { pool: to.name })}</p>
+      <p className="pool-lead">{t('sw_exp_lead')}</p>
       <div className="sw-rows">
         {rows.map(([tk, sk], i) => (
           <div className="sw-row" key={tk}>
@@ -198,42 +213,46 @@ function BeforeStartSheet({ to, releaseAt, busy, err, onClose, onGo }) {
           </div>
         ))}
       </div>
-      {time && <p className="small sw-estimate">{t('sw_start_estimate', { time })}</p>}
+      {time && <p className="small sw-estimate">{t('sw_exp_when', { time })}</p>}
       {err && <p className="small sw-err">{t('sw_start_failed')}</p>}
       <button type="button" className="btn tall gold" disabled={busy} onClick={onGo}>
-        {t('sw_start_go')}<small>{t('sw_start_go_sub')}</small>
+        {t('sw_go')}<small>{t('sw_go_sub')}</small>
       </button>
-      <button type="button" className="sw-link center" disabled={busy} onClick={onClose}>{t('sw_start_not_now')}</button>
+      <button type="button" className="sw-link center" disabled={busy} onClick={onClose}>{t('sw_not_now')}</button>
     </Sheet>
   )
 }
 
 // Blocked: an unlock is waiting (names the goal) or NIM is being unstaked outside Dibs.
-function BlockedSheet({ blockingGoal, releaseAt, onClose }) {
-  const { t, lang, go } = useApp()
+function BlockedSheet({ item, releaseAt, onClose }) {
+  const { t, lang, go, address } = useApp()
   const time = timeStr(releaseAt, lang) || ''
+  const blocking = item ? listGoals(address).find((g) => g.status === 'unlocking') : null
   return (
     <Sheet title={t('sw_blocked_title')} onClose={onClose}>
-      {blockingGoal
+      {item
         ? <>
-            <p className="pool-lead">{t('sw_blocked_line', { goal: itemName(t, blockingGoal, { title: true }), time })}</p>
-            <button type="button" className="btn tall" onClick={() => { onClose(); go('goal', { goalId: blockingGoal.id }) }}>{t('sw_blocked_open')}</button>
+            <p className="pool-lead">{t('sw_blocked', { item, time })}</p>
+            {blocking && <button type="button" className="btn tall" onClick={() => { onClose(); go('goal', { goalId: blocking.id }) }}>{t('sw_blocked_open')}</button>}
           </>
         : <p className="pool-lead">{t('sw_blocked_outside', { time })}</p>}
-      <button type="button" className="sw-link center" onClick={onClose}>{t('sw_blocked_close')}</button>
     </Sheet>
   )
 }
 
-// A paused-action notice (clock icon, soft butter background): shown on Add, Unlock and other money screens during a
-// switch. `which` picks the line. poolName names where the savings are moving.
-export function SwitchPausedNotice({ which = 'other', pool }) {
-  const { t } = useApp()
-  const key = which === 'add' ? 'sw_pause_add' : which === 'unlock' ? 'sw_pause_unlock' : which === 'ready' ? 'sw_pause_ready' : 'sw_pause_other'
-  return <Notice tone="wait" title={t('sw_moving_title', { pool })} sub={t(key, { pool })} />
+// A paused-action notice (clock icon, soft butter background). Reads the gate (state, pool, time) and picks the line:
+// recovery has no pool name (sw_pause_recover), ready points at finishing (sw_pause_ready), moving names pool and time.
+export function SwitchPausedNotice({ gate, which = 'other' }) {
+  const { t, lang } = useApp()
+  const { state, pool, releaseAt } = gate || {}
+  const time = releaseAt != null ? readyTimeText(releaseAt, lang) : ''
+  if (state === 'recovering' || state === 'recovering-wait') return <Notice tone="wait" title={t('sw_recover')} sub={t('sw_pause_recover')} />
+  if (state === 'ready') return <Notice tone="wait" title={t('sw_ready')} sub={t('sw_pause_ready', { pool })} />
+  const key = which === 'add' ? 'sw_pause_add' : which === 'unlock' ? 'sw_pause_unlock' : 'sw_pause_other'
+  return <Notice tone="wait" title={t('sw_moving', { pool })} sub={t(key, { pool, time })} />
 }
 
-// Home and Savings mount this for the banner + overlay. Home passes no onChange (it has no Pool row).
+// Home and Savings mount this for the banner + overlay.
 export function PoolSwitchBanner({ address, onReload }) {
   const { banner, overlay } = useSwitchController({ address, onReload })
   if (!banner && !overlay) return null

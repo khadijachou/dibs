@@ -15,7 +15,7 @@ import { fmtNim } from '../lib/format.js'
 // stakeGapExact); the whole number shown and sent is Math.ceil of it, and the real amount is read again at the tap from a
 // fresh staker (S2). free is the spendable wallet NIM beyond the ready goals' own NIM (lib/readyState.js freeNimOf).
 // n null because the wallet has no free NIM: no button, a muted line instead.
-export function RestakeButton({ gapExact }) {
+export function RestakeButton({ gapExact, switching = false }) {
   const { t, lang, address, toast } = useApp()
   const goals = listGoals(address)
   const [wallet, setWallet] = useState(null)
@@ -48,7 +48,7 @@ export function RestakeButton({ gapExact }) {
     setBusy(true)
     // Settling is re-checked from a fresh staker read at the tap (lib/earned.js settlingNow), never a stale screen flag.
     const settlingOf = (st) => settlingNow(st, listGoals(address), address)
-    const r = await startRestake({ address, goals: listGoals(address), readStaker, readWallet, stakeNim, settlingOf })
+    const r = await startRestake({ address, goals: listGoals(address), readStaker, readWallet, stakeNim, settlingOf, switching })
     setBusy(false)
     if (!r.ok) { if (r.why === 'pending' || r.why === 'settling') toast(t('deposit_pending_body')); return }
     window.dispatchEvent(new Event('dibs:goals')) // Savings shows the checking state; the watcher settles it

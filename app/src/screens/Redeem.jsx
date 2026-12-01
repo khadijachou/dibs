@@ -11,6 +11,7 @@ import { goalCardIssue } from '../lib/availability.js'
 import { CardIssue } from '../components/CardIssue.jsx'
 import { host, isDemo, payInvoice } from '../lib/nimiq.js'
 import { getUnlockState, settleGoal } from '../lib/unlockFlow.js'
+import { SwitchPausedNotice, useSwitchGate } from '../components/SwitchPool.jsx'
 import { invoiceMatchesPrice, parseInvoice } from '../lib/invoice.js'
 import { usdToNim } from '../lib/price.js'
 import { config } from '../lib/config.js'
@@ -35,6 +36,7 @@ const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''))
 
 export default function Redeem({ goalId }) {
   const { t, lang, address, prices, refreshBalance, back, go, reset, toast } = useApp()
+  const gate = useSwitchGate(address) // Switch pool (v1.9): the purchase's first step is paused while a switch is on
   const goal = getGoal(address, goalId)
   const item = goal && findItem(goal.itemId)
   const [email, setEmail] = useState(() => { try { return localStorage.getItem(EMAIL_KEY) || '' } catch { return '' } })
@@ -64,15 +66,17 @@ export default function Redeem({ goalId }) {
   // Get my card resumes from the chain: if NIM is still inactive or retired, the goal goes back to its unlock step.
   // Never while a payment is locked or an invoice is open (the payment may already have spent the NIM).
   useEffect(() => {
-    if (goal?.status !== 'ready' || readPayLock(goalId) || order) return undefined
+    // During a switch the chain shows inactive NIM that is not this goal's: never settle it (it would flip a ready goal
+    // to unlocking), and the paused flag keeps settleGoal from moving the status even if it slips through.
+    if (goal?.status !== 'ready' || readPayLock(goalId) || order || gate.paused) return undefined
     let live = true
     getUnlockState(goal, address).then((us) => {
       if (!live) return
-      const { goal: g } = settleGoal(address, getGoal(address, goalId), us)
+      const { goal: g } = settleGoal(address, getGoal(address, goalId), us, { paused: gate.paused || gate.loading })
       if (g && g.status !== 'ready') reset('goal', { goalId })
     }).catch(() => { /* chain unreadable: the payment flow stays as it is */ })
     return () => { live = false }
-  }, [goalId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [goalId, gate.paused]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The shop is the truth: confirmed paid = goal redeemed, lock removed, go to Done.
   const lockedOrderId = unknown ? (readPayLock(goalId)?.orderId || order?.orderId || null) : null // the order paid with an unknown outcome
@@ -373,13 +377,14 @@ export default function Redeem({ goalId }) {
           </>
         ) : null}
 
+        {gate.paused && !unavailable && <SwitchPausedNotice gate={gate} which="other" />}
         {!unavailable && <div className="bottom">
           {expired ? (
             <button type="button" className="btn" disabled={busy} onClick={() => { setOrder(null); setLeft(null) }}>{t('err_PAY_EXPIRED_cta')}</button>
           ) : apiMode && !order ? (
-            <button type="button" className="btn" disabled={busy || emailBad} onClick={getInvoice}>{busy ? t('loading_short') : t('redeem_continue')}</button>
+            <button type="button" className="btn" disabled={busy || emailBad || gate.paused} onClick={getInvoice}>{busy ? t('loading_short') : t('redeem_continue')}</button>
           ) : (
-            <button type="button" className="btn" disabled={busy || !parsed || locked || (check && !check.ok)} onClick={pay}>
+            <button type="button" className="btn" disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused} onClick={pay}>
               {busy ? t('redeem_paying') : locked ? t('err_PAY_UNKNOWN_cta') : apiMode ? t('redeem_pay_btn', { nim: fmtNim(payNim, lang) }) : t('redeem_pay')}
             </button>
           )}

@@ -38,8 +38,7 @@ import { txHash } from '../lib/history.js'
 import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDot, GoalStatus } from '../components/GoalStatus.jsx'
 import { getUnlockState, settleGoal } from '../lib/unlockFlow.js'
-import { savedSwitchNow } from '../lib/poolSwitch.js'
-import { SwitchPausedNotice } from '../components/SwitchPool.jsx'
+import { SwitchPausedNotice, useSwitchGate } from '../components/SwitchPool.jsx'
 import { ReadyBox, useReady } from '../components/ReadyState.jsx'
 import { CardTodayBlock } from '../components/CardToday.jsx'
 import { GoalWeekCard } from '../components/InsightsParts.jsx'
@@ -58,6 +57,8 @@ const movesOpened = new Set()
 // Without a mode: a new goal (created) opens on Add, anything else on Details.
 export default function Goal({ goalId, created, amount: preset, moveFrom = null, mode: modeParam, topUp = false }) {
   const { t, lang, address, balance, refreshBalance, back, canGoBack, go, reset, toast } = useApp()
+  // Switch pool (v1.9): paused read from the chain (moving, ready and recovery all pause), so recovery pauses too.
+  const gate = useSwitchGate(address)
   const [goal, setGoal] = useState(() => getGoal(address, goalId))
   const [hasStaker, setHasStaker] = useState(() => stakerFlag.get(address))
   const [stakerKnown, setStakerKnown] = useState(false) // true once the readStaker effect has answered (staker or none); stays false while pending or on a failed read
@@ -112,12 +113,12 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
       setHasStaker(true); stakerFlag.set(address)
       if (st.delegation) rememberPool(st.delegation) // name the user's own pool everywhere (v1.5)
       setStakerAddress(st.address || null)
-      const sum = stakeSummary(st, address)
+      const sum = stakeSummary(st, address, { switching: gate.paused }) // during a switch: no gap, no "Partly in your wallet"
       setEarned(sum.earned == null ? 0 : sum.byGoal[goalId] ?? 0) // this goal's share of Savings' figure; hidden when unknown
       setEarnedSince(sum.since)
       setPartly(sum.gap != null) // a gap: the status line says "Partly in your wallet" and opens Savings
     }).catch(() => { /* chain unreadable: keep the last known flag */ })
-  }, [address, goalId])
+  }, [address, goalId, gate.paused])
 
   // The live pool list, loaded once per session and ONLY on the Add screen of a first deposit, and only once the chain
   // read has confirmed there is no staker (stakerKnown). This keeps an existing staker with no local flag from ever
@@ -197,13 +198,16 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     const read = () => getUnlockState(getGoal(address, goalId), address).then((us) => {
       if (!live || !alive.current) return
       setUnlockSt(us)
-      const { goal: g } = settleGoal(address, getGoal(address, goalId), us)
+      // During a switch the chain state is not this goal's unlock: never settle it (a reached goal would be flipped).
+      // While the gate is still reading (loading), settle is paused too, so a recovery (no saved pointer, initial
+      // paused false) cannot flip the goal before the chain read lands. It re-runs once the gate answers.
+      const { goal: g } = settleGoal(address, getGoal(address, goalId), us, { paused: gate.paused || gate.loading })
       if (g) setGoal(g)
     }).catch(() => { /* chain unreadable: the Unlock screen says so; no state guessed here */ })
     read()
     const id = setInterval(read, 60_000)
     return () => { live = false; clearInterval(id) }
-  }, [address, goalId, unlockable, goal?.status]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [address, goalId, unlockable, goal?.status, gate.paused, gate.loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // An empty goal next to another open goal for the same card (a duplicate after a recovery): offer to delete it.
   const twin = goal && goal.status === 'saving' && saved === 0 ? openGoalFor(listGoals(address).filter((g) => g.id !== goal.id), goal.itemId) : null
@@ -213,9 +217,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   if (!goal) return null
   const reached = saved >= goal.targetNim
   const pct = progress(goal)
-  // Switch pool (v1.9): while the savings are moving to a new pool, Add NIM and Unlock are paused.
-  const savedSwitch = savedSwitchNow()
-  const switchPool = savedSwitch?.to?.name || ''
+  const switchPaused = gate.paused
   const amountNim = parseNim(amount)
   const p = planOf(goal)
   const brand = goalBrand(goal)
@@ -262,7 +264,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     audioContext() // inside the tap, before any await: unlocks the "NIM added" sound for when the deposit lands
     setProblem(null); setRecovered(null); setUnseen(false); setRpcDown(false)
     const nim = amountNim
-    if (invalid || busy || pending.get(address) || savedSwitch) return
+    if (invalid || busy || pending.get(address) || switchPaused) return
     setBusy(true)
     let st
     try {
@@ -439,11 +441,11 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
               onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }} />
           )}
           <p className="add-note"><span className="add-note-ic"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>
-          {savedSwitch && <SwitchPausedNotice which="add" pool={switchPool} />}
+          {switchPaused && <SwitchPausedNotice gate={gate} which="add" />}
           {problemNotices}
 
           <div className="bottom">
-            <button type="button" className="btn tall" disabled={busy || !!pend || invalid || balance == null || Boolean(savedSwitch)} onClick={add}>
+            <button type="button" className="btn tall" disabled={busy || !!pend || invalid || balance == null || switchPaused} onClick={add}>
               {pend ? t('deposit_button_waiting') : cantOpen ? t('goal_add_min', { min: MIN_NEW_STAKER_NIM }) : t('goal_add', { nim: fmtNim(amountNim, lang) })}
               {!pend && <small>{balance == null ? t('goal_waiting_balance') : cantOpen ? t('goal_add_min_sub', { amount: fmtNim(balance, lang) }) : p.pace.kind === 'ahead' && !flash ? t('add_extra') : t('confirm_hint')}</small>}
             </button>
@@ -477,7 +479,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
               {rs
                 ? <div className="m">{t('ready_saved_line')}<br />{t('ready_card_about', { price: fmtNim(rs.price, lang) })}</div>
                 : <div className="m">{t('goal_of2', { target: fmtNim(goal.targetNim, lang) })}<br />{t('goal_to_go', { amount: fmtNim(Math.round(remainingShown), lang) })}</div>}
-              <GoalStatus goal={goal} earned={earned} ready={rs} partly={partly} />
+              <GoalStatus goal={goal} earned={earned} ready={rs} partly={partly && !gate.paused} switching={gate.paused} />
             </div>
           </div>
           {rs && rs.kind !== 'covered' && <ReadyBox rs={rs} compact={goal.status !== 'ready'} /> /* unlocking: the short lines (the NIM is not back yet). Covered: no box (v1.1.12) */}
@@ -538,10 +540,10 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
           </section>
         )}
 
-        {savedSwitch && (goal.status === 'saving' || goal.status === 'unlocking') && <SwitchPausedNotice which={reached || goal.status === 'unlocking' ? 'unlock' : 'add'} pool={switchPool} />}
+        {switchPaused && (goal.status === 'saving' || goal.status === 'unlocking') && <SwitchPausedNotice gate={gate} which={reached || goal.status === 'unlocking' ? 'unlock' : 'add'} />}
         <div className="bottom">
           {goal.status === 'saving' && !reached && (
-            <button type="button" className="btn tall" disabled={Boolean(savedSwitch)} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</button>
+            <button type="button" className="btn tall" disabled={switchPaused} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</button>
           )}
           {withdrawing && (
             <button type="button" className="btn mint" onClick={() => go('unlock', { goalId: goal.id, mode: 'withdraw' })}>{t('manage_back')}</button>
@@ -551,7 +553,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
               ? <button type="button" className="btn gold" disabled>{t('goal_unlock')}</button>
               : unlockSt?.state === 'waiting' && unlockSt.releaseAt != null
               ? <button type="button" className="btn waiting" disabled>{t('card_get')}</button>
-              : <button type="button" className="btn gold" disabled={Boolean(savedSwitch)} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</button>
+              : <button type="button" className="btn gold" disabled={switchPaused} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</button>
           )}
           {goal.status === 'ready' && !goalCardIssue(goal) && (
             <button type="button" className="btn gold" onClick={flip.start}>{t('goal_buy', { name: itemName(t, goal) })}{rs?.kind === 'short' && <small>{t('ready_buy_sub')}</small>}</button>

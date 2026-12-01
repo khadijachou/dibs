@@ -51,14 +51,14 @@ export function PoolRow({ pools, value, onChange, disabled }) {
 // Switch mode (v1.9): pick where to MOVE the savings. The current pool is tagged "Current" and cannot be chosen, nothing
 // is preselected, and the button is disabled ("Pick a pool") until a different pool is picked ("Move to {pool}"). Used by
 // the Savings "Change" flow and by recovery ("Use {pool}"). Closing any other way changes nothing.
-export function SwitchPoolSheet({ pools, currentAddress, onClose, onPick, title, lead, actionKey = 'sw_pick_move' }) {
+export function SwitchPoolSheet({ pools, currentAddress, onClose, onPick, title, lead, actionKey = 'sw_move_to' }) {
   const { t, lang } = useApp()
   const [sel, setSel] = useState(null) // nothing preselected
   const options = Array.isArray(pools) ? pools : []
   const selected = options.find((p) => sameAddress(p.address, sel)) || null
   return (
     <Sheet title={title || t('sw_pick_title')} onClose={onClose}>
-      <p className="pool-lead">{lead || t('sw_pick_lead')}</p>
+      {lead && <p className="pool-lead">{lead}</p>}
       <div className="pool-opts" role="radiogroup" aria-label={title || t('sw_pick_title')}>
         {options.map((p) => {
           const current = currentAddress && sameAddress(p.address, currentAddress)
@@ -77,7 +77,7 @@ export function SwitchPoolSheet({ pools, currentAddress, onClose, onPick, title,
         })}
       </div>
       <button type="button" className="btn tall" disabled={!selected} onClick={() => selected && onPick(selected)}>
-        {selected ? t(actionKey, { pool: selected.name }) : t('sw_pick_none')}
+        {selected ? t(actionKey, { pool: selected.name }) : t('sw_pick')}
       </button>
     </Sheet>
   )

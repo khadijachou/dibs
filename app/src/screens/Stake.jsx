@@ -139,7 +139,7 @@ function StakeHero({ st, sum, block, sw }) {
   const feeTx = typeof seenFee === 'number' ? feeText(seenFee, lang) : null
   const poolSub = userPoolChecked && sameAddress(userPool, DEFAULT_POOL)
     ? (nextReward != null ? t('stake_next_reward', { time: timeText(nextReward, lang) }) : t('stake_pool_sub'))
-    : userPoolChecked ? (feeTx ? t('sw_pool_line', { payout: t('pool_pays_hours', { n: userPoolChecked.hours }), fee: feeTx }) : t('pool_pays_hours', { n: userPoolChecked.hours }))
+    : userPoolChecked ? (feeTx ? t('sw_pool_line', { n: userPoolChecked.hours, fee: feeTx }) : t('pool_pays_hours', { n: userPoolChecked.hours }))
     : null
   const { total, earned, state: earnState, since, gap, gapExact } = sum
   // gap (lib/stakeGap.js): NIM the goals count that is not staked. When there is one, Total saved shows it too
@@ -156,7 +156,7 @@ function StakeHero({ st, sum, block, sw }) {
   // During a switch the whole stake is on its way to the new pool: one neutral "Moving to {pool}" row with the staked
   // total, so the split's "leaving" colours never read as a problem.
   const rows = switching
-    ? [{ key: 'earning', label: t('sw_moving_row', { pool: sw.toName }), nim: split.total, always: true, neutral: true }]
+    ? [{ key: 'earning', label: t('sw_moving', { pool: sw.toName }), nim: split.total, always: true, neutral: true }]
     : [
         { key: 'earning', label: t('stake_row_earning'), nim: split.earning, always: true },
         { key: 'outside', label: t('stake_row_other'), nim: split.outside, note: t('stake_row_other_note') },
@@ -197,7 +197,7 @@ function StakeHero({ st, sum, block, sw }) {
               <div className="stake-gap-tx">
                 <b>{t('gap_title', { gap: fmtNim(wholeGap(gapExact), lang) })}</b>
                 <p>{t('gap_line')}{' '}<button type="button" className="stake-gap-why" onClick={() => go('faq', { open: 'gap' })}>{t('gap_why')}</button></p>
-                <RestakeButton gapExact={gapExact} />
+                <RestakeButton gapExact={gapExact} switching={switching} />
                 <KeepLink gap={wholeGap(gapExact)} />
               </div>
             </div>
@@ -210,7 +210,7 @@ function StakeHero({ st, sum, block, sw }) {
                 <p>{t('restake_checking_line')}</p>
                 {/* Same button, still visible and disabled with its spinner, until the watcher settles the record.
                     No "Why?" link in the checking state. gapExact is null here; the pending restake drives the wait. */}
-                <RestakeButton gapExact={null} />
+                <RestakeButton gapExact={null} switching={switching} />
               </div>
             </div>
           )}

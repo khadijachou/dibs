@@ -39,7 +39,13 @@ const IO = {
   saveSwitch: (rec) => switchStore.set(rec),
   clearSwitch: () => switchStore.clear(),
   now: () => Date.now(),
+  sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
 }
+
+// How long to wait for step 2 to show on a re-read: up to 6 reads, 5 s apart (~25 s). A tx that lands but is not yet
+// visible on the first read is confirmed on a later one, not mistaken for a failure.
+const CONFIRM_TRIES = 6
+const CONFIRM_EVERY_MS = 5000
 
 // Step 1: stop staking the whole stake, starting the wait. Refuses unless the state is idle, active > 0 and inactive 0.
 // Saves dibs.poolSwitch only after the tx lands ('ok'); a refused or cancelled send saves nothing.
@@ -88,12 +94,20 @@ export async function finishSwitch({ to, address, io = IO }) {
   catch (e) { return { ok: false, why: isCancel(e) ? 'cancelled' : 'send', error: e } }
   const outcome = await io.txOutcome(hash)
   if (outcome !== 'ok') return { ok: false, why: outcome } // refused | unknown: keep the Ready card, "Not yet"
-  let st2
-  try { st2 = await io.readStaker(address) } catch { st2 = null }
-  const confirmed = st2 && sameAddress(st2.delegation, to.address) && n(st2.inactiveBalance) === 0 && activeOf(st2) > 0
-  if (!confirmed) return { ok: false, why: 'unconfirmed' }
-  io.clearSwitch()
-  return { ok: true, to: poolOf(to.address, to.name), stayed: Boolean(saved && sameAddress(to.address, saved.from?.address)) }
+  // The tx landed. Re-read until the new delegation is active and inactive is 0, so a tx that is not yet visible on the
+  // first read is not mistaken for a failure. Only then clear the pointer and report success; otherwise keep the
+  // pointer and report 'unconfirmed' (the UI shows "Checking", the controller's done state clears it on the next load).
+  const tries = io.confirmTries ?? CONFIRM_TRIES
+  for (let i = 0; i < tries; i++) {
+    let st2
+    try { st2 = await io.readStaker(address) } catch { st2 = null }
+    if (st2 && sameAddress(st2.delegation, to.address) && n(st2.inactiveBalance) === 0 && activeOf(st2) > 0) {
+      io.clearSwitch()
+      return { ok: true, to: poolOf(to.address, to.name), stayed: Boolean(saved && sameAddress(to.address, saved.from?.address)) }
+    }
+    if (i < tries - 1) await io.sleep(CONFIRM_EVERY_MS)
+  }
+  return { ok: false, why: 'unconfirmed' }
 }
 
 export { IO as switchIO }

@@ -26,7 +26,7 @@ import BrandSheet from '../components/BrandSheet.jsx'
 import { useReady } from '../components/ReadyState.jsx'
 import { QuestStrip } from '../components/QuestCard.jsx'
 import { chainReleaseAt } from '../components/ReleaseClock.jsx'
-import { PoolSwitchBanner } from '../components/SwitchPool.jsx'
+import { PoolSwitchBanner, useSwitchGate } from '../components/SwitchPool.jsx'
 import { getStaker } from '../lib/nimiq.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { rankGoals, noteLeftFor, peekLeftFor, clearLeftFor } from '../lib/goalOrder.js'
@@ -108,6 +108,7 @@ function Welcome() {
 function Hub({ goals }) {
   const { t, address, go } = useApp()
   const earned = useEarned(address)
+  const switching = useSwitchGate(address).paused // "Moving pools" status on the goal cards, incl. recovery
   const isPast = (g) => g.status === 'redeemed' || g.status === 'withdrawn'
   const live = goals.filter((g) => !isPast(g))
   const active = live[0]
@@ -122,7 +123,7 @@ function Hub({ goals }) {
         <PoolSwitchBanner address={address} />
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
-        {live.length > 1 ? <GoalWallet goals={live} earned={earned} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} />}</>}
+        {live.length > 1 ? <GoalWallet goals={live} earned={earned} switching={switching} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} switching={switching} />}</>}
         <RecapCard goals={goals} />
         <PromoBanner onOpen={setSheet} />
         {/* v1.1.12: this week's quest as one light row; it opens Profile on its Quests section. Hidden with no quest. */}
@@ -149,7 +150,7 @@ function Hub({ goals }) {
 // An unlocking goal's release is read from its own unlock steps (rankGoals -> dueLocally), so there is no chain read to
 // land late and reorder under the user's finger. Display only: the stored list is never reordered. We freeze the order
 // as a list of ids and render fresh goal objects by id, so the cards stay live.
-function GoalWallet({ goals, earned }) {
+function GoalWallet({ goals, earned, switching = false }) {
   const { t } = useApp()
   const nowRef = useRef(Date.now()) // the clock the order is read with, captured once when Home opens
   // The frozen order, as ids, computed once and never set again.
@@ -235,7 +236,7 @@ function GoalWallet({ goals, earned }) {
       </div>
       <div className="gwallet" ref={ref} onScroll={onScroll} onTouchStart={down} onTouchEnd={up} onTouchCancel={up} style={h ? { height: h } : undefined}>
         {/* onClickCapture: a card button leaves Home for that goal, so Home opens on it on the way back (rule 2). */}
-        {cards.map((g) => <div className="gw-card" key={g.id} onClickCapture={() => noteLeftFor(g.id)}><GoalHero goal={g} earned={earned} /></div>)}
+        {cards.map((g) => <div className="gw-card" key={g.id} onClickCapture={() => noteLeftFor(g.id)}><GoalHero goal={g} earned={earned} switching={switching} /></div>)}
       </div>
     </>
   )
@@ -252,7 +253,7 @@ function CarouselDots({ count, current }) {
 }
 
 // earned: stakeSummary() (same figures as Stake and the goal screen), null while unknown. The chip shows this goal's share.
-function GoalHero({ goal, earned }) {
+function GoalHero({ goal, earned, switching = false }) {
   const { t, lang, go } = useApp()
   const milestone = useGoalMilestone(goal)
   const p = planOf(goal)
@@ -352,7 +353,7 @@ function GoalHero({ goal, earned }) {
                     <div className="m">{toGoLine}</div>
                     {toGoFiatFinal && <div ref={fit} className="m m-measure" aria-hidden="true">{t('goal_to_go_fiat', { amount: fmtNim(p.remaining, lang), fiat: toGoFiatFinal })}</div>}
                   </>}
-            <GoalStatus goal={goal} earned={earned?.byGoal[goal.id]} ready={rs} partly={earned?.gap != null} />
+            <GoalStatus goal={goal} earned={earned?.byGoal[goal.id]} ready={rs} partly={earned?.gap != null && !switching} switching={switching} />
           </div>
         </div>
         <MilestoneLine milestone={milestone} />
