@@ -26,6 +26,7 @@ import BrandSheet from '../components/BrandSheet.jsx'
 import { useReady } from '../components/ReadyState.jsx'
 import { QuestStrip } from '../components/QuestCard.jsx'
 import { chainReleaseAt } from '../components/ReleaseClock.jsx'
+import { PoolSwitchBanner } from '../components/SwitchPool.jsx'
 import { getStaker } from '../lib/nimiq.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { rankGoals, noteLeftFor, peekLeftFor, clearLeftFor } from '../lib/goalOrder.js'
@@ -117,6 +118,8 @@ function Hub({ goals }) {
       <Header />
       <main className="screen">
         <h2 className="sr-only">{t('home_title')}</h2>
+        {/* Switch pool (v1.9): the moving / ready / recovering card sits above the active goals (step 2 is offered here too). */}
+        <PoolSwitchBanner address={address} />
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} />}</>}

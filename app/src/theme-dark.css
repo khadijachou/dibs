@@ -1816,6 +1816,34 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .pool-tick.on { background: var(--gold); border-color: var(--gold); }
 .pool-note { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); text-align: center; }
 
+/* Switch pool (v1.9). Uses themed vars, so the same rules serve dark and light. */
+.sw-change { flex: none; border: 0; background: none; color: var(--teal); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-strong); cursor: pointer; padding: 10px 2px 0; min-height: 44px; align-self: flex-start; }
+.sw-card { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.sw-card .sw-head { display: flex; align-items: center; gap: 10px; }
+.sw-card .sw-head b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 700; color: var(--cream); }
+.sw-ic { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(255, 201, 77, .18); color: var(--butter); }
+.sw-ic.coral { background: rgba(232, 72, 42, .18); color: var(--gold); }
+.sw-card p { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--muted); }
+.sw-card .sw-sub { font-size: var(--fs-label); line-height: var(--lh-label); }
+.sw-card .sw-err { color: var(--red); }
+.sw-ready { border-color: var(--gold); }
+.sw-card .btn { margin-top: 4px; }
+.sw-link { background: none; border: 0; padding: 10px 2px; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-strong); color: var(--teal); cursor: pointer; align-self: flex-start; min-height: 44px; }
+.sw-link.center { align-self: center; }
+.sw-link:disabled { opacity: .5; }
+.sw-rows { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 8px; }
+.sw-row { display: flex; gap: 12px; align-items: flex-start; }
+.sw-row-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: rgba(255, 201, 77, .18); color: var(--butter); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-body); }
+.sw-row b { display: block; font-size: var(--fs-strong); line-height: var(--lh-strong); color: var(--cream); font-weight: 600; }
+.sw-row span { display: block; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+.sw-estimate { color: var(--muted); }
+.pool-opt.is-current { opacity: .6; cursor: default; }
+.pool-current-tag { margin-left: 8px; font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
+.goal-status.moving { color: var(--muted); }
+.goal-status.moving::before { display: none; }
+.stake-rows li.sw-neutral .lbl, .stake-rows li.sw-neutral .amt { color: var(--muted); }
+.stake-rows li.sw-neutral .sq { background: var(--muted); }
+
 /* v1.3.2 Unlock (screens/Unlock.jsx): the goal as a row with its brand logo, and a "What changes" card above the
    steps, three lines with small butter / mint / coral icons. */
 .unl-head { display: flex; align-items: center; gap: 12px; }

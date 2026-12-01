@@ -4,6 +4,7 @@ import { savedNim } from '../lib/goals.js'
 import { getStaker } from '../lib/nimiq.js'
 import { fmtDate, fmtEarned, fmtNim } from '../lib/format.js'
 import { planOf } from '../lib/pace.js'
+import { savedSwitchNow } from '../lib/poolSwitch.js'
 import { chainReleaseAt, ReleaseClock } from './ReleaseClock.jsx'
 
 // Where a goal is, from the ledger it already has (no new storage):
@@ -29,6 +30,8 @@ export function GoalStatus({ goal, earned, ready = null, partly = false }) {
   if (ready && state === 'ready') return <div className={`goal-status rs ready-${ready.kind}`}>{t(ready.kind === 'short' ? 'status_ready_add' : 'status_ready_buy')}</div>
   if (state === 'unlocking') return <div className="goal-status wait"><Releasing goal={goal} /></div>
   if (state === 'saving' && savedNim(goal) <= 0) return null // nothing staked yet
+  // Switch pool (v1.9): the whole stake is moving to a new pool and earns nothing meanwhile. Muted, no green dot.
+  if (savedSwitchNow() && (state === 'saving' || state === 'reached')) return <div className="goal-status moving">{t('sw_moving_status')}</div>
   if (partly && (state === 'saving' || state === 'reached')) {
     return (
       <button type="button" className="goal-status partly" onClick={(e) => { e.stopPropagation(); go('stake') }}>

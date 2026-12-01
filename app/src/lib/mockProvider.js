@@ -100,6 +100,24 @@ export function createMockProvider() {
       if (value !== st.retiredBalance) return tx(() => {}, false) // mainnet: Remove must take the whole retired balance
       return tx(() => { st.retiredBalance -= value; s.balance += value })
     },
+    // Step 2 of Switch pool. Moves the delegation to the new pool and, with reactivateAllStake, sets the whole stake
+    // active again. Like mainnet, the stake must be inactive to redelegate, and before the release it is refused
+    // (a hash comes back but the chain refuses it, as for an early Retire). The demo's own stake has no inactiveFrom
+    // and releases at once; only a seeded staker carries one.
+    sendUpdateStakerTransaction({ newDelegation, reactivateAllStake }) {
+      const st = s.staker
+      if (!st) fail('INVALID_TRANSACTION', 'No staker')
+      if (st.inactiveFrom && height(s) < releaseBlockOf(st.inactiveFrom)) return tx(() => {}, false)
+      return tx(() => {
+        if (newDelegation) st.delegation = newDelegation
+        if (reactivateAllStake) {
+          st.activeBalance += st.inactiveBalance + st.retiredBalance
+          st.inactiveBalance = 0
+          st.retiredBalance = 0
+          delete st.inactiveFrom
+        }
+      })
+    },
     async payLightningInvoice({ invoice }) {
       if (!/^ln/i.test(invoice)) fail('INVALID_INVOICE', 'Not a Lightning invoice')
       await wait(900)

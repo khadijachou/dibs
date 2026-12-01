@@ -42,8 +42,10 @@ export function sendUnlockStep(goal, address, step) {
 
 // Brings the goal's saved status in line with the chain. Returns { goal, outcome } where outcome is
 // 'ready' (card mode, NIM back: pay the shop), 'withdrawn' (withdraw mode, NIM back) or null.
-export function settleGoal(address, goal, us) {
-  if (!goal || !us) return { goal, outcome: null }
+// paused: a pool switch is under way (lib/poolSwitch.js). The whole stake is inactive on purpose, so the chain read
+// would look like a finished or running unlock for any goal; while paused, nothing is settled and no status moves.
+export function settleGoal(address, goal, us, { paused = false } = {}) {
+  if (!goal || !us || paused) return { goal, outcome: null }
   const s = us.state
   const done = DONE[s]
   // On 'stake', a ready goal or one with a Remove keeps its step records: they prove the unlock was done.

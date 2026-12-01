@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Sheet } from './ui.jsx'
 import { config } from '../lib/config.js'
-import { listAccountsWithBalance, readStaker } from '../lib/nimiq.js'
+import { getBlockNumber, listAccountsWithBalance, readStaker } from '../lib/nimiq.js'
 import { buildDiagnostics, gather } from '../lib/diagnostics.js'
 import { copyText } from '../lib/clipboard.js'
 import { APP_VERSION } from './LegalText.jsx'
@@ -43,7 +43,7 @@ function DiagnosticsSheet({ onClose }) {
     const now = Date.now()
     const tzOffsetMin = -new Date().getTimezoneOffset() // minutes east of UTC (positive for UTC+)
     const base = { now, tzOffsetMin, version: APP_VERSION, lang, demo, usedAddress: address, validatorAddress: config.defaultValidator }
-    gather({ ...base, storage: window.localStorage, listAccounts: listAccountsWithBalance, readStaker })
+    gather({ ...base, storage: window.localStorage, listAccounts: listAccountsWithBalance, readStaker, getBlockNumber })
       .then((state) => { if (alive) setText(buildDiagnostics(state)) })
       .catch(() => { if (alive) setText(buildDiagnostics({ ...base, accounts: 'error', staker: 'error', goalsShown: [], copies: [] })) })
     return () => { alive = false }

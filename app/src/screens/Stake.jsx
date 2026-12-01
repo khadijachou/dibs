@@ -9,7 +9,9 @@ import { stakeSummary } from '../lib/earned.js'
 import { nextRewardAt } from '../lib/nextReward.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { poolName } from '../lib/pace.js'
-import { checkedPool, currentPool, DEFAULT_POOL, rememberPool, sameAddress } from '../lib/pools.js'
+import { checkedPool, currentPool, DEFAULT_POOL, feeText, rememberPool, sameAddress } from '../lib/pools.js'
+import { seenPool } from '../lib/poolsApi.js'
+import { useSwitchController } from '../components/SwitchPool.jsx'
 import { fmtDateYear, fmtEarned, fmtNim } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { goalBrand } from './Home.jsx'
@@ -26,6 +28,9 @@ import { ConverterCard } from '../components/NimNumbers.jsx'
 export default function Stake() {
   const { t, lang, address } = useApp()
   const [state, setState] = useState({ status: 'loading' }) // loading | down | ok
+  // Switch pool (v1.9): the moving / ready / recovering banner and its sheets, and the "Change" entry in the Pool row.
+  // onReload refreshes the figures after step 1 or step 2 lands. The controller does its own chain read.
+  const sw = useSwitchController({ address, onReload: () => load() }) // eslint-disable-line no-use-before-define
 
   const load = useCallback(async () => {
     setState({ status: 'loading' })
@@ -60,11 +65,14 @@ export default function Stake() {
     body = <Notice tone="wait" title={t('stake_reading')} />
   } else {
     const st = state.staker
-    const sum = stakeSummary(st, address)
+    // During a pool switch the whole stake is inactive on purpose: pass the flag so no false gap or on-hold shows.
+    const sum = stakeSummary(st, address, { switching: sw.switching })
     body = (
       <>
+        {/* Switch pool (v1.9): the moving / ready / recovering card sits above everything. */}
+        {sw.banner}
         {/* No staker at all: no top card, only the "Nothing staked yet" line. A stake that is only unlocking keeps it. */}
-        {st && <StakeHero st={st} sum={sum} block={state.block} />}
+        {st && <StakeHero st={st} sum={sum} block={state.block} sw={sw} />}
         {/* The live NIM converter (v1.6.2): hides itself when no rate has ever been read. */}
         <ConverterCard />
         {unlocking.map((g) => <UnstakingCard key={g.id} goal={g} chainAt={state.releaseAt} retired={stageOf(st, savedNim(g)).current === 'remove'} />)}
@@ -83,6 +91,7 @@ export default function Stake() {
         {body}
         <p className="small stake-line"><span className="stake-line-ic"><Icon name="info" size={16} /></span><span>{t('stake_line')}</span></p>
       </main>
+      {sw.overlay}
     </>
   )
 }
@@ -112,9 +121,10 @@ function UnstakingCard({ goal, chainAt, retired }) {
 
 // Top card: Total saved, the split bar and its rows, then Earned so far and Pool. Display only: every figure comes from
 // stakeSummary() (lib/earned.js); the split only subtracts them (components/stakeSplit.js).
-function StakeHero({ st, sum, block }) {
+function StakeHero({ st, sum, block, sw }) {
   const { t, lang, go, address } = useApp()
   const fiat = useFiat()
+  const switching = sw?.switching
   // Under Pool: the time of the next reward (the next epoch boundary, lib/nextReward.js), in the phone's local time
   // through the app's clock formatter. Block height unknown: keep "Pays every 12 hours".
   const nextReward = nextRewardAt(block, Date.now())
@@ -123,9 +133,13 @@ function StakeHero({ st, sum, block }) {
   // hours" with no time; for an unknown pool nothing shows under the name.
   const userPool = currentPool()
   const userPoolChecked = checkedPool(userPool)
+  // A non-default checked pool shows its payout schedule and, when the fee is known (seen in the session's pool list),
+  // its fee too (sw_pool_line). Garuda keeps its measured next-reward time.
+  const seenFee = userPoolChecked ? seenPool(userPool)?.fee : null
+  const feeTx = typeof seenFee === 'number' ? feeText(seenFee, lang) : null
   const poolSub = userPoolChecked && sameAddress(userPool, DEFAULT_POOL)
     ? (nextReward != null ? t('stake_next_reward', { time: timeText(nextReward, lang) }) : t('stake_pool_sub'))
-    : userPoolChecked ? t('pool_pays_hours', { n: userPoolChecked.hours })
+    : userPoolChecked ? (feeTx ? t('sw_pool_line', { payout: t('pool_pays_hours', { n: userPoolChecked.hours }), fee: feeTx }) : t('pool_pays_hours', { n: userPoolChecked.hours }))
     : null
   const { total, earned, state: earnState, since, gap, gapExact } = sum
   // gap (lib/stakeGap.js): NIM the goals count that is not staked. When there is one, Total saved shows it too
@@ -139,13 +153,17 @@ function StakeHero({ st, sum, block }) {
   const restaking = isRestake(pending.get(address)) ? pending.get(address) : null
   const split = stakeSplit(sum)
   const value = st ? fmtFiatValue(totalSaved, fiat, lang) : null
-  const rows = [
-    { key: 'earning', label: t('stake_row_earning'), nim: split.earning, always: true },
-    { key: 'outside', label: t('stake_row_other'), nim: split.outside, note: t('stake_row_other_note') },
-    { key: 'unlocking', label: t('stake_row_leaving'), nim: split.unlocking, note: t('stake_row_leaving_note') },
-    ...(hasGap ? [{ key: 'wallet', label: t('stake_row_wallet'), nim: wholeGap(gapExact) }] : []),
-  ].filter((r) => r.always || r.nim >= MIN_SHOWN)
-  const segments = splitSegments(split)
+  // During a switch the whole stake is on its way to the new pool: one neutral "Moving to {pool}" row with the staked
+  // total, so the split's "leaving" colours never read as a problem.
+  const rows = switching
+    ? [{ key: 'earning', label: t('sw_moving_row', { pool: sw.toName }), nim: split.total, always: true, neutral: true }]
+    : [
+        { key: 'earning', label: t('stake_row_earning'), nim: split.earning, always: true },
+        { key: 'outside', label: t('stake_row_other'), nim: split.outside, note: t('stake_row_other_note') },
+        { key: 'unlocking', label: t('stake_row_leaving'), nim: split.unlocking, note: t('stake_row_leaving_note') },
+        ...(hasGap ? [{ key: 'wallet', label: t('stake_row_wallet'), nim: wholeGap(gapExact) }] : []),
+      ].filter((r) => r.always || r.nim >= MIN_SHOWN)
+  const segments = switching ? [{ key: 'earning', nim: split.total, share: 1 }] : splitSegments(split)
   // Earned so far (lib/earnState.js): unknown shows a dash, nothing earned yet shows "First reward", stopped (all NIM
   // leaving) keeps the figure. With no stake at all there is no reward to wait for: the figure stays. A gap puts it
   // on hold: Dibs cannot tell which goal each reward belongs to until all goal NIM is staked again.
@@ -166,7 +184,7 @@ function StakeHero({ st, sum, block }) {
           )}
           <ul className="stake-rows">
             {rows.map((r) => (
-              <li key={r.key} className={`sp-${r.key}`}>
+              <li key={r.key} className={`sp-${r.key}${r.neutral ? ' sw-neutral' : ''}`}>
                 <i className="sq" aria-hidden="true" />
                 <span className="lbl">{r.label}{r.note && <small>{r.note}</small>}</span>
                 <b className="amt">{fmtNim(r.nim, lang)} NIM</b>
@@ -210,6 +228,8 @@ function StakeHero({ st, sum, block }) {
           <span>{t('stake_pool')}</span>
           <b><i className="dot" aria-hidden="true" />{poolName()}</b>
           {poolSub && <span>{poolSub}</span>}
+          {/* Switch pool (v1.9): hidden until the pools list loads; tapping opens the picker (or the Blocked sheet). */}
+          {sw?.canChange && <button type="button" className="sw-change" onClick={sw.onChange}>{t('sw_change')}</button>}
         </div>
       </div>
     </section>

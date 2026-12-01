@@ -38,6 +38,8 @@ import { txHash } from '../lib/history.js'
 import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDot, GoalStatus } from '../components/GoalStatus.jsx'
 import { getUnlockState, settleGoal } from '../lib/unlockFlow.js'
+import { savedSwitchNow } from '../lib/poolSwitch.js'
+import { SwitchPausedNotice } from '../components/SwitchPool.jsx'
 import { ReadyBox, useReady } from '../components/ReadyState.jsx'
 import { CardTodayBlock } from '../components/CardToday.jsx'
 import { GoalWeekCard } from '../components/InsightsParts.jsx'
@@ -211,6 +213,9 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   if (!goal) return null
   const reached = saved >= goal.targetNim
   const pct = progress(goal)
+  // Switch pool (v1.9): while the savings are moving to a new pool, Add NIM and Unlock are paused.
+  const savedSwitch = savedSwitchNow()
+  const switchPool = savedSwitch?.to?.name || ''
   const amountNim = parseNim(amount)
   const p = planOf(goal)
   const brand = goalBrand(goal)
@@ -257,7 +262,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     audioContext() // inside the tap, before any await: unlocks the "NIM added" sound for when the deposit lands
     setProblem(null); setRecovered(null); setUnseen(false); setRpcDown(false)
     const nim = amountNim
-    if (invalid || busy || pending.get(address)) return
+    if (invalid || busy || pending.get(address) || savedSwitch) return
     setBusy(true)
     let st
     try {
@@ -434,10 +439,11 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
               onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }} />
           )}
           <p className="add-note"><span className="add-note-ic"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>
+          {savedSwitch && <SwitchPausedNotice which="add" pool={switchPool} />}
           {problemNotices}
 
           <div className="bottom">
-            <button type="button" className="btn tall" disabled={busy || !!pend || invalid || balance == null} onClick={add}>
+            <button type="button" className="btn tall" disabled={busy || !!pend || invalid || balance == null || Boolean(savedSwitch)} onClick={add}>
               {pend ? t('deposit_button_waiting') : cantOpen ? t('goal_add_min', { min: MIN_NEW_STAKER_NIM }) : t('goal_add', { nim: fmtNim(amountNim, lang) })}
               {!pend && <small>{balance == null ? t('goal_waiting_balance') : cantOpen ? t('goal_add_min_sub', { amount: fmtNim(balance, lang) }) : p.pace.kind === 'ahead' && !flash ? t('add_extra') : t('confirm_hint')}</small>}
             </button>
@@ -532,9 +538,10 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
           </section>
         )}
 
+        {savedSwitch && (goal.status === 'saving' || goal.status === 'unlocking') && <SwitchPausedNotice which={reached || goal.status === 'unlocking' ? 'unlock' : 'add'} pool={switchPool} />}
         <div className="bottom">
           {goal.status === 'saving' && !reached && (
-            <button type="button" className="btn tall" onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</button>
+            <button type="button" className="btn tall" disabled={Boolean(savedSwitch)} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</button>
           )}
           {withdrawing && (
             <button type="button" className="btn mint" onClick={() => go('unlock', { goalId: goal.id, mode: 'withdraw' })}>{t('manage_back')}</button>
@@ -544,7 +551,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
               ? <button type="button" className="btn gold" disabled>{t('goal_unlock')}</button>
               : unlockSt?.state === 'waiting' && unlockSt.releaseAt != null
               ? <button type="button" className="btn waiting" disabled>{t('card_get')}</button>
-              : <button type="button" className="btn gold" onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</button>
+              : <button type="button" className="btn gold" disabled={Boolean(savedSwitch)} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</button>
           )}
           {goal.status === 'ready' && !goalCardIssue(goal) && (
             <button type="button" className="btn gold" onClick={flip.start}>{t('goal_buy', { name: itemName(t, goal) })}{rs?.kind === 'short' && <small>{t('ready_buy_sub')}</small>}</button>

@@ -11,6 +11,9 @@
 //     go    optional route name ('catalog', 'stake', ...) that adds a "Show me" link opening that screen
 //   Write only things that are in the same release's What's new block. No `sheet` on a release = no sheet for it.
 export const NEWS = [
+  { date: '2026-12-01', key: 'news_73', v: '1.9', sheet: [
+    { icon: 'tabStake', title: 'bigup_19_1', line: 'bigup_19_1b', go: 'stake' },
+  ] },
   { date: '2026-11-27', key: 'news_72', v: '1.8.3' },
   { date: '2026-11-27', key: 'news_71', v: '1.8.2' },
   { date: '2026-11-27', key: 'news_70', v: '1.8.1' },

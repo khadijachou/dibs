@@ -22,7 +22,9 @@ export function settlingNow(st, goals, address) {
   return goals.some((g) => g.status === 'unlocking') && inUnlock === 0
 }
 
-export function stakeSummary(st, address) {
+// switching: a pool switch is under way (lib/poolSwitch.js). The whole stake is inactive on purpose, so there is no gap
+// to name and the earned figure is not meaningful for the switch; Savings passes it so neither reads as a problem.
+export function stakeSummary(st, address, { switching = false } = {}) {
   const goals = listGoals(address)
   const base = readBase()
   const settling = settlingNow(st, goals, address)
@@ -31,7 +33,7 @@ export function stakeSummary(st, address) {
   const unlockingNim = goals.filter((g) => g.status === 'unlocking').reduce((s, g) => s + savedNim(g), 0)
   // NIM the goals count that is not staked (null unless there is a real gap); Savings names it (lib/stakeGap.js).
   const pendingDeposit = Boolean(pending.get(address))
-  const gap = stakeGap({ st, goals, settling, pendingDeposit })
+  const gap = stakeGap({ st, goals, settling, pendingDeposit, switching })
   return {
     ...r,
     active: activeNim(st),
@@ -41,7 +43,7 @@ export function stakeSummary(st, address) {
     // The same gap, not rounded: from stakeGapExact with the same arguments as gap, so the two can never disagree.
     // Savings shows it so "Total saved" and the band read as what the goals count (22,701); the whole number shown and
     // sent is Math.ceil of it (lib/restake.js wholeGap).
-    gapExact: stakeGapExact({ st, goals, settling, pendingDeposit }),
+    gapExact: stakeGapExact({ st, goals, settling, pendingDeposit, switching }),
   }
 }
 

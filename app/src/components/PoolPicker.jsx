@@ -7,7 +7,7 @@ import { Sheet } from './ui.jsx'
 import { checkedPool, DEFAULT_POOL, feeText, sameAddress } from '../lib/pools.js'
 
 // "{fee} fee · pays every {n} hours": the fee part only when a fee is known, the hours part only when hours are known.
-function metaLine(t, lang, pool) {
+export function metaLine(t, lang, pool) {
   const fee = feeText(pool.fee, lang)
   const parts = []
   if (fee) parts.push(t('pool_fee', { fee }))
@@ -16,7 +16,7 @@ function metaLine(t, lang, pool) {
 }
 
 // The logo: an <img> from the already validated data URL (lib/pools.js validLogo), else a plain tile with the initial.
-function PoolLogo({ pool }) {
+export function PoolLogo({ pool }) {
   if (pool.logo) return <img className="pool-logo" src={pool.logo} alt="" width="34" height="34" />
   const initial = (pool.name || '?').trim().charAt(0).toUpperCase() || '?'
   return <span className="pool-logo pool-fallback" aria-hidden="true">{initial}</span>
@@ -45,6 +45,41 @@ export function PoolRow({ pools, value, onChange, disabled }) {
       {canChange && <button type="button" className="pool-change" onClick={() => setOpen(true)}>{t('accounts_change')}</button>}
       {open && <PoolSheet pools={pools} value={value} onClose={() => setOpen(false)} onUse={(a) => { onChange(a); setOpen(false) }} />}
     </div>
+  )
+}
+
+// Switch mode (v1.9): pick where to MOVE the savings. The current pool is tagged "Current" and cannot be chosen, nothing
+// is preselected, and the button is disabled ("Pick a pool") until a different pool is picked ("Move to {pool}"). Used by
+// the Savings "Change" flow and by recovery ("Use {pool}"). Closing any other way changes nothing.
+export function SwitchPoolSheet({ pools, currentAddress, onClose, onPick, title, lead, actionKey = 'sw_pick_move' }) {
+  const { t, lang } = useApp()
+  const [sel, setSel] = useState(null) // nothing preselected
+  const options = Array.isArray(pools) ? pools : []
+  const selected = options.find((p) => sameAddress(p.address, sel)) || null
+  return (
+    <Sheet title={title || t('sw_pick_title')} onClose={onClose}>
+      <p className="pool-lead">{lead || t('sw_pick_lead')}</p>
+      <div className="pool-opts" role="radiogroup" aria-label={title || t('sw_pick_title')}>
+        {options.map((p) => {
+          const current = currentAddress && sameAddress(p.address, currentAddress)
+          const on = selected && sameAddress(p.address, selected.address)
+          return (
+            <button type="button" key={p.address} className={`pool-opt${on ? ' on' : ''}${current ? ' is-current' : ''}`}
+              role="radio" aria-checked={on || false} disabled={current} onClick={() => !current && setSel(p.address)}>
+              <PoolLogo pool={p} />
+              <div className="pool-tx">
+                <b className="pool-name">{p.name}{current && <span className="pool-current-tag">{t('sw_current')}</span>}</b>
+                {metaLine(t, lang, p) && <span className="pool-sub">{metaLine(t, lang, p)}</span>}
+              </div>
+              {!current && <i className={`pool-tick${on ? ' on' : ''}`} aria-hidden="true">{on ? '✓' : ''}</i>}
+            </button>
+          )
+        })}
+      </div>
+      <button type="button" className="btn tall" disabled={!selected} onClick={() => selected && onPick(selected)}>
+        {selected ? t(actionKey, { pool: selected.name }) : t('sw_pick_none')}
+      </button>
+    </Sheet>
   )
 }
 

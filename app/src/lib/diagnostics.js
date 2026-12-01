@@ -5,6 +5,7 @@
 // The output is always English, for support. buildDiagnostics(state) returns the whole text.
 
 import { checkedPool } from './pools.js'
+import { switchState } from './poolSwitch.js'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n) => String(n).padStart(2, '0')
@@ -164,6 +165,15 @@ export function buildDiagnostics(state) {
   out.push('Other')
   out.push(`  Payment being checked: ${s.pendingPay ? 'yes' : 'no'}`)
   out.push(`  Unlock in progress: ${goalsShown.some((g) => g?.status === 'unlocking') ? 'yes' : 'no'}`)
+  // Pool switch (v1.9): state, the two pool names, inactiveFrom and whether the release has passed. Never an address
+  // beyond what the pool name already is (the names come from the saved switch or checkedPool, as everywhere else).
+  if (s.switch) {
+    const sw = s.switch
+    const names = sw.state === 'idle' ? '' : ` · ${sw.from || '?'} to ${sw.to || '?'}`
+    const from = sw.state === 'idle' ? '' : ` · inactiveFrom ${sw.inactiveFrom ? fmtNum(sw.inactiveFrom) : 'none'}`
+    const rel = sw.state === 'idle' ? '' : ` · release passed ${sw.releasePassed == null ? 'unknown' : sw.releasePassed ? 'yes' : 'no'}`
+    out.push(`  Pool switch: ${sw.state}${names}${from}${rel}`)
+  }
   out.push(`  Deleted goals on this phone: ${Number(s.deletedCount) || 0}`)
   // NIM put back in staking (dibs.restakes, lib/restake.js): a count and the last one; never a hash.
   const rs = s.restakes
@@ -191,16 +201,18 @@ export function buildDiagnostics(state) {
 const LUNA = 100_000
 const readJSON = (storage, k) => { try { return JSON.parse(storage.getItem(k)) } catch { return null } }
 
-export async function gather({ storage, now, tzOffsetMin, version, lang, demo, usedAddress, validatorAddress, listAccounts, readStaker }) {
+export async function gather({ storage, now, tzOffsetMin, version, lang, demo, usedAddress, validatorAddress, listAccounts, readStaker, getBlockNumber }) {
   let accounts = 'error'
   try {
     const list = await listAccounts()
     accounts = (Array.isArray(list) ? list : []).map((a) => ({ address: a?.address, nim: a?.nim }))
   } catch { accounts = 'error' }
 
+  let rawStaker = null
   let staker = null
   try {
     const st = await readStaker(usedAddress)
+    rawStaker = st && typeof st === 'object' ? st : null
     if (st && typeof st === 'object') {
       staker = {
         active: Number(st.balance ?? st.activeBalance ?? 0) / LUNA,
@@ -238,7 +250,26 @@ export async function gather({ storage, now, tzOffsetMin, version, lang, demo, u
   const friends = readJSON(storage, 'dibs.friends')
   // Leaderboards: only the board choice (the app no longer reports deposits, so no hash and nothing else to read).
   const boards = readJSON(storage, 'dibs.boards')
+  // Pool switch (v1.9): the saved pointer, the state read from the chain, and whether the release has passed. The two
+  // pool names come from the saved switch or checkedPool, never a full address.
+  const switchSaved = readJSON(storage, 'dibs.poolSwitch')
+  let block = null
+  try { if (getBlockNumber) block = Number(await getBlockNumber()) } catch { block = null }
+  let switchInfo = null
+  try {
+    const { state } = switchState({ st: rawStaker, goals: goalsShown, saved: switchSaved, block, demo })
+    const from = Number(switchSaved?.inactiveFrom) || Number(rawStaker?.inactiveFrom) || null
+    const poolLabel = (p, addr) => p?.name || checkedPool(addr)?.name || (addr ? short(addr) : '?')
+    switchInfo = {
+      state,
+      from: poolLabel(switchSaved?.from, switchSaved?.from?.address || rawStaker?.delegation),
+      to: poolLabel(switchSaved?.to, switchSaved?.to?.address),
+      inactiveFrom: from,
+      releasePassed: block != null && from ? block >= from + 43_200 + 1 : null,
+    }
+  } catch { switchInfo = null }
   return {
+    switch: switchInfo,
     version, now, tzOffsetMin, lang, demo,
     accounts, usedAddress, staker, validatorAddress,
     goalsShown, copies,

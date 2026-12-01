@@ -16,6 +16,8 @@ import { goalBrand } from './Home.jsx'
 import { track } from '../lib/stats.js'
 import { BLOCK_MS, clockOf, earliestStepBlockOf, releaseIfStartedNow } from '../lib/release.js'
 import { UnlockGapBand } from '../components/CardToday.jsx'
+import { savedSwitchNow } from '../lib/poolSwitch.js'
+import { SwitchPausedNotice } from '../components/SwitchPool.jsx'
 
 const LABELS = { deactivate: 'unlock_s1', retire: 'unlock_s2', remove: 'unlock_s3' }
 // While the page is open the chain is read again this often (release switch, no reload).
@@ -107,7 +109,9 @@ export default function Unlock({ goalId, mode: modeParam }) {
   // an unlock: the ledger and the stake disagree, send nothing.
   const mismatch = first && Boolean(us?.short || us?.finished)
   const underMin = withdraw && first && !mismatch && rest != null && rest > 0 && rest < MIN_NEW_STAKER_NIM
-  const blocked = Boolean(otherRelease) || mismatch || underMin
+  // Switch pool (v1.9): while the savings are moving to a new pool, every unlock step is paused.
+  const savedSwitch = savedSwitchNow()
+  const blocked = Boolean(otherRelease) || mismatch || underMin || Boolean(savedSwitch)
   const relKnown = us?.releaseBlock != null
   const step1 = goal.unlockSteps.find((x) => x.step === 'deactivate')
   const startMs = step1 ? Date.parse(step1.at) : relKnown ? us.releaseAt - (us.releaseBlock - earliestStepBlockOf(us.inactiveFrom)) * BLOCK_MS : null
@@ -227,6 +231,7 @@ export default function Unlock({ goalId, mode: modeParam }) {
           <Notice tone="info" title={t('unlock_busy_title', { name: itemName(t, otherRelease, { title: true }) })} sub={t('unlock_busy_sub')} safe={t('safe_nimSafe')}
             actions={[{ label: t('unlock_busy_action'), onClick: () => reset('goal', { goalId: otherRelease.id }) }]} />
         )}
+        {savedSwitch && !otherRelease && <SwitchPausedNotice which="unlock" pool={savedSwitch?.to?.name || ''} />}
         {!otherRelease && mismatch && <div className="band-warn">{t(withdraw ? 'withdraw_mismatch' : 'unl_no_stake')}</div>}
         {!otherRelease && underMin && (
           <div className="band-warn">

@@ -53,8 +53,10 @@ function appendLog({ id, at, nim, tx }) {
 // staker), when the fresh staker is still settling (settlingOf read from that same staker), or when the amount is null.
 // Otherwise it locks (kind 'restake', goalId null), sends one add-stake, and patches the record with the tx or the
 // wallet error, exactly as a deposit does.
-export async function startRestake({ address, goals, readStaker, readWallet, stakeNim, settlingOf }) {
+export async function startRestake({ address, goals, readStaker, readWallet, stakeNim, settlingOf, switching = false }) {
   if (pending.get(address)) return { ok: false, why: 'pending' }
+  // A pool switch is under way: the whole stake is inactive on purpose, so there is no gap to put back. Never stake.
+  if (switching) return { ok: false, why: 'switching' }
   let st
   try { st = await readStaker(address) } catch { return { ok: false, why: 'staker' } }
   if (!st) return { ok: false, why: 'staker' }
@@ -62,7 +64,7 @@ export async function startRestake({ address, goals, readStaker, readWallet, sta
   const settling = settlingOf ? settlingOf(st) : false
   if (settling) return { ok: false, why: 'settling' }
   // S2: the amount is computed here, at the tap, from this fresh read, never from a figure rendered earlier.
-  const gapExact = stakeGapExact({ st, goals, settling, pendingDeposit: false })
+  const gapExact = stakeGapExact({ st, goals, settling, pendingDeposit: false, switching })
   const free = freeNimOf(await readWallet(), goals)
   const amount = restakeAmount({ gapExact, free })
   if (amount == null) return { ok: false, why: 'amount' }
