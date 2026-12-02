@@ -79,9 +79,10 @@ export const BRANDS = [
   // v1.8.4: 15 brands in the existing categories. Logos: EA, Crunchyroll, KFC, Adidas, Zalando, IKEA and Lyft draw their
   // simple-icons glyph (lib/brandIcons.js). v1.8.5: Minecraft, Domino's, Pizza Hut and Walmart got logo files on the white
   // plate; Hulu and FlixBus are marks on their own coloured tile, so a plate in that colour (logoPlate). v1.8.6: Mobile
-  // Legends got its logo file (orange mark on transparency, white plate). iStore keeps its letter tile until an approved
-  // logo file lands in public/logos. Each card and tile carries the brand colour (gradient first stop = tile.bg, second a
-  // dark shade), the letter white unless the colour is light (Hulu, FlixBus: ink). delivers 'code' for all, as in v1.8.0.
+  // Legends got its logo file (orange mark on transparency, white plate). v1.8.7: iStore got its logo file, its own black
+  // square, so logoPlate 'fill' and the card goes black (color and tile.bg) to match. Each card and tile carries the brand
+  // colour (gradient first stop = tile.bg, second a dark shade), the letter white unless the colour is light (Hulu,
+  // FlixBus: ink). delivers 'code' for all, as in v1.8.0.
   { key: 'minecraft',   name: 'Minecraft',         color: ['#62b47a', '#1f4029'], chip: 'games',     logo: '/logos/minecraft.png', tile: { bg: '#62B47A', fg: '#fff', letter: 'M' }, slugs: ['minecraft-international', 'minecraft-java-international'], delivers: 'code', region: ['USA'], about: 'brand_about_minecraft' },
   { key: 'ea',          name: 'EA Games',          color: ['#ff4747', '#5c1414'], chip: 'games',     logo: null, tile: { bg: '#FF4747', fg: '#fff', letter: 'E' }, slugs: ['ea-games-usa'], delivers: 'code', region: ['USA'], about: 'brand_about_ea' },
   { key: 'mlbb',        name: 'Mobile Legends',    color: ['#2a5bd7', '#0f2152'], chip: 'games',     logo: '/logos/mlbb.png', tile: { bg: '#2A5BD7', fg: '#fff', letter: 'M' }, slugs: ['mobile-legends-international'], delivers: 'code', region: ['USA'], about: 'brand_about_mlbb' },
@@ -96,7 +97,7 @@ export const BRANDS = [
   { key: 'ikea',        name: 'IKEA',              color: ['#0058a3', '#00213d'], chip: 'shopping',  logo: null, tile: { bg: '#0058A3', fg: '#fff', letter: 'I' }, slugs: ['ikea-us', 'ikea-germany', 'ikea-france'], delivers: 'code', region: ['USA', 'Germany', 'France'], about: 'brand_about_ikea' },
   { key: 'flixbus',     name: 'FlixBus',           color: ['#73d700', '#2a5000'], chip: 'travel',    logo: '/logos/flixbus.png', logoPlate: '#73D700', tile: { bg: '#73D700', fg: '#23212B', letter: 'F' }, slugs: ['flixbus-international'], delivers: 'code', region: ['Germany'], about: 'brand_about_flixbus' },
   { key: 'lyft',        name: 'Lyft',              color: ['#ff00bf', '#5c0045'], chip: 'travel',    logo: null, tile: { bg: '#FF00BF', fg: '#fff', letter: 'L' }, slugs: ['lyft-usa'], delivers: 'code', region: ['USA'], about: 'brand_about_lyft' },
-  { key: 'istore',      name: 'iStore',            color: ['#3a3744', '#1b1a20'], chip: 'electronics', logo: null, tile: { bg: '#3A3744', fg: '#fff', letter: 'i' }, slugs: ['istore-nigeria'], delivers: 'code', region: ['Nigeria'], about: 'brand_about_istore' },
+  { key: 'istore',      name: 'iStore',            color: ['#3a3744', '#000000'], chip: 'electronics', logo: '/logos/istore.jpg', logoPlate: 'fill', tile: { bg: '#000000', fg: '#fff', letter: 'i' }, slugs: ['istore-nigeria'], delivers: 'code', region: ['Nigeria'], about: 'brand_about_istore' },
 ]
 
 // About this card (Goal Details): about = i18n key of the one-line description; delivers = what the shop sends

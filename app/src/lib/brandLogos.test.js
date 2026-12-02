@@ -110,10 +110,15 @@ test('Mobile Legends points to its logo file on the white plate, keeps its lette
   assert.equal(BRAND_ICONS.mlbb, undefined, 'no simple-icons glyph')
 })
 
-test('iStore keeps its letter tile (no approved logo file yet)', () => {
+// v1.8.7: iStore got its logo file, its own black square, so logoPlate 'fill' (the picture fills the tile) and the card
+// and tile go black to match. It keeps its letter tile as the fallback and has no simple-icons glyph.
+test('iStore points to its logo file, fills the tile, card and tile are black, letter tile kept, no glyph', () => {
   const b = BRANDS.find((x) => x.key === 'istore')
-  assert.equal(b.logo, null)
-  assert.ok(b.tile && b.tile.letter, 'istore has a letter tile')
+  assert.equal(b.logo, '/logos/istore.jpg')
+  assert.ok(existsSync(pub('/logos/istore.jpg')), '/logos/istore.jpg exists')
+  assert.equal(b.logoPlate, 'fill', 'the black square fills the tile')
+  assert.deepEqual(b.color, ['#3a3744', '#000000'], 'card gradient ends in black')
+  assert.equal(b.tile.bg, '#000000', 'tile background black to match the logo')
+  assert.equal(b.tile.letter, 'i', 'letter tile kept as fallback')
   assert.equal(BRAND_ICONS.istore, undefined, 'istore has no simple-icons glyph')
-  assert.ok(!existsSync(pub('/logos/istore.png')), 'istore has no logo file')
 })
