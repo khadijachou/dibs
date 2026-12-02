@@ -1877,7 +1877,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .sw-row { display: flex; gap: 12px; align-items: flex-start; }
 .sw-row-ic { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: rgba(255, 201, 77, .18); color: var(--butter); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-body); }
 .sw-row b { display: block; font-size: var(--fs-strong); line-height: var(--lh-strong); color: var(--cream); font-weight: 600; }
-.sw-row span { display: block; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+.sw-row div span { display: block; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
 .sw-estimate { color: var(--muted); }
 .pool-opt.is-current { opacity: .6; cursor: default; }
 .pool-current-tag { margin-left: 8px; font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
