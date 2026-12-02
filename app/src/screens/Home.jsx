@@ -2,7 +2,9 @@ import { CardIssue } from '../components/CardIssue.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel, keepTail } from '../lib/itemName.js'
-import { BrandLogo, CREAM, Header, DibsMark, useFiat } from '../components/ui.jsx'
+import { BrandLogo, CREAM, Header, DibsMark, Icon, useFiat } from '../components/ui.jsx'
+import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
+import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { listGoals, progress, savedNim } from '../lib/goals.js'
 import { giftOf } from '../lib/gifts.js'
@@ -119,6 +121,37 @@ function Welcome() {
   )
 }
 
+// The one-time leaderboards offer (v1.9.0), a quiet card under the goal cards after the first goal is reached. Armed by
+// a session deposit that takes a goal to 100 % for the first time on this device (lib/boards.js). Shown only when
+// Friends is configured, the phone is on no board and never is not set; counts as asked the moment it first shows.
+function BoardsOfferCard() {
+  const { t } = useApp()
+  const [due, setDue] = useState(() => boardsGoalOfferDue())
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const on = () => setDue(boardsGoalOfferDue())
+    window.addEventListener(BOARDS_EVENT, on)
+    window.addEventListener('dibs:friends', on)
+    return () => { window.removeEventListener(BOARDS_EVENT, on); window.removeEventListener('dibs:friends', on) }
+  }, [])
+  useEffect(() => { if (due) markBoardsGoalShown() }, [due])
+  if (!due) return null
+  return (
+    <>
+      <section className="card bj-offer">
+        <div className="bj-offer-head"><span className="bj-offer-ic" aria-hidden="true"><Icon name="chart" size={20} /></span><b>{t('bj_offer_title')}</b></div>
+        <p className="small">{t('bj_offer_body')}</p>
+        <div className="brd-card-btns">
+          <button type="button" className="btn" onClick={() => setOpen(true)}>{t('bj_join')}</button>
+          <button type="button" className="btn ghost" onClick={() => hideBoardsGoalOffer()}>{t('bj_not_now')}</button>
+        </div>
+        <button type="button" className="bj-never" onClick={() => setBoardsAskNever()}>{t('bj_never')}</button>
+      </section>
+      {open && <JoinBoardsSheet fromOffer onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
 // Returning user: the goals label and the active goal(s), the photo banner, then New goal.
 function Hub({ goals }) {
   const { t, address, go } = useApp()
@@ -137,6 +170,7 @@ function Hub({ goals }) {
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} />}</>}
+        <BoardsOfferCard />
         <RecapCard goals={goals} />
         <PromoBanner onOpen={setSheet} />
         {/* v1.1.12: this week's quest as one light row; it opens Profile on its Quests section. Hidden with no quest. */}

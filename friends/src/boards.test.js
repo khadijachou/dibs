@@ -270,9 +270,10 @@ async function addWallet(a, who, keyPair) {
   const signature = toHex(ed25519.sign(nimiqHash(message), keyPair.sk))
   return call(a, who, 'POST', '/v1/me/wallets', { wallet: { message, publicKey: keyPair.pub, signature } })
 }
-// Share this user's level (and Profile XP) with friends: turn the level item on, then upload { level, rank, xp }.
-async function shareLevel(a, who, { level = 1, xp = 0, rank = 'starter' } = {}) {
-  await call(a, who, 'PATCH', '/v1/me', { visibility: { level: 'friends' } })
+// Share this user's level (and Profile XP): set the level visibility (friends by default, or everyone), then upload
+// { level, rank, xp }. On Global, only an "everyone" level (or the viewer's own) is shown to a given viewer (v1.9.0).
+async function shareLevel(a, who, { level = 1, xp = 0, rank = 'starter', vis = 'friends' } = {}) {
+  await call(a, who, 'PATCH', '/v1/me', { visibility: { level: vis } })
   await call(a, who, 'PUT', '/v1/me/shared', { level: { level, rank, xp } })
 }
 
@@ -341,14 +342,14 @@ test('Friends board ranks by shared Profile XP with ties; a friend who hides the
   assert.equal(fb.body.rows[2].xp, 100)
 })
 
-test('Global board ranks by level: ties share a place, the stored level is used even when only shared with friends, no-level members are last with no place, and rows carry no xp', async () => {
+test('Global board ranks by level: ties share a place, no-level members are last with no place, and rows carry no xp', async () => {
   const { a } = appWithRpc({})
   const [me, f1, f2, f3] = await Promise.all([register(a), register(a), register(a), register(a)])
   for (const u of [me, f1, f2, f3]) await call(a, u, 'PUT', '/v1/me/boards', { friends: false, global: true })
-  // Levels shared only with friends (visibility 'friends', not 'everyone'): still used on the Global board.
-  await shareLevel(a, me, { level: 3 })
-  await shareLevel(a, f1, { level: 7 })
-  await shareLevel(a, f2, { level: 7 })
+  // Levels shared with everyone, so they show to any viewer on the Global board.
+  await shareLevel(a, me, { level: 3, vis: 'everyone' })
+  await shareLevel(a, f1, { level: 7, vis: 'everyone' })
+  await shareLevel(a, f2, { level: 7, vis: 'everyone' })
   // f3 joined but never shared a level: it has no stored level at all.
 
   const gb = await call(a, me, 'GET', '/v1/boards/global')
@@ -378,6 +379,35 @@ test('Global board ranks by level: ties share a place, the stored level is used 
   await call(a, me, 'DELETE', '/v1/me')
   const gb3 = await call(a, f2, 'GET', '/v1/boards/global')
   assert.ok(!gb3.body.top.some((r) => r.id === me.id))
+})
+
+test('Global board respects level visibility: a friends-only level is hidden from other viewers, shown to its owner, and an everyone level shows to all', async () => {
+  const { a } = appWithRpc({})
+  const [owner, other] = await Promise.all([register(a), register(a)])
+  for (const u of [owner, other]) await call(a, u, 'PUT', '/v1/me/boards', { friends: false, global: true })
+  await shareLevel(a, owner, { level: 9, vis: 'friends' }) // owner shares the level with friends only
+  await shareLevel(a, other, { level: 2, vis: 'everyone' })
+
+  // Another viewer (not a friend) sees the owner with no level and no place: "Level hidden", ranked last.
+  const byOther = await call(a, other, 'GET', '/v1/boards/global')
+  const ownerToOther = byOther.body.top.find((r) => r.id === owner.id)
+  assert.equal(ownerToOther.level, undefined)
+  assert.equal(ownerToOther.rank, undefined)
+  assert.equal(ownerToOther.place, undefined) // no place when the level is hidden from this viewer
+  assert.equal(byOther.body.top[byOther.body.top.length - 1].id, owner.id) // last, after the everyone member
+
+  // The owner sees their own level and place (self is always visible).
+  const bySelf = await call(a, owner, 'GET', '/v1/boards/global')
+  assert.equal(bySelf.body.me.id, owner.id)
+  assert.equal(bySelf.body.me.level, 9)
+  assert.equal(bySelf.body.me.place, 1) // level 9 ahead of the everyone member on level 2
+
+  // Owner widens to everyone: the other viewer now sees the level (the visibility change invalidated the cache).
+  await call(a, owner, 'PATCH', '/v1/me', { visibility: { level: 'everyone' } })
+  const after = await call(a, other, 'GET', '/v1/boards/global')
+  const ownerAfter = after.body.top.find((r) => r.id === owner.id)
+  assert.equal(ownerAfter.level, 9)
+  assert.equal(ownerAfter.place, 1)
 })
 
 // ---- linking a second wallet address (v1.7.11) --------------------------------------------------------------

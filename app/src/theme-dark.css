@@ -2237,3 +2237,16 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .brd-sw-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .brd-sw-row:first-child { border-top: 0; }
 .brd-sw-row .frd-row-mid { flex: 1; }
+
+/* Join the leaderboard in one step (v1.9.0): the sheet rows, the offer card, the mint link. --teal is #2bc48f dark,
+   #137b5f light, exactly the link colour the design asks for. */
+.bj-rows { margin: 14px 0 4px; }
+.bj-rows .frd-row-mid small { white-space: normal; overflow: visible; text-overflow: clip; } /* subs wrap, never cut */
+.bj-never { display: block; width: 100%; min-height: 44px; margin: 4px 0 0; padding: 0; background: none; border: 0; color: var(--muted); font: 500 var(--fs-meta)/var(--lh-meta) var(--font-body); text-decoration: underline; cursor: pointer; }
+.bj-offer { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.bj-offer-head { display: flex; align-items: center; gap: 10px; }
+.bj-offer-head b { font: 600 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.bj-offer-ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(43, 196, 143, .12); color: var(--teal); }
+.bj-offer .small { margin: 0; color: var(--muted); }
+.bj-offer .bj-never { align-self: flex-start; width: auto; }
+.sc-link { display: inline-block; margin: 4px 0 0; padding: 0; background: none; border: 0; color: var(--teal); font: 500 var(--fs-meta)/var(--lh-meta) var(--font-body); text-decoration: none; cursor: pointer; }

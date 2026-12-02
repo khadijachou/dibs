@@ -351,7 +351,7 @@ export function makeApp(store, env = process.env, opts = {}) {
     const body = parseJson(c.get('rawBody'))
     if (!body) return c.json({ error: 'BAD_REQUEST' }, 400)
     if ('name' in body) { const n = cleanName(body.name); if (n === null) return c.json({ error: 'BAD_NAME' }, 400); u.name = n }
-    if ('visibility' in body) u.visibility = fullVisibility({ ...u.visibility, ...cleanVisibility(body.visibility) })
+    if ('visibility' in body) { u.visibility = fullVisibility({ ...u.visibility, ...cleanVisibility(body.visibility) }); invalidateGlobal() } // a level visibility change must take effect on the Global board at once
     if ('look' in body) u.look = cleanLook(body.look)
     await saveUser(u)
     // Turning an item off deletes its stored data at once.
@@ -412,8 +412,10 @@ export function makeApp(store, env = process.env, opts = {}) {
   // ---- leaderboards -------------------------------------------------------------------------------------------
   // Opt-in, by XP the server has checked (deposits only), this UTC month. Rows never carry a wallet address or a hash.
 
-  let globalCache = null // the computed Global board, cached 60 s; cleared at once when a membership changes
-  const invalidateGlobal = () => { globalCache = null }
+  // The computed Global board, cached 60 s. Keyed by viewer because a row's level now depends on who is looking (a
+  // friends-only level shows to its owner, not to others). Cleared whole when a membership or a visibility changes.
+  let globalCache = new Map() // viewerId -> { at, rows }
+  const invalidateGlobal = () => { globalCache.clear() }
 
   // Join or leave the boards. { friends, global } booleans. Joining sets joinedAt once; leaving removes the user at once.
   app.put('/v1/me/boards', async (c) => {
@@ -453,16 +455,19 @@ export function makeApp(store, env = process.env, opts = {}) {
     const v = fullVisibility(member.visibility).level
     return v === 'everyone' || (v === 'friends' && relation === 'friend')
   }
-  // Build one Global-board row for a member id (v1.7.12): id (the avatar seed), name, and the stored level and rank.
-  // Joining Global says "Your name and level, nothing else", so the stored level is used here even when the member's
-  // level visibility for friends is off. A member with no stored level has no level/rank (ranked last, "Level hidden").
-  // No XP on Global rows any more. Never an avatar picture, a wallet or anything else from the profile.
-  async function globalRow(id) {
+  // Build one Global-board row as this viewer sees it (v1.9.0): id (the avatar seed) and name always; the stored level and
+  // rank only when the member's level visibility lets this viewer see it, i.e. the member shares their level with everyone,
+  // or the row is the viewer's own (levelVisible). Otherwise the row carries no level and gets no place (the app shows
+  // "Level hidden"). A member with no stored level is also last with no place. No XP on Global rows. Never an avatar
+  // picture, a wallet or anything else from the profile.
+  async function globalRow(id, viewerId) {
     const u = await loadUser(id)
     if (!u) return null
     const row = { id: u.id, name: u.name }
     const sh = await loadShared(id)
-    if (sh.level && typeof sh.level.level === 'number') { row.level = sh.level.level; row.rank = sh.level.rank }
+    if (sh.level && typeof sh.level.level === 'number' && levelVisible(u, id === viewerId ? 'self' : 'other')) {
+      row.level = sh.level.level; row.rank = sh.level.rank
+    }
     return row
   }
 
@@ -506,17 +511,20 @@ export function makeApp(store, env = process.env, opts = {}) {
   // The Global board (cached 60 s, v1.7.12): the top 5 and my own row with my place, plus the member count. Ranked by
   // level, ties sharing a place; a member with no stored level is last with no place. Rows carry place, id, name, level,
   // rank. No XP, no monthly reset.
-  async function globalRanking() {
-    if (globalCache && Date.now() - globalCache.at < 60_000) return globalCache
+  async function globalRanking(viewerId) {
+    const hit = globalCache.get(viewerId)
+    if (hit && Date.now() - hit.at < 60_000) return hit
     const ids = await boardMembers(store, 'global')
     const rows = []
-    for (const id of ids) { const r = await globalRow(id); if (r) rows.push(r) }
-    globalCache = { at: Date.now(), rows: rankByLevel(rows) }
-    return globalCache
+    for (const id of ids) { const r = await globalRow(id, viewerId); if (r) rows.push(r) }
+    for (const [k, v] of globalCache) if (Date.now() - v.at >= 60_000) globalCache.delete(k) // drop stale viewers
+    const entry = { at: Date.now(), rows: rankByLevel(rows) }
+    globalCache.set(viewerId, entry)
+    return entry
   }
   app.get('/v1/boards/global', async (c) => {
     const me = c.get('me')
-    const { rows } = await globalRanking()
+    const { rows } = await globalRanking(me)
     const top = rows.slice(0, 5)
     const mine = rows.find((r) => r.id === me) || null // my own row, with my place (or no place when my level is hidden)
     return c.json({ board: 'global', count: rows.length, top, me: mine })

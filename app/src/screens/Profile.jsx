@@ -277,7 +277,7 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
       {sheet && <BadgeSheet id={sheet} badges={badges} goals={goals} onClose={() => setSheet(null)} />}
       {previewOpen && <AsFriendPreview onClose={() => setPreviewOpen(false)} />}
       {turnOnOpen && <TurnOnSheet onClose={() => setTurnOnOpen(false)} />}
-      {joinOpen && <JoinBoardsSheet onClose={() => setJoinOpen(false)} onJoined={() => { setJoinOpen(false); go('boards') }} />}
+      {joinOpen && <JoinBoardsSheet onClose={() => setJoinOpen(false)} />}
     </>
   )
 }
