@@ -72,3 +72,38 @@ test('Surfshark keeps its simple-icons glyph and no logo file', () => {
   assert.equal(b.logo, null)
   assert.ok(BRAND_ICONS.surfshark)
 })
+
+// v1.8.5: six new-brand logo files. Minecraft, Domino's, Pizza Hut and Walmart are coloured marks on the default white
+// plate; Hulu and FlixBus are marks on their own coloured tile, so they get a plate in that colour the picture blends
+// into. Each keeps its letter tile as the fallback and has no simple-icons glyph. istore and mlbb are not approved yet.
+const NEW15_LOGOS = {
+  minecraft: { file: '/logos/minecraft.png', letter: 'M', plate: undefined },
+  dominos: { file: '/logos/dominos.png', letter: 'D', plate: undefined },
+  pizzahut: { file: '/logos/pizzahut.png', letter: 'P', plate: undefined },
+  walmart: { file: '/logos/walmart.png', letter: 'W', plate: undefined },
+  hulu: { file: '/logos/hulu.png', letter: 'H', plate: '#1CE783' },
+  flixbus: { file: '/logos/flixbus.png', letter: 'F', plate: '#73D700' },
+}
+
+test('the six v1.8.5 logos point to their file, keep their letter tile, a plate only for Hulu and FlixBus, no glyph', () => {
+  for (const [key, spec] of Object.entries(NEW15_LOGOS)) {
+    const b = BRANDS.find((x) => x.key === key)
+    assert.ok(b, key)
+    assert.equal(b.logo, spec.file, key)
+    assert.ok(existsSync(pub(spec.file)), `${spec.file} exists`)
+    assert.equal(b.logoPlate, spec.plate, `${key} plate`) // undefined = default white plate, except Hulu and FlixBus
+    assert.notEqual(b.logoPlate, 'fill', `${key} is not a fill plate`)
+    assert.equal(b.tile.letter, spec.letter, `${key} tile letter kept as fallback`)
+    assert.equal(BRAND_ICONS[key], undefined, `${key} has no simple-icons glyph`)
+  }
+})
+
+test('Mobile Legends and iStore keep their letter tile (no approved logo file yet)', () => {
+  for (const key of ['mlbb', 'istore']) {
+    const b = BRANDS.find((x) => x.key === key)
+    assert.equal(b.logo, null, key)
+    assert.ok(b.tile && b.tile.letter, `${key} has a letter tile`)
+    assert.equal(BRAND_ICONS[key], undefined, `${key} has no simple-icons glyph`)
+    assert.ok(!existsSync(pub(`/logos/${key === 'mlbb' ? 'mlbb' : 'istore'}.png`)), `${key} has no logo file`)
+  }
+})
