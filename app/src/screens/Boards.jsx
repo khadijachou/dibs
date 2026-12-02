@@ -47,11 +47,11 @@ function Row({ r, isMe, tab }) {
   )
 }
 
-export default function Boards() {
+export default function Boards({ tab: initialTab }) {
   const { t, lang, go, back } = useApp()
   const st = useBoardsState()
   const joined = onAnyBoard()
-  const [tab, setTab] = useState('friends')
+  const [tab, setTab] = useState(initialTab === 'global' ? 'global' : 'friends')
   const [data, setData] = useState(null)
   const [err, setErr] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -79,7 +79,7 @@ export default function Boards() {
             <button type="button" className="btn" onClick={() => setJoinOpen(true)}>{t('board_card_join')}</button>
           </section>
         </main>
-        {joinOpen && <JoinBoardsSheet onClose={() => setJoinOpen(false)} onJoined={() => setJoinOpen(false)} />}
+        {joinOpen && <JoinBoardsSheet onClose={() => setJoinOpen(false)} />}
       </>
     )
   }

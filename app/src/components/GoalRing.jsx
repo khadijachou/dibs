@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Ring } from './ui.jsx'
 import { burstSeen, markBurst } from '../lib/seen.js'
+import { armBoardsGoalOffer } from '../lib/boards.js'
+import { listGoals } from '../lib/goals.js'
 import { useApp } from '../App.jsx'
 import { fmtNim } from '../lib/format.js'
 import { useXp } from '../lib/useXp.js'
@@ -20,14 +22,17 @@ const DOTS = Array.from({ length: 16 }, (_, i) => {
   return { dx: Math.cos(a) * r, dy: Math.sin(a) * r, size: 5 + (i % 5), color: DOT_COLORS[i % 3] }
 })
 
-function useGoalBurst(goalId, full) {
+function useGoalBurst(goalId, full, onLiveReach) {
   const [phase, setPhase] = useState(() => (full && !burstSeen(goalId) ? 'wait' : 'idle')) // idle | wait | go
   const openedFull = useRef(full)
+  const reachRef = useRef(onLiveReach)
+  reachRef.current = onLiveReach
   useEffect(() => {
     if (!full) return undefined
     if (phase === 'idle') { if (!burstSeen(goalId)) setPhase('wait'); return undefined }
     if (phase !== 'wait') return undefined
-    const id = setTimeout(() => { markBurst(goalId); setPhase('go') }, openedFull.current ? 250 : 1100)
+    const live = !openedFull.current // filled on screen (a deposit this session), not opened already full
+    const id = setTimeout(() => { markBurst(goalId); if (live) reachRef.current?.(); setPhase('go') }, openedFull.current ? 250 : 1100)
     return () => clearTimeout(id)
   }, [goalId, full, phase])
   return phase
@@ -121,8 +126,11 @@ export function StyleRing({ value, size = 100, style = 'gold' }) {
 }
 
 function ProgressRing({ goal, pct, milestone }) {
+  const { address } = useApp()
   const full = pct >= 1
-  const phase = useGoalBurst(goal.id, full)
+  // A deposit this session that takes this goal to 100 % arms the one-time leaderboards offer (lib/boards.js decides
+  // whether it is the first reached goal on this device).
+  const phase = useGoalBurst(goal.id, full, () => armBoardsGoalOffer(goal.id, listGoals(address)))
   const mint = full && phase !== 'wait'
   const ring = useRingStyle()
   const styled = !mint && ring !== 'solid' // default (solid) and the full/mint ring stay exactly as before

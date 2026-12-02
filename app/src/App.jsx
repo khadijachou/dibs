@@ -41,14 +41,14 @@ import FriendProfile from './screens/FriendProfile.jsx'
 import Wishlist from './screens/Wishlist.jsx'
 import MyLook from './screens/MyLook.jsx'
 import Boards from './screens/Boards.jsx'
-import { ProfileBackSheet } from './components/FriendsParts.jsx'
+import { ProfileBackSheet, JoinBoardsSheet } from './components/FriendsParts.jsx'
 import { RankSheet } from './components/LookParts.jsx'
 import { rankToAnnounce, markRankSeen } from './lib/looks.js'
 import { isOn as friendsIsOn, enabled as friendsEnabled, getState as friendsGetState, syncQuiet, setPendingCode, me as loadMe, ensureEncKeyQuiet } from './lib/friends.js'
 import { nextReveal, markRevealSeen } from './lib/reveal.js'
 import { gbToAnnounce, lineKey } from './lib/giftBanners.js'
 import GiftReveal from './components/GiftReveal.jsx'
-import { refreshBoards, clearQueue as clearBoardsQueue } from './lib/boards.js'
+import { refreshBoards, clearQueue as clearBoardsQueue, onAnyBoard } from './lib/boards.js'
 import { Icon, TabBar, TAB_ROUTES } from './components/ui.jsx'
 import { preloadAvatar } from './components/Avatar.jsx'
 import WelcomeBack from './components/WelcomeBack.jsx'
@@ -177,9 +177,14 @@ export default function App() {
   // A launch that reopens another screen (a payment in progress, a goal) skips it: never shown later in the session.
   useEffect(() => { if (ready && splashGone && route.name !== 'home') setWelcome(false) }, [ready, splashGone]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const id = setTimeout(() => setSplashMin(true), 900); return () => clearTimeout(id) }, [])
-  // First run: right after the slides and the name step, "Welcome, {name}" then How Dibs works, once ever.
+  // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
+  // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
+  // appears later. HowItWorks stays mounted on the (now unreachable) 'steps' branch and is still used by Home.
   const [intro, setIntro] = useState(null) // null | 'welcome' | 'steps'
-  const endIntroWelcome = useCallback(() => setIntro('steps'), [])
+  const endIntroWelcome = useCallback(() => {
+    try { localStorage.setItem('dibs.introSeen', '1') } catch { /* private mode */ }
+    setIntro(null); window.scrollTo(0, 0)
+  }, [])
   const endIntro = useCallback(() => { setIntro(null); window.scrollTo(0, 0) }, [])
   const finishOnboarding = useCallback(() => {
     try { localStorage.setItem('dibs.onboarded', '1') } catch { /* private mode */ }
@@ -436,7 +441,10 @@ export default function App() {
   // Big-update sheet (components/WhatsNewSheet.jsx, lib/bigUpdate.js): once per launch, the moment Welcome back has
   // closed and Home is showing. Closing it (any way) saves dibs.bigSeen so it never comes back for that release.
   const [bigSheet, setBigSheet] = useState(null)
+  const [joinSheet, setJoinSheet] = useState(false) // the join-the-leaderboard sheet opened from the What's new sheet
   const [rankSheet, setRankSheet] = useState(null) // { rank, level } when a new rank was reached, waiting to be shown
+  // A What's new row with sheet: 'joinBoards' opens the join sheet when the phone is on no board, else the board screen.
+  const openAppSheet = useCallback((s) => { if (s === 'joinBoards') { if (onAnyBoard()) go('boards'); else setJoinSheet(true) } }, [go])
   const bigTried = useRef(false)
   // Gift reveal (components/GiftReveal.jsx): a friend's gift opens full screen. It sits between Welcome back and the
   // big-update sheet, so both the big-update and rank sheets wait while it is decided or open. Never delays launch: the
@@ -609,7 +617,8 @@ export default function App() {
       {backSheet && !isLab && <ProfileBackSheet onClose={() => setBackSheet(false)} />}
       {revealGift && !isLab && <GiftReveal gift={revealGift} onClose={closeReveal} />}
       {rankSheet && !isLab && <RankSheet level={rankSheet.level} rank={rankSheet.rank} onChoose={() => { closeRank(); go('myLook') }} onClose={closeRank} />}
-      {bigSheet && !isLab && route.name === 'home' && <WhatsNewSheet release={bigSheet.release} entry={bigSheet.entry} since={bigSheet.since} onClose={() => endBig()} onGo={(r) => endBig(() => go(r))} onSeeAll={() => endBig(() => go('legal', { page: 'news' }))} />}
+      {bigSheet && !isLab && route.name === 'home' && <WhatsNewSheet release={bigSheet.release} entry={bigSheet.entry} since={bigSheet.since} onClose={() => endBig()} onGo={(r) => endBig(() => go(r))} onSheet={(s) => endBig(() => openAppSheet(s))} onSeeAll={() => endBig(() => go('legal', { page: 'news' }))} />}
+      {joinSheet && !isLab && <JoinBoardsSheet onClose={() => setJoinSheet(false)} />}
     </AppCtx.Provider>
   )
 }

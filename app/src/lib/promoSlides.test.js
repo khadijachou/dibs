@@ -17,10 +17,11 @@ const pics = readdirSync(promoDir).filter((f) => /\.(jpe?g|webp)$/i.test(f))
 const picKeys = new Set(pics.map((f) => f.replace(/\.(jpe?g|webp)$/i, '')))
 const brandKeys = new Set(BRANDS.map((b) => b.key))
 
-test('LINES has 38 keys, no duplicates, and includes the Electronics brands, bolt and the AI & Tools slides', () => {
-  assert.equal(LINES.length, 38, 'LINES has 38 keys')
-  assert.equal(new Set(LINES).size, 38, 'no duplicate key in LINES')
-  for (const key of ['currys', 'mediamarkt', 'fnacdarty', 'electrodepot', 'slot', 'samsung', 'bolt', 'chatgpt', 'surfshark', 'exitlag', 'gworkspace', 'msoffice']) {
+test('LINES has 47 keys, no duplicates, and includes the Electronics brands, bolt, the AI & Tools slides and the v1.8.5 new-brand slides', () => {
+  assert.equal(LINES.length, 47, 'LINES has 47 keys')
+  assert.equal(new Set(LINES).size, 47, 'no duplicate key in LINES')
+  for (const key of ['currys', 'mediamarkt', 'fnacdarty', 'electrodepot', 'slot', 'samsung', 'bolt', 'chatgpt', 'surfshark', 'exitlag', 'gworkspace', 'msoffice',
+    'minecraft', 'ea', 'hulu', 'dominos', 'walmart', 'adidas', 'zalando', 'flixbus', 'lyft']) {
     assert.ok(LINES.includes(key), `${key} slide is wired into LINES`)
   }
 })

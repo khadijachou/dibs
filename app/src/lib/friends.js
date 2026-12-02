@@ -6,7 +6,7 @@
 //
 // @noble is loaded only when a crypto function runs (dynamic import), so a phone with Friends off never downloads it
 // and the first paint does not pay for it. With config.friendsUrl empty, every call is a no-op.
-import { config } from './config.js'
+import { config, OPEN_IN_NIMIQ_PAY } from './config.js'
 import { describeError, isDemo, signMessage, readStaker, listAccountsWithBalance } from './nimiq.js'
 import { xpSummary } from './xp.js'
 import { getLook, accentChoice } from './looks.js'
@@ -51,9 +51,10 @@ export const markBackSeen = () => writeStr(K.backSeen, '1')
 export const getPendingCode = () => readStr(K.pending) || null
 export const setPendingCode = (code) => { if (code) writeStr(K.pending, String(code)); else del(K.pending) }
 
-// The invite message (no link, since a link opened the demo outside Nimiq Pay): the code and where to type it.
+// The invite message: the code, where to type it, then the one-tap link that opens Dibs in Nimiq Pay (so the
+// friend lands there, then adds you by code). The link carries nothing signed or stored, only the public address.
 // Pure, so shareInvite and its test share it. Keeps the {code} placeholder in frd_share_text.
-export const inviteText = (t, code) => t('frd_share_text', { code })
+export const inviteText = (t, code) => `${t('frd_share_text', { code })}\n${OPEN_IN_NIMIQ_PAY}`
 
 // How many of the seven shared items are on (not 'off'). Unknown keys are ignored. Used by the "Who sees what" rows.
 const VIS_KEYS = ['avatar', 'level', 'badges', 'totals', 'goals', 'cards', 'wishlist']

@@ -5,14 +5,26 @@
 // and sum: the i18n key of a one-line summary shown on that row ({n} in it comes from the entry's n).
 // Optional too: sheet, which drives the one-time big-update sheet (components/WhatsNewSheet.jsx, lib/bigUpdate.js), shown
 // once when the app reaches a newer release that carries it. It is separate from `big` (which only lights the More dot).
-//   sheet: up to three rows, each { icon, title, line, go? }:
-//     icon  a name from the Icon set in components/ui.jsx (gift, bulb, play, shield, bag, ...)
+//   sheet: up to three rows, each { icon, title, line, go? | sheet? }:
+//     icon  a name from the Icon set in components/ui.jsx (gift, bulb, play, shield, bag, chart, ...)
 //     title i18n key, about 24 characters; line i18n key, about 50 characters (en, fr and es, no em dash, no "!" but "Dibs!")
 //     go    optional route name ('catalog', 'stake', ...) that adds a "Show me" link opening that screen
+//     sheet optional app sheet to open instead of a route ('joinBoards'): "Show me" opens that sheet (App.jsx onSheet)
 //   Write only things that are in the same release's What's new block. No `sheet` on a release = no sheet for it.
 export const NEWS = [
-  { date: '2026-12-01', key: 'news_73', v: '1.9', sheet: [
+  { date: '2026-12-02', key: 'news_80', v: '1.9.2', sheet: [
     { icon: 'tabStake', title: 'bigup_19_1', line: 'bigup_19_1b', go: 'stake' },
+  ] },
+  { date: '2026-12-02', key: 'news_79', v: '1.9.1' },
+  { date: '2026-12-02', key: 'news_78', v: '1.9', sheet: [
+    { icon: 'chart', title: 'bigup_190_1', line: 'bigup_190_1b', sheet: 'joinBoards' },
+  ] },
+  { date: '2026-12-02', key: 'news_77', v: '1.8.8' },
+  { date: '2026-12-02', key: 'news_76', v: '1.8.7' },
+  { date: '2026-12-02', key: 'news_75', v: '1.8.6' },
+  { date: '2026-12-02', key: 'news_74', v: '1.8.5' },
+  { date: '2026-12-02', key: 'news_73', v: '1.8.4', sheet: [
+    { icon: 'bag', title: 'bigup_184_1', line: 'bigup_184_1b', go: 'catalog' },
   ] },
   { date: '2026-11-27', key: 'news_72', v: '1.8.3' },
   { date: '2026-11-27', key: 'news_71', v: '1.8.2' },

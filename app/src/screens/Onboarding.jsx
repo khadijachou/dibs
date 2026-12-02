@@ -10,17 +10,21 @@ import { consent } from '../lib/stats.js'
 import { audioContext } from '../lib/sound.js'
 import { BRANDS } from '../lib/brands.js'
 
-// The Steam card in the onboarding pictures: its BRANDS entry, so it shows the same logo as the rest of the app.
+// Cards in the onboarding pictures: their BRANDS entries, so they show the same logos as the rest of the app.
 const STEAM = BRANDS.find((b) => b.key === 'steam')
+const NETFLIX = BRANDS.find((b) => b.key === 'netflix')
+const STARBUCKS = BRANDS.find((b) => b.key === 'starbucks')
+// A brand's own gradient (lib/brands.js color[0] to color[1]), for the fan's back cards.
+const brandGradient = (b) => ({ background: `linear-gradient(145deg, ${b.color[0]}, ${b.color[1]})` })
 
-// VF screens 02 to 04: three slides on first run. App.jsx shows them without
-// waiting for the wallet; onDone stores dibs.onboarded. On first run a name step follows the
-// last slide (Wave 2B), then the usage stats consent (Round 2E, only if never answered); the header Skip and the
+// First run: four slides. App.jsx shows them without waiting for the wallet; onDone stores dibs.onboarded. On first run a
+// name step follows the last slide, then the usage stats consent (only if never answered); the header Skip and the
 // replay from More go straight to the app.
 const SLIDES = [
   { key: 1, Ill: CardIll },
   { key: 2, Ill: RingIll },
   { key: 3, Ill: CodeIll },
+  { key: 4, Ill: FriendsIll },
 ]
 
 export default function Onboarding({ onDone, replay = false }) {
@@ -58,7 +62,10 @@ export default function Onboarding({ onDone, replay = false }) {
           <div className="ob-track" style={{ transform: `translateX(${-100 * i}%)` }}>
             {SLIDES.map(({ key, Ill }, k) => (
               <section className={`ob-slide${k === i ? ' on' : ''}`} key={key} aria-hidden={k !== i} inert={k !== i}>
-                <div className="ob-ill" aria-hidden="true"><Ill /></div>
+                {key === 1 && (
+                  <p className="ob-win"><Icon name="sparkle" size={13} /><b>{t('ob_win')}</b><span>{` · ${t('ob_win_sub')}`}</span></p>
+                )}
+                <div className={`ob-ill${key === 1 ? ' s1' : ''}`} aria-hidden="true"><Ill /></div>
                 <h1 className="ob-title">{t(`ob_${key}t`)}</h1>
                 <p className="ob-sub">{t(`ob_${key}s`)}</p>
               </section>
@@ -66,7 +73,8 @@ export default function Onboarding({ onDone, replay = false }) {
           </div>
         </div>
         <div className="ob-dots" aria-hidden="true">{SLIDES.map((s, k) => <i key={s.key} className={k === i ? 'on' : ''} />)}</div>
-        <p className="ob-trust"><b><Icon name="check" size={14} stroke={2.6} />{trust[0]}</b>{trust[1] && <span>{trust[1]}</span>}</p>
+        {/* "You're in control": slide 1 only. On the others it is hidden but keeps its space, so the dots and button never jump. */}
+        <p className={`ob-trust${i === 0 ? '' : ' off'}`} aria-hidden={i !== 0}><b><Icon name="check" size={14} stroke={2.6} />{trust[0]}</b>{trust[1] && <span>{trust[1]}</span>}</p>
         <div className="bottom">
           <button type="button" className={`btn ${last ? '' : 'ink'}`} onClick={() => (last ? finishSlides() : goTo(i + 1))}>
             {last ? t(replay ? 'ob_done' : 'ob_start') : t('ob_next')}
@@ -110,13 +118,16 @@ function NameStep({ onDone }) {
   )
 }
 
-// (a) Steam gift card tilted, two NIM coins, a mint check.
+// (a) a fan of three gift cards (Steam in front, Netflix and Starbucks behind) and two NIM coins. The back cards show
+// only their logo via BrandLogo on the brand's own gradient; the Steam front card is exactly as it is everywhere else.
 function CardIll() {
   const { t } = useApp()
   return (
-    <div className="ill-card">
+    <div className="ill-card fan">
       <i className="coin c1">NIM</i>
-      <div className="gcard">
+      <div className="gcard fl" style={brandGradient(NETFLIX)}><BrandLogo brand={NETFLIX} /></div>
+      <div className="gcard fr" style={brandGradient(STARBUCKS)}><BrandLogo brand={STARBUCKS} /></div>
+      <div className="gcard front">
         <BrandLogo brand={STEAM} />
         <span className="gc-label">{t('ob_gift')}</span>
         <b className="gc-value">5 USD</b>
@@ -142,7 +153,7 @@ function RingIll() {
       </svg>
       <div className="ir-mid">
         <b>{fmtPct(0.68, lang)}</b>
-        <span>{t('goal_earned_row', { amount: fmtNim(35, lang) })}</span>
+        <span className="ir-earn">{t('ob_earned', { amount: fmtNim(35, lang) })}</span>
       </div>
     </div>
   )
@@ -161,6 +172,26 @@ function CodeIll() {
         <i className="cc-bolt">
           <svg width="26" height="26" viewBox="0 0 24 24"><path d="M13.5 2L4 14h7l-1.5 8L19 10h-7z" fill="#fff" /></svg>
         </i>
+      </div>
+    </div>
+  )
+}
+
+// (d) one coral gift card with a butter ribbon and bow, two friends' avatars (fixed invented seeds, never the user's
+// wallet and never a real person) and a small mint heart between them. No rank, level, place or number.
+function FriendsIll() {
+  const { t } = useApp()
+  return (
+    <div className="ill-friends">
+      <div className="gcard gift">
+        <span className="gc-label">{t('ob_gift')}</span>
+        <i className="rb" aria-hidden="true" />
+        <i className="bow" aria-hidden="true"><i className="knot" /></i>
+      </div>
+      <div className="if-av">
+        <Avatar seed="dibs-onb-friend-a" size={64} />
+        <span className="if-heart"><Icon name="heartFilled" size={20} /></span>
+        <Avatar seed="dibs-onb-friend-b" size={64} />
       </div>
     </div>
   )

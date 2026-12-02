@@ -77,7 +77,7 @@ const EXCEPTIONS = {
   '.fc b': SPLASH, '.fc span': SPLASH, '.splash-tag': SPLASH,
   '.fc-kind': 'the GIFT CARD label on the splash cards, 8.5 px, v1.3.3',
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,
-  '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
+  '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ir-earn': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
 }
 
 const ALL = CSS.flatMap(rules)

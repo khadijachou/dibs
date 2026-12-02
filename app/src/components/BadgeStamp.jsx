@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { HEX, Medal } from './Badge.jsx'
+import { JoinBoardsSheet } from './FriendsParts.jsx'
+import { boardsLevelOfferDue, markBoardsLevelShown } from '../lib/boards.js'
 import { playTing } from '../lib/sound.js'
 
 // "Badge earned" band: one new badge at a time, 4 s, fixed under the header. Tap (or Share) opens Profile on that
@@ -41,26 +43,42 @@ export default function BadgeStamp({ id, isBlocked, onDone }) {
   const level = shown?.startsWith('lvl:') ? Number(shown.slice(4)) : null
   const open = () => { const b = shown; close(); go('profile', { badge: b, badgeAt: Date.now() }) }
 
+  // The one-time leaderboards link (v1.9.0) sits in the level band's Share slot. Decided once when the band shows; it
+  // counts as asked the moment it appears. Tap closes the band and opens the join sheet.
+  const [showLink, setShowLink] = useState(false)
+  const [joinOpen, setJoinOpen] = useState(false)
+  useEffect(() => {
+    if (shown?.startsWith('lvl:') && boardsLevelOfferDue()) { setShowLink(true); markBoardsLevelShown() }
+    else setShowLink(false)
+  }, [shown])
+  const openBoards = () => { close(); setJoinOpen(true) }
+
   return (
-    <div className={`bstamp-live${low ? ' bstamp-low' : ''}`} aria-live="polite">
-      {shown && (
-        <div className="bstamp" key={shown}>
-          {level ? (
-            <button type="button" className="bstamp-main" onClick={() => { close(); go('profile') }}>
-              <span className="lvl-hex bstamp-lvl" aria-hidden="true"><svg viewBox="-1 -1 29 26"><path d={HEX} fill="#E8482A" /></svg><b>{level}</b></span>
-              <span className="bstamp-txt"><small>{t('lvl_up_band')}</small><b>{t('level_n', { n: level })}</b></span>
-            </button>
-          ) : (
-            <>
-              <button type="button" className="bstamp-main" onClick={open}>
-                <Medal id={shown} earned size={40} />
-                <span className="bstamp-txt"><small>{t('badge_stamp')}</small><b>{t(`badge_${shown}`)}</b></span>
-              </button>
-              <button type="button" className="bstamp-share" onClick={open}>{t('badge_stamp_share')}</button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      <div className={`bstamp-live${low ? ' bstamp-low' : ''}`} aria-live="polite">
+        {shown && (
+          <div className="bstamp" key={shown}>
+            {level ? (
+              <>
+                <button type="button" className="bstamp-main" onClick={() => { close(); go('profile') }}>
+                  <span className="lvl-hex bstamp-lvl" aria-hidden="true"><svg viewBox="-1 -1 29 26"><path d={HEX} fill="#E8482A" /></svg><b>{level}</b></span>
+                  <span className="bstamp-txt"><small>{t('lvl_up_band')}</small><b>{t('level_n', { n: level })}</b></span>
+                </button>
+                {showLink && <button type="button" className="bstamp-share" onClick={openBoards}>{t('bj_band_btn')}</button>}
+              </>
+            ) : (
+              <>
+                <button type="button" className="bstamp-main" onClick={open}>
+                  <Medal id={shown} earned size={40} />
+                  <span className="bstamp-txt"><small>{t('badge_stamp')}</small><b>{t(`badge_${shown}`)}</b></span>
+                </button>
+                <button type="button" className="bstamp-share" onClick={open}>{t('badge_stamp_share')}</button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {joinOpen && <JoinBoardsSheet fromOffer onClose={() => setJoinOpen(false)} />}
+    </>
   )
 }

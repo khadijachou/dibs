@@ -246,7 +246,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .rw-mid em, :where(:root[data-theme="light"]) .quest-meta { color: #906607; }
 :where(:root[data-theme="light"]) .consent-ring { background: var(--teal-soft); box-shadow: 0 0 0 10px rgba(21, 137, 106, .06); }
 :where(:root[data-theme="light"]) .consent-card .ch.c-no, :where(:root[data-theme="light"]) .consent-card .cl.c-no svg,
-:where(:root[data-theme="light"]) .stats-card .sc-icon { background: var(--teal-soft); }
+:where(:root[data-theme="light"]) .stats-card .sc-icon, :where(:root[data-theme="light"]) .bj-offer-ic { background: var(--teal-soft); }
+:where(:root[data-theme="light"]) .bj-offer-head b { color: var(--navy); }
 :where(:root[data-theme="light"]) .pstats { border: 1px solid var(--line); background-image: radial-gradient(110% 120% at 100% 0%, rgba(232, 72, 42, .08), transparent 60%); }
 :where(:root[data-theme="light"]) .lvl-card { border: 1px solid var(--line); background-image: radial-gradient(90% 120% at 0% 0%, rgba(232, 72, 42, .07), transparent 60%); }
 /* Grouped cards (layout B): white with the warm #E6DCCF border, dividers in the same tone; titles stay ink by default. */
@@ -278,6 +279,12 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .codecard .face.b { box-shadow: 0 30px 60px rgba(35, 33, 43, .20); }
 :where(:root[data-theme="light"]) .gcard { box-shadow: 0 30px 60px rgba(35, 33, 43, .25); }
 :where(:root[data-theme="light"]) .ccard { box-shadow: 0 30px 60px rgba(35, 33, 43, .20), 0 0 60px rgba(232, 72, 42, .15); }
+/* Onboarding: the winner pill is a soft butter chip on cream; the cards, ribbon and ring keep their own colours. */
+:where(:root[data-theme="light"]) .ob-win { background: #fff6dd; border-color: #f0d68a; }
+:where(:root[data-theme="light"]) .ob-win svg, :where(:root[data-theme="light"]) .ob-win b { color: #8a5f00; }
+:where(:root[data-theme="light"]) .ob-win span { color: #5d5868; }
+/* Avatars on slide 4: white rings so they read on the cream ground */
+:where(:root[data-theme="light"]) .if-av .avatar { box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(35, 33, 43, .2); }
 :where(:root[data-theme="light"]) .gtile { box-shadow: 0 10px 24px rgba(35, 33, 43, .18), inset 0 1px 0 rgba(255, 255, 255, .12); }
 :where(:root[data-theme="light"]) .bs-card { box-shadow: 0 18px 40px rgba(35, 33, 43, .20); }
 :where(:root[data-theme="light"]) .bstamp { box-shadow: 0 14px 36px rgba(35, 33, 43, .20); }

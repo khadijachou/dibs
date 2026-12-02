@@ -2,7 +2,9 @@ import { CardIssue } from '../components/CardIssue.jsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel, keepTail } from '../lib/itemName.js'
-import { BrandLogo, CREAM, Header, DibsMark, useFiat } from '../components/ui.jsx'
+import { BrandLogo, CREAM, Header, DibsMark, Icon, useFiat } from '../components/ui.jsx'
+import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
+import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { listGoals, progress, savedNim } from '../lib/goals.js'
 import { giftOf } from '../lib/gifts.js'
@@ -27,7 +29,8 @@ import { useReady } from '../components/ReadyState.jsx'
 import { QuestStrip } from '../components/QuestCard.jsx'
 import { chainReleaseAt } from '../components/ReleaseClock.jsx'
 import { PoolSwitchBanner, useSwitchGate } from '../components/SwitchPool.jsx'
-import { getStaker } from '../lib/nimiq.js'
+import { getStaker, isDemo } from '../lib/nimiq.js'
+import { OPEN_IN_NIMIQ_PAY } from '../lib/config.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { rankGoals, noteLeftFor, peekLeftFor, clearLeftFor } from '../lib/goalOrder.js'
 
@@ -36,6 +39,20 @@ function Hello() {
   const { t } = useApp()
   const name = getName()
   return name ? <p className="hello on-ink">{t('greet_first', { name })}</p> : null
+}
+
+// Outside Nimiq Pay (a normal browser, demo mode): Dibs really runs inside Nimiq Pay, so offer a one-tap button that
+// opens it there (lib/config.js, the production address), and under it a quiet line pointing a phone without Nimiq Pay
+// to the stores. Inside Nimiq Pay isDemo() is false, so nothing shows. The demo stays usable below it.
+function OpenInNimiqPay() {
+  const { t } = useApp()
+  if (!isDemo()) return null
+  return (
+    <div className="np-open" style={{ marginBottom: 16 }}>
+      <a className="btn tall" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href={OPEN_IN_NIMIQ_PAY}>{t('open_in_np')}</a>
+      <p className="small" style={{ textAlign: 'center', marginTop: 8 }}>{t('open_in_np_sub')}</p>
+    </div>
+  )
 }
 
 // Hub: the label over the goal card(s). The greeting itself moved to the Welcome back moment after the splash.
@@ -84,6 +101,7 @@ function Welcome() {
         <p className="sub">{t('welcome_sub')}</p>
       </div>
       <main className="screen">
+        <OpenInNimiqPay />
         <StatsCard />
         <PromoBanner onOpen={setSheet} />
         <p className="trust"><i>✓</i>{t('welcome_trust1')}</p>
@@ -100,6 +118,37 @@ function Welcome() {
         </div>
       </main>
       {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} />}
+    </>
+  )
+}
+
+// The one-time leaderboards offer (v1.9.0), a quiet card under the goal cards after the first goal is reached. Armed by
+// a session deposit that takes a goal to 100 % for the first time on this device (lib/boards.js). Shown only when
+// Friends is configured, the phone is on no board and never is not set; counts as asked the moment it first shows.
+function BoardsOfferCard() {
+  const { t } = useApp()
+  const [due, setDue] = useState(() => boardsGoalOfferDue())
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const on = () => setDue(boardsGoalOfferDue())
+    window.addEventListener(BOARDS_EVENT, on)
+    window.addEventListener('dibs:friends', on)
+    return () => { window.removeEventListener(BOARDS_EVENT, on); window.removeEventListener('dibs:friends', on) }
+  }, [])
+  useEffect(() => { if (due) markBoardsGoalShown() }, [due])
+  if (!due) return null
+  return (
+    <>
+      <section className="card bj-offer">
+        <div className="bj-offer-head"><span className="bj-offer-ic" aria-hidden="true"><Icon name="chart" size={20} /></span><b>{t('bj_offer_title')}</b></div>
+        <p className="small">{t('bj_offer_body')}</p>
+        <div className="brd-card-btns">
+          <button type="button" className="btn" onClick={() => setOpen(true)}>{t('bj_join')}</button>
+          <button type="button" className="btn ghost" onClick={() => hideBoardsGoalOffer()}>{t('bj_not_now')}</button>
+        </div>
+        <button type="button" className="bj-never" onClick={() => setBoardsAskNever()}>{t('bj_never')}</button>
+      </section>
+      {open && <JoinBoardsSheet fromOffer onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -121,9 +170,11 @@ function Hub({ goals }) {
         <h2 className="sr-only">{t('home_title')}</h2>
         {/* Switch pool (v1.9): the moving / ready / recovering card sits above the active goals (step 2 is offered here too). */}
         <PoolSwitchBanner address={address} />
+        <OpenInNimiqPay />
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} switching={switching} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} switching={switching} />}</>}
+        <BoardsOfferCard />
         <RecapCard goals={goals} />
         <PromoBanner onOpen={setSheet} />
         {/* v1.1.12: this week's quest as one light row; it opens Profile on its Quests section. Hidden with no quest. */}

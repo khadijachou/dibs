@@ -11,9 +11,9 @@ import { copyText } from '../lib/clipboard.js'
 import { BRANDS, catalogBrands } from '../lib/brands.js'
 import { getWishlist, subscribe as subscribeWishlist } from '../lib/wishlist.js'
 import {
-  turnOn, getState, getBackSeen, markBackSeen, getFriends, sendInvite, lookup, syncQuiet, inviteText,
+  turnOn, getState, getBackSeen, markBackSeen, getFriends, sendInvite, lookup, syncQuiet, inviteText, getVis, patchMe,
 } from '../lib/friends.js'
-import { setBoards } from '../lib/boards.js'
+import { setBoards, globalBoard, setBoardsAskNever, levelVisibilityForJoin, showGlobalSavers } from '../lib/boards.js'
 
 // A friends error code -> a user-facing message. Anything else is the generic save failure.
 export const errMsg = (t, code) => ({
@@ -207,32 +207,93 @@ export function TurnOnSheet({ onClose }) {
   )
 }
 
-// Join the leaderboards (v1.7): a switch per board, Friends on by default and Global off by default. Join saves the
-// choice to the server. Opened from the Profile card, the Profile row and the Board screen. Light mode via the shared
-// sheet and switch styles. onJoined runs after a successful join (so a caller can open the board screen).
-export function JoinBoardsSheet({ onClose, onJoined }) {
-  const { t } = useApp()
+// Join the leaderboard in one step (v1.9.0). Replaces the old join sheet everywhere. With Friends off it registers
+// (the one wallet signature), sets the level visibility, and joins the boards in a single flow; with Friends on it just
+// sets the level and joins (no approval). Opened from the Profile card and row, the Leaderboards join card, the two
+// one-time offers (fromOffer: adds the "Don't ask again" link) and the What's new sheet. Light mode via the shared
+// sheet and switch styles. The level-visibility rule (never lower a wider setting) and the count rule live in lib/boards.js.
+export function JoinBoardsSheet({ onClose, fromOffer = false }) {
+  const { t, address, go } = useApp()
+  const friendsSt = useFriends()
+  const friendsOn = Boolean(friendsSt?.on)
+  const [name, setName] = useState(() => getName())
   const [friends, setFriends] = useState(true)
-  const [global, setGlobal] = useState(false)
+  const [global, setGlobal] = useState(true)
+  const [shareLvl, setShareLvl] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [slow, setSlow] = useState(false) // the first register can take up to a minute while the server wakes up
+  const [refused, setRefused] = useState(false)
   const [err, setErr] = useState(false)
+  const [count, setCount] = useState(null) // Global savers (Friends on only); "{n} savers" from 10 up (option A)
+  useBlockBack(busy)
+  useEffect(() => {
+    if (!busy) { setSlow(false); return undefined }
+    const id = setTimeout(() => setSlow(true), 6000)
+    return () => clearTimeout(id)
+  }, [busy])
+  useEffect(() => {
+    if (!friendsOn) return undefined
+    let live = true
+    globalBoard().then((d) => { if (live && typeof d?.count === 'number') setCount(d.count) }).catch(() => { /* quiet: the plain sub stays */ })
+    return () => { live = false }
+  }, [friendsOn])
+  const clean = name.trim().slice(0, NAME_MAX)
+  const nameMissing = !friendsOn && !clean
+  const globalSub = showGlobalSavers(friendsOn, count) ? t('bj_global_sub_n', { n: count }) : t('bj_global_sub')
+
   const join = async () => {
-    setBusy(true); setErr(false)
-    try { await setBoards({ friends, global }); onJoined?.() } catch { setErr(true); setBusy(false) }
+    setBusy(true); setRefused(false); setErr(false)
+    try {
+      // 1) Friends off: one register, its single wallet signature the only approval. Friends on: skipped.
+      if (!friendsOn) await turnOn(clean)
+      // 2) Share my level on: widen the level visibility (everyone with Global, else friends), never lowering a wider
+      //    setting. Share off: leave the level visibility as it is.
+      const nextLevel = levelVisibilityForJoin(getVis().level, { global, shareLevel: shareLvl })
+      if (nextLevel) await patchMe({ visibility: { level: nextLevel } })
+      // 3) Save the board choice, 4) upload the shared level, then open the board that is on.
+      await setBoards({ friends, global })
+      syncQuiet(address)
+      go('boards', { tab: global ? 'global' : 'friends' })
+      onClose()
+    } catch (e) {
+      setBusy(false)
+      if (e.friendsError === 'SIGN_REFUSED') setRefused(true) // step 1 refused: nothing was written
+      else setErr(true) // slow or failed: the sheet now reads as Friends on, so Join again redoes steps 2 to 4
+    }
   }
+  const never = () => { setBoardsAskNever(); onClose() }
+
   return (
-    <Sheet title={t('board_join_title')} onClose={busy ? () => {} : onClose}>
-      <p className="frd-sheet-lead">{t('board_join_lead')}</p>
-      <div className="brd-sw-row">
-        <span className="frd-row-mid"><b>{t('board_sw_friends')}</b></span>
-        <button type="button" role="switch" aria-checked={friends} aria-label={t('board_sw_friends')} className={`switch${friends ? ' on' : ''}`} onClick={() => setFriends((v) => !v)}><i /></button>
+    <Sheet title={t('bj_title')} onClose={busy ? () => {} : onClose}>
+      <p className="frd-sheet-lead">{t(friendsOn ? 'bj_lead_on' : 'bj_lead_off')}</p>
+      {!friendsOn && (
+        <>
+          <label className="small" htmlFor="bj-name">{t('name_label')}</label>
+          <input id="bj-name" className="name-input" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
+        </>
+      )}
+      <div className="bj-rows">
+        <div className="brd-sw-row">
+          <span className="frd-row-mid"><b>{t('board_sw_friends')}</b><small>{t('bj_friends_sub')}</small></span>
+          <button type="button" role="switch" aria-checked={friends} aria-label={t('board_sw_friends')} className={`switch${friends ? ' on' : ''}`} onClick={() => setFriends((v) => !v)}><i /></button>
+        </div>
+        <div className="brd-sw-row">
+          <span className="frd-row-mid"><b>{t('board_sw_global')}</b><small>{globalSub}</small></span>
+          <button type="button" role="switch" aria-checked={global} aria-label={t('board_sw_global')} className={`switch${global ? ' on' : ''}`} onClick={() => setGlobal((v) => !v)}><i /></button>
+        </div>
+        <div className="brd-sw-row">
+          <span className="frd-row-mid"><b>{t('bj_level')}</b><small>{t(shareLvl ? 'bj_level_sub' : 'bj_level_off')}</small></span>
+          <button type="button" role="switch" aria-checked={shareLvl} aria-label={t('bj_level')} className={`switch${shareLvl ? ' on' : ''}`} onClick={() => setShareLvl((v) => !v)}><i /></button>
+        </div>
       </div>
-      <div className="brd-sw-row">
-        <span className="frd-row-mid"><b>{t('board_sw_global')}</b><small>{t('board_sw_global_sub')}</small></span>
-        <button type="button" role="switch" aria-checked={global} aria-label={t('board_sw_global')} className={`switch${global ? ' on' : ''}`} onClick={() => setGlobal((v) => !v)}><i /></button>
-      </div>
+      {refused && <p className="frd-quiet">{t('frd_sign_refused')}</p>}
       {err && <p className="frd-quiet">{t('frd_save_fail')}</p>}
-      <button type="button" className="btn" disabled={busy || (!friends && !global)} onClick={join}>{busy ? t('restake_waiting') : t('board_join_btn')}</button>
+      {busy && slow && !refused && !err && <p className="frd-quiet">{t('frd_connecting')}</p>}
+      <button type="button" className={`btn${!friendsOn ? ' tall' : ''}`} disabled={busy || nameMissing || (!friends && !global)} onClick={join}>
+        {busy ? t('restake_waiting') : <>{t('bj_join')}{!friendsOn && <small>{t('bj_join_sub')}</small>}</>}
+      </button>
+      <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>{t('bj_not_now')}</button>
+      {fromOffer && <button type="button" className="bj-never" disabled={busy} onClick={never}>{t('bj_never')}</button>}
       <p className="frd-note">{t('board_join_note')}</p>
     </Sheet>
   )
@@ -303,8 +364,8 @@ export function AddByCodeSheet({ prefill, onClose, onSent }) {
   )
 }
 
-// Share the invite: the code and where to type it, no link (a link opened the demo outside Nimiq Pay). The copy
-// fallback uses the code-copied wording since there is no link any more.
+// Share the invite: the code, where to type it, and the one-tap link that opens Dibs in Nimiq Pay (inviteText).
+// The copy fallback reuses the code-copied wording.
 export async function shareInvite(t, code, toast) {
   const text = inviteText(t, code)
   try { if (navigator.share) { await navigator.share({ text }); return } } catch { /* cancelled or unavailable */ }

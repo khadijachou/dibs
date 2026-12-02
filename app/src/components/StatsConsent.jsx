@@ -42,6 +42,7 @@ export function ConsentStep({ onDone }) {
         </section>
         <p className="consent-note">{t('stats_how')}</p>
         <p className="consent-note">{t('stats_later')}</p>
+        <a className="sc-link" href={numbersPageUrl()} target="_blank" rel="noopener noreferrer">{t('bj_numbers')} ›</a>
         <div className="bottom consent-btns">
           <button type="button" className="btn" onClick={() => answer('yes')}>{t('stats_yes')}</button>
           <button type="button" className="btn ghost" onClick={() => answer('no')}>{t('stats_no')}</button>
@@ -65,6 +66,7 @@ export function StatsCard() {
         <button type="button" className="btn small" onClick={() => answer('yes')}>{t('stats_yes')}</button>
         <button type="button" className="btn small ghost" onClick={() => answer('no')}>{t('stats_no')}</button>
       </div>
+      <a className="sc-link" href={numbersPageUrl()} target="_blank" rel="noopener noreferrer">{t('bj_numbers')} ›</a>
     </section>
   )
 }
@@ -77,7 +79,7 @@ export function StatsSetting() {
   const toggle = () => { const next = !on; setConsent(next ? 'yes' : 'no'); setOn(next) }
   return (
     <div className="set-row stats-row">
-      <span><b>{t('stats_setting')}</b><small>{t('stats_setting_sub')}</small></span>
+      <span><b>{t('stats_setting')}</b><small>{t('stats_setting_sub')}</small><a className="sc-link" href={numbersPageUrl()} target="_blank" rel="noopener noreferrer">{t('bj_numbers')} ›</a></span>
       <button type="button" role="switch" aria-checked={on} aria-label={t('stats_setting')} className={`switch${on ? ' on' : ''}`} onClick={toggle}><i /></button>
     </div>
   )

@@ -65,6 +65,25 @@ test('shop plan labels are read as durations and translated (NordPass, Surfshark
   assert.equal(detailText(fr, { brandName: 'Microsoft Office', detail: '365 Personal' }), '365 Personal')
 })
 
+test('v1.8.4 plan labels: Minecraft, Mobile Legends and Crunchyroll read cleanly, numbers per language', () => {
+  const en = makeT('en'); const fr = makeT('fr'); const es = makeT('es')
+  // Mobile Legends packs are "Mobile Legends 11 Diamonds": the brand prefix is dropped, "11 Diamonds" is left.
+  assert.equal(detailText(en, { brandName: 'Mobile Legends', detail: 'Mobile Legends 11 Diamonds' }), '11 Diamonds')
+  assert.equal(detailText(en, { shopUrl: 'https://www.bitrefill.com/mobile-legends-international/', detail: 'Mobile Legends 6000 Diamonds' }), '6000 Diamonds')
+  // Minecraft Minecoins: "1720 Coins" becomes "1,720 Minecoins", the number grouped per language.
+  assert.equal(plain(detailText(en, { detail: '1720 Coins' })), '1,720 Minecoins')
+  assert.equal(plain(detailText(fr, { detail: '1720 Coins' })), '1 720 Minecoins')
+  assert.equal(plain(detailText(en, { detail: '3500 Coins' })), '3,500 Minecoins')
+  // Minecraft Java Edition: its shop value is the price "26.95", shown as the edition, keyed on the item id.
+  const java = { id: 'minecraft-java-international-26-95', itemDetail: '26.95 USD', usd: 26.95 }
+  for (const t of [en, fr, es]) assert.equal(detailText(t, java), 'Java Edition')
+  assert.equal(detailText(en, java, { short: true }), 'Java Edition')
+  // Crunchyroll "Crunchyroll UK 3M": drop the brand, then the lone UK token, then the 3M rule gives a duration.
+  assert.equal(plain(detailText(en, { brandName: 'Crunchyroll', detail: 'Crunchyroll UK 3M' }, { short: true })), '3 Months')
+  assert.equal(plain(detailText(fr, { brandName: 'Crunchyroll', detail: 'Crunchyroll UK 3M' }, { short: true })), '3 mois')
+  assert.equal(plain(detailText(en, { brandName: 'Crunchyroll', detail: 'Crunchyroll UK 3M', usd: 22.12 })), '3 Months · 22.12 USD')
+})
+
 test('stored labels keep number and currency together', () => {
   const s = localName(makeT('fr'), 'Netflix · 25 EUR')
   assert.equal(s, `Netflix · 25${NBSP}EUR`)
