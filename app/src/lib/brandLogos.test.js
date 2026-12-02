@@ -98,12 +98,22 @@ test('the six v1.8.5 logos point to their file, keep their letter tile, a plate 
   }
 })
 
-test('Mobile Legends and iStore keep their letter tile (no approved logo file yet)', () => {
-  for (const key of ['mlbb', 'istore']) {
-    const b = BRANDS.find((x) => x.key === key)
-    assert.equal(b.logo, null, key)
-    assert.ok(b.tile && b.tile.letter, `${key} has a letter tile`)
-    assert.equal(BRAND_ICONS[key], undefined, `${key} has no simple-icons glyph`)
-    assert.ok(!existsSync(pub(`/logos/${key === 'mlbb' ? 'mlbb' : 'istore'}.png`)), `${key} has no logo file`)
-  }
+// v1.8.6: Mobile Legends got its logo file (an orange mark on transparency, so the default white plate). It keeps its
+// letter tile as the fallback and has no simple-icons glyph.
+test('Mobile Legends points to its logo file on the white plate, keeps its letter tile, no glyph', () => {
+  const b = BRANDS.find((x) => x.key === 'mlbb')
+  assert.equal(b.logo, '/logos/mlbb.png')
+  assert.ok(existsSync(pub('/logos/mlbb.png')), '/logos/mlbb.png exists')
+  assert.equal(b.logoPlate, undefined, 'default white plate')
+  assert.notEqual(b.logoPlate, 'fill')
+  assert.equal(b.tile.letter, 'M', 'letter tile kept as fallback')
+  assert.equal(BRAND_ICONS.mlbb, undefined, 'no simple-icons glyph')
+})
+
+test('iStore keeps its letter tile (no approved logo file yet)', () => {
+  const b = BRANDS.find((x) => x.key === 'istore')
+  assert.equal(b.logo, null)
+  assert.ok(b.tile && b.tile.letter, 'istore has a letter tile')
+  assert.equal(BRAND_ICONS.istore, undefined, 'istore has no simple-icons glyph')
+  assert.ok(!existsSync(pub('/logos/istore.png')), 'istore has no logo file')
 })

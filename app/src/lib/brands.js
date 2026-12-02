@@ -78,13 +78,13 @@ export const BRANDS = [
   { key: 'msoffice',    name: 'Microsoft Office',  color: ['#eb3c00', '#5a1700'], chip: 'tools',     logo: '/logos/msoffice.png', tile: { bg: '#EB3C00', fg: '#fff', letter: 'M' }, slugs: ['office-usa'], delivers: 'code', region: ['USA'], about: 'brand_about_msoffice' },
   // v1.8.4: 15 brands in the existing categories. Logos: EA, Crunchyroll, KFC, Adidas, Zalando, IKEA and Lyft draw their
   // simple-icons glyph (lib/brandIcons.js). v1.8.5: Minecraft, Domino's, Pizza Hut and Walmart got logo files on the white
-  // plate; Hulu and FlixBus are marks on their own coloured tile, so a plate in that colour (logoPlate). Mobile Legends
-  // and iStore keep their letter tile until an approved logo file lands in public/logos. Each card and tile carries the
-  // brand colour (gradient first stop = tile.bg, second a dark shade), the letter white unless the colour is light
-  // (Hulu, FlixBus: ink). delivers 'code' for all, to confirm on a first real purchase as in v1.8.0.
+  // plate; Hulu and FlixBus are marks on their own coloured tile, so a plate in that colour (logoPlate). v1.8.6: Mobile
+  // Legends got its logo file (orange mark on transparency, white plate). iStore keeps its letter tile until an approved
+  // logo file lands in public/logos. Each card and tile carries the brand colour (gradient first stop = tile.bg, second a
+  // dark shade), the letter white unless the colour is light (Hulu, FlixBus: ink). delivers 'code' for all, as in v1.8.0.
   { key: 'minecraft',   name: 'Minecraft',         color: ['#62b47a', '#1f4029'], chip: 'games',     logo: '/logos/minecraft.png', tile: { bg: '#62B47A', fg: '#fff', letter: 'M' }, slugs: ['minecraft-international', 'minecraft-java-international'], delivers: 'code', region: ['USA'], about: 'brand_about_minecraft' },
   { key: 'ea',          name: 'EA Games',          color: ['#ff4747', '#5c1414'], chip: 'games',     logo: null, tile: { bg: '#FF4747', fg: '#fff', letter: 'E' }, slugs: ['ea-games-usa'], delivers: 'code', region: ['USA'], about: 'brand_about_ea' },
-  { key: 'mlbb',        name: 'Mobile Legends',    color: ['#2a5bd7', '#0f2152'], chip: 'games',     logo: null, tile: { bg: '#2A5BD7', fg: '#fff', letter: 'M' }, slugs: ['mobile-legends-international'], delivers: 'code', region: ['USA'], about: 'brand_about_mlbb' },
+  { key: 'mlbb',        name: 'Mobile Legends',    color: ['#2a5bd7', '#0f2152'], chip: 'games',     logo: '/logos/mlbb.png', tile: { bg: '#2A5BD7', fg: '#fff', letter: 'M' }, slugs: ['mobile-legends-international'], delivers: 'code', region: ['USA'], about: 'brand_about_mlbb' },
   { key: 'crunchyroll', name: 'Crunchyroll',       color: ['#f47521', '#5c2a0a'], chip: 'streaming', logo: null, tile: { bg: '#F47521', fg: '#fff', letter: 'C' }, slugs: ['crunchyroll-on-vrv-united-kingdom'], delivers: 'code', region: ['UK'], about: 'brand_about_crunchyroll' },
   { key: 'hulu',        name: 'Hulu',              color: ['#1ce783', '#0a4a2a'], chip: 'streaming', logo: '/logos/hulu.png', logoPlate: '#1CE783', tile: { bg: '#1CE783', fg: '#23212B', letter: 'H' }, slugs: ['hulu-plus-usa'], delivers: 'code', region: ['USA'], about: 'brand_about_hulu' },
   { key: 'dominos',     name: "Domino's",          color: ['#006491', '#002638'], chip: 'food',      logo: '/logos/dominos.png', tile: { bg: '#006491', fg: '#fff', letter: 'D' }, slugs: ['dominos-usa'], delivers: 'code', region: ['USA'], about: 'brand_about_dominos' },
