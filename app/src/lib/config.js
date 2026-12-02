@@ -14,6 +14,11 @@ export const config = {
   validatorsUrl: (env.VITE_VALIDATORS_URL || 'https://validators-api-main.je-cf9.workers.dev').replace(/\/$/, ''),
 }
 
+// One-tap deep link that opens Dibs inside Nimiq Pay (production address only). Shared links and the
+// outside-Nimiq-Pay screen use it so a friend lands in Nimiq Pay in one tap; a phone without Nimiq Pay is
+// offered the App Store and Google Play. Never build it from window.location: it must always point at production.
+export const OPEN_IN_NIMIQ_PAY = 'https://nimpay.app/miniapps/open/dibs-sepia.vercel.app'
+
 export const LUNA_PER_NIM = 100_000
 export const MIN_NEW_STAKER_NIM = 100
 

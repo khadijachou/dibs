@@ -26,7 +26,8 @@ import BrandSheet from '../components/BrandSheet.jsx'
 import { useReady } from '../components/ReadyState.jsx'
 import { QuestStrip } from '../components/QuestCard.jsx'
 import { chainReleaseAt } from '../components/ReleaseClock.jsx'
-import { getStaker } from '../lib/nimiq.js'
+import { getStaker, isDemo } from '../lib/nimiq.js'
+import { OPEN_IN_NIMIQ_PAY } from '../lib/config.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { rankGoals, noteLeftFor, peekLeftFor, clearLeftFor } from '../lib/goalOrder.js'
 
@@ -35,6 +36,20 @@ function Hello() {
   const { t } = useApp()
   const name = getName()
   return name ? <p className="hello on-ink">{t('greet_first', { name })}</p> : null
+}
+
+// Outside Nimiq Pay (a normal browser, demo mode): Dibs really runs inside Nimiq Pay, so offer a one-tap button that
+// opens it there (lib/config.js, the production address), and under it a quiet line pointing a phone without Nimiq Pay
+// to the stores. Inside Nimiq Pay isDemo() is false, so nothing shows. The demo stays usable below it.
+function OpenInNimiqPay() {
+  const { t } = useApp()
+  if (!isDemo()) return null
+  return (
+    <div className="np-open" style={{ marginBottom: 16 }}>
+      <a className="btn tall" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href={OPEN_IN_NIMIQ_PAY}>{t('open_in_np')}</a>
+      <p className="small" style={{ textAlign: 'center', marginTop: 8 }}>{t('open_in_np_sub')}</p>
+    </div>
+  )
 }
 
 // Hub: the label over the goal card(s). The greeting itself moved to the Welcome back moment after the splash.
@@ -83,6 +98,7 @@ function Welcome() {
         <p className="sub">{t('welcome_sub')}</p>
       </div>
       <main className="screen">
+        <OpenInNimiqPay />
         <StatsCard />
         <PromoBanner onOpen={setSheet} />
         <p className="trust"><i>✓</i>{t('welcome_trust1')}</p>
@@ -117,6 +133,7 @@ function Hub({ goals }) {
       <Header />
       <main className="screen">
         <h2 className="sr-only">{t('home_title')}</h2>
+        <OpenInNimiqPay />
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} />}</>}

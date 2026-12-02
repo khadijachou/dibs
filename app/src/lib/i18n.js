@@ -1,6 +1,8 @@
 // Strings in English, French and Spanish. Language comes from Nimiq Pay (getHostLanguage).
 const en = {
   demo: 'Demo mode',
+  open_in_np: 'Open in Nimiq Pay',
+  open_in_np_sub: 'No Nimiq Pay yet? The link offers the App Store and Google Play.',
   loading: 'Connecting to Nimiq Pay…',
   noAccount: 'Dibs needs access to your Nimiq account.',
   retry: 'Try again',
@@ -1562,6 +1564,7 @@ const en = {
   bigup_18_1b: 'ChatGPT, PayPerQ, Surfshark and more to save for.',
   bigup_184_1: '15 new brands',
   bigup_184_1b: 'Minecraft, Hulu, Walmart, IKEA, Lyft and more.',
+  news_77: 'Shared links now open Dibs in Nimiq Pay in one tap.',
   news_76: 'iStore now shows its logo.',
   news_75: 'Mobile Legends now shows its logo.',
   news_74: 'Pictures and logos for the new brands.',
@@ -1612,6 +1615,8 @@ const en = {
 const fr = {
   ...en,
   demo: 'Mode démo',
+  open_in_np: 'Ouvrir dans Nimiq Pay',
+  open_in_np_sub: 'Pas encore Nimiq Pay ? Le lien propose l’App Store et Google Play.',
   loading: 'Connexion à Nimiq Pay…',
   noAccount: 'Dibs a besoin d’accéder à votre compte Nimiq.',
   retry: 'Réessayer',
@@ -3170,6 +3175,7 @@ const fr = {
   bigup_18_1b: 'ChatGPT, PayPerQ, Surfshark et plus encore.',
   bigup_184_1: '15 nouvelles marques',
   bigup_184_1b: 'Minecraft, Hulu, Walmart, IKEA, Lyft et plus encore.',
+  news_77: 'Les liens partagés ouvrent maintenant Dibs dans Nimiq Pay en un geste.',
   news_76: 'iStore affiche maintenant son logo.',
   news_75: 'Mobile Legends affiche maintenant son logo.',
   news_74: 'Des images et des logos pour les nouvelles marques.',
@@ -3220,6 +3226,8 @@ const fr = {
 const es = {
   ...en,
   demo: 'Modo demo',
+  open_in_np: 'Abrir en Nimiq Pay',
+  open_in_np_sub: '¿Todavía sin Nimiq Pay? El enlace ofrece App Store y Google Play.',
   loading: 'Conectando con Nimiq Pay…',
   noAccount: 'Dibs necesita acceso a tu cuenta Nimiq.',
   retry: 'Reintentar',
@@ -4778,6 +4786,7 @@ const es = {
   bigup_18_1b: 'ChatGPT, PayPerQ, Surfshark y más.',
   bigup_184_1: '15 marcas nuevas',
   bigup_184_1b: 'Minecraft, Hulu, Walmart, IKEA, Lyft y más.',
+  news_77: 'Los enlaces compartidos ahora abren Dibs en Nimiq Pay con un toque.',
   news_76: 'iStore ya muestra su logo.',
   news_75: 'Mobile Legends ya muestra su logo.',
   news_74: 'Imágenes y logos para las marcas nuevas.',

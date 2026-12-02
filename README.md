@@ -2,6 +2,10 @@
 
 Call dibs. Save up. It's yours.
 
+**[Open Dibs in Nimiq Pay](https://nimpay.app/miniapps/open/dibs-sepia.vercel.app)** · one tap on a phone with Nimiq Pay. No Nimiq Pay yet? The link offers the App Store and Google Play.
+
+Winner of the Save category, Nimiq Mini Apps Competition, Cycle III (December 2026).
+
 Dibs is a Nimiq Pay mini app. You call dibs on something you want (a gift card, mobile data, a top-up), set a target, and add NIM whenever you can. Every deposit goes into your own staker, so the savings earn while you wait and never leave your wallet. When you reach the target, you unlock the NIM and get the item with one tap: the app creates a Bitrefill invoice and Nimiq Pay pays it from your NIM over Lightning. The code appears in the app.
 
 Category: Save. Built for the Nimiq Mini Apps Competition, Cycle 3.

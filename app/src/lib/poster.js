@@ -2,10 +2,12 @@
 import { medalSvg } from '../components/Badge.jsx'
 import { CORAL, CREAM, IBS, MARK_RIBBON, MARK_RING } from '../components/ui.jsx'
 import { copyText } from './clipboard.js'
+import { OPEN_IN_NIMIQ_PAY } from './config.js'
 
 const W = 1080
 const H = 1350
-const SITE = 'https://dibs-sepia.vercel.app'
+// The link under a shared badge or month image opens Dibs in Nimiq Pay in one tap (lib/config.js).
+const SITE = OPEN_IN_NIMIQ_PAY
 const HANDLE = '@calldibs_app'
 const BUTTER = '#FFC94D'
 

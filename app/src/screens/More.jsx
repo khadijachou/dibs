@@ -8,6 +8,7 @@ import { prefCount } from '../lib/prefs.js'
 import { siX } from 'simple-icons'
 import { APP_VERSION, HELP_EMAIL } from '../components/LegalText.jsx'
 import { copyText } from '../lib/clipboard.js'
+import { OPEN_IN_NIMIQ_PAY } from '../lib/config.js'
 import { FAQ } from './Faq.jsx'
 import { DiagnosticsButton } from '../components/Diagnostics.jsx'
 import { useUnreadNews } from '../lib/newsSeen.js'
@@ -101,8 +102,9 @@ export default function More() {
   const followX = () => { copyText(X_URL).then((ok) => { if (ok) toast(t('follow_copied')) }) }
   const copyEmail = async () => { if (await copyText(HELP_EMAIL)) toast(t('help_copied')) }
   // Share Dibs: the system share sheet where there is one, else copy the text and link. Nothing goes to our server.
+  // The shared link opens Dibs in Nimiq Pay in one tap (lib/config.js), never the bare browser address.
   const shareDibs = async () => {
-    const url = window.location.origin
+    const url = OPEN_IN_NIMIQ_PAY
     const text = t('share_text')
     if (navigator.share) {
       try { await navigator.share({ title: 'Dibs', text, url }); return } catch (e) { if (e?.name === 'AbortError') return }

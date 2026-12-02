@@ -149,12 +149,12 @@ test('the abort timer fires at the given timeout (fake timers)', async (t) => {
 })
 
 // ---- pure helpers: inviteText and visSummary (v1.4.1) --------------------------------------------------------
-test('inviteText: carries the code and no link', () => {
+test('inviteText: carries the code and the one-tap Nimiq Pay link, nothing signed', () => {
   const t = (key, vars) => (key === 'frd_share_text' ? `Add me on Dibs. In Dibs go to Profile > Friends > Add by code and type ${vars.code}.` : key)
   const text = inviteText(t, 'DIBS-WXYZ')
   assert.ok(text.includes('DIBS-WXYZ'))
-  assert.ok(!text.includes('http'))
-  assert.ok(!text.includes('?friend='))
+  assert.ok(text.includes('https://nimpay.app/miniapps/open/dibs-sepia.vercel.app'))
+  assert.ok(!text.includes('?friend=')) // only the public open link, no signed or stored payload
 })
 
 test('visSummary: counts the five items not off, ignores unknown keys', () => {

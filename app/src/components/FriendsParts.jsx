@@ -303,8 +303,8 @@ export function AddByCodeSheet({ prefill, onClose, onSent }) {
   )
 }
 
-// Share the invite: the code and where to type it, no link (a link opened the demo outside Nimiq Pay). The copy
-// fallback uses the code-copied wording since there is no link any more.
+// Share the invite: the code, where to type it, and the one-tap link that opens Dibs in Nimiq Pay (inviteText).
+// The copy fallback reuses the code-copied wording.
 export async function shareInvite(t, code, toast) {
   const text = inviteText(t, code)
   try { if (navigator.share) { await navigator.share({ text }); return } } catch { /* cancelled or unavailable */ }
