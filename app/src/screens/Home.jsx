@@ -82,7 +82,7 @@ export default function Home() {
 
 // First run: the brand moment, then the same photo banner as the hub (a slide opens the brand sheet).
 function Welcome() {
-  const { t, go } = useApp()
+  const { t, go, address } = useApp()
   const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
   const sheetBrand = sheet ? catalogBrands().find((b) => b.key === sheet) : null
   return (
@@ -101,6 +101,8 @@ function Welcome() {
         <p className="sub">{t('welcome_sub')}</p>
       </div>
       <main className="screen">
+        {/* Switch pool (v1.9): a phone with no goals still sees the moving / ready / finish-setting-up card, at the top. */}
+        <PoolSwitchBanner address={address} />
         <OpenInNimiqPay />
         <StatsCard />
         <PromoBanner onOpen={setSheet} />

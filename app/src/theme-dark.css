@@ -1885,6 +1885,11 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .goal-status.moving::before { display: none; }
 .stake-rows li.sw-neutral .lbl, .stake-rows li.sw-neutral .amt { color: var(--muted); }
 .stake-rows li.sw-neutral .sq { background: var(--muted); }
+/* Pool block and split bar during a switch: nothing earns, so the whole bar, the Pool dot and the old pool name go
+   muted grey (the neutral "Moving to {pool}" colour). var(--muted) carries the light-mode token too. */
+.stake-bar .seg.sw-neutral { background: var(--muted); }
+.stake-facts .dot.sw-off { background: var(--muted); }
+.stake-facts b.sw-muted { color: var(--muted); }
 
 /* v1.3.2 Unlock (screens/Unlock.jsx): the goal as a row with its brand logo, and a "What changes" card above the
    steps, three lines with small butter / mint / coral icons. */

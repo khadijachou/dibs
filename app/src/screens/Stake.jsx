@@ -179,7 +179,8 @@ function StakeHero({ st, sum, block, sw }) {
         <>
           {segments.length > 0 && (
             <div className="stake-bar" aria-hidden="true">
-              {segments.map((p) => <i key={p.key} className={`seg sp-${p.key}`} style={{ flexGrow: p.share }} />)}
+              {/* During a switch the whole bar is the neutral "Moving to {pool}" colour (nothing is earning). */}
+              {segments.map((p) => <i key={p.key} className={`seg sp-${p.key}${switching ? ' sw-neutral' : ''}`} style={{ flexGrow: p.share }} />)}
             </div>
           )}
           <ul className="stake-rows">
@@ -226,8 +227,10 @@ function StakeHero({ st, sum, block, sw }) {
         </div>
         <div>
           <span>{t('stake_pool')}</span>
-          <b><i className="dot" aria-hidden="true" />{poolName()}</b>
-          {poolSub && <span>{poolSub}</span>}
+          {/* During a switch nothing earns: the dot goes muted grey, the old pool name muted, and sw_status replaces the
+              payout line. Change stays hidden (canChange is false while switching). */}
+          <b className={switching ? 'sw-muted' : undefined}><i className={`dot${switching ? ' sw-off' : ''}`} aria-hidden="true" />{poolName()}</b>
+          {switching ? <span>{t('sw_status')}</span> : poolSub && <span>{poolSub}</span>}
           {/* Switch pool (v1.9): hidden until the pools list loads; tapping opens the picker (or the Blocked sheet). */}
           {sw?.canChange && <button type="button" className="sw-change" onClick={sw.onChange}>{t('sw_change')}</button>}
         </div>

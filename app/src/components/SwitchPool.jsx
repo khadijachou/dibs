@@ -201,14 +201,16 @@ function RecoverCard({ releaseAt, lang, ready, busy, onPick }) {
 function BeforeStartSheet({ to, releaseAt, busy, err, onClose, onGo }) {
   const { t, lang } = useApp()
   const time = timeStr(releaseAt, lang)
-  const rows = [['sw_exp_1', 'sw_exp_1b'], ['sw_exp_2', 'sw_exp_2b'], ['sw_exp_3', 'sw_exp_3b'], ['sw_exp_4', 'sw_exp_4b']]
+  // Each row carries an icon in its soft butter tile (no numbers): two approvals (check), no rewards (clock = tabHistory),
+  // all your staked NIM moves (savings = tabStake), your goals keep progress (tabGoals).
+  const rows = [['sw_exp_1', 'sw_exp_1b', 'check'], ['sw_exp_2', 'sw_exp_2b', 'tabHistory'], ['sw_exp_3', 'sw_exp_3b', 'tabStake'], ['sw_exp_4', 'sw_exp_4b', 'tabGoals']]
   return (
     <Sheet title={t('sw_start_title')} onClose={onClose}>
       <p className="pool-lead">{t('sw_exp_lead')}</p>
       <div className="sw-rows">
-        {rows.map(([tk, sk], i) => (
+        {rows.map(([tk, sk, ic]) => (
           <div className="sw-row" key={tk}>
-            <span className="sw-row-ic" aria-hidden="true">{i + 1}</span>
+            <span className="sw-row-ic" aria-hidden="true"><Icon name={ic} size={16} /></span>
             <div><b>{t(tk)}</b><span>{t(sk, { pool: to.name })}</span></div>
           </div>
         ))}
