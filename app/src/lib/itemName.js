@@ -41,7 +41,9 @@ export const isAmountDetail = (x) => AMOUNT.test(String(x?.detail ?? x?.itemDeta
 // ("365 Personal", Discord's "Basic", "1 Year" already a duration) is returned unchanged, so detailText then
 // falls back to the raw text exactly as today.
 function planDuration(raw) {
-  const s = raw.replace(/\s+(?:subscription|plan)$/i, '')
+  // Crunchyroll's packs read "Crunchyroll UK 3M": after the brand prefix is dropped a lone country token (UK/US) is
+  // left before the duration, so drop it too, then the "3M" rule gives "3 Months".
+  const s = raw.replace(/\s+(?:subscription|plan)$/i, '').replace(/^(?:uk|us)\s+/i, '')
   let m = /^(\d+)\s*M$/i.exec(s)
   if (m) return `${m[1]} Month`
   m = /^(\d+)\s*Y$/i.exec(s)
@@ -65,9 +67,16 @@ function dropBrandPrefix(raw, name) {
 
 export function detailText(t, x, { short = false } = {}) {
   const lang = t.lang || 'en'
+  // Minecraft Java Edition is a single card whose shop value is a price ("26.95"), not a plan name: show the edition,
+  // never an amount. Keyed on the item id / goal itemId so the stored value, catalogue and shop payload never change.
+  const id = String(x?.id ?? x?.itemId ?? '')
+  if (id.startsWith('minecraft-java-international')) return 'Java Edition'
   const raw = dropBrandPrefix(String(x?.detail ?? x?.itemDetail ?? '').trim(), brandNameOf(x))
   let m = AMOUNT.exec(raw)
   if (m) return `${fmtAmount(m[1], lang)}${NBSP}${m[2]}`
+  // Minecraft Minecoins: the shop names the packs "1720 Coins"; show them as Minecoins, the number per language.
+  const coins = /^(\d+)\s+Coins$/i.exec(raw)
+  if (coins) return `${fmtAmount(coins[1], lang)} Minecoins`
   m = DURATION.exec(planDuration(raw))
   if (!m) return raw
   const n = Number(m[1])

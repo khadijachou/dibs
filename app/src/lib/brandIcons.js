@@ -3,8 +3,9 @@
 // The shop's catalogue data has no product image, so this is the only logo source besides the
 // existing PNG files in public/logos (kept for brands simple-icons does not have).
 import {
-  siAirbnb, siBurgerking, siDiscord, siDoordash, siGoogleplay, siHandm, siHotelsdotcom, siNetflix,
-  siNike, siPlaystation, siRiotgames, siRoblox, siStarbucks, siSurfshark, siTwitch, siUbereats, siValorant,
+  siAdidas, siAirbnb, siBurgerking, siCrunchyroll, siDiscord, siDoordash, siEa, siGoogleplay, siHandm, siHotelsdotcom,
+  siIkea, siKfc, siLyft, siNetflix, siNike, siPlaystation, siRiotgames, siRoblox, siStarbucks, siSurfshark, siTwitch,
+  siUbereats, siValorant, siZalando,
 } from 'simple-icons'
 
 // Brand key (lib/brands.js) → simple-icons entry.
@@ -29,6 +30,16 @@ export const BRAND_ICONS = {
   burgerking: siBurgerking,
   surfshark: siSurfshark, // v1.8.0 AI & Tools: #1EBFBF teal glyph on the white plate
   // samsung: switched to its wordmark file (/logos/samsung.png) in v1.6.2; the simple-icons glyph was too small.
+  // v1.8.4: the seven brands simple-icons 16.36 carries. EA and Adidas are black glyphs on the white plate (brandColor
+  // falls back to the neutral tint, as Nike). Minecraft, Mobile Legends, Hulu, Domino's, Pizza Hut, Walmart, FlixBus and
+  // iStore are not in simple-icons, so they keep their letter tile until a logo file lands in public/logos.
+  ea: siEa,
+  crunchyroll: siCrunchyroll,
+  kfc: siKfc,
+  adidas: siAdidas,
+  zalando: siZalando,
+  ikea: siIkea,
+  lyft: siLyft,
 }
 
 export const brandIcon = (key) => BRAND_ICONS[key] || null

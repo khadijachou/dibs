@@ -119,9 +119,9 @@ test('search matches a brand alias: "ppq" still finds PayPerQ (name alone would 
   assert.deepEqual(filterBrands(list, { q: 'st' }).map((b) => b.key), ['steam'], 'a brand with no alias is unaffected')
 })
 
-test('the static brand list has 20 brands with more than one version (v1.1.0: Bolt, Twitch, H&M, Nike)', async () => {
+test('the static brand list has 24 brands with more than one version (v1.8.4 adds Pizza Hut, Adidas, Zalando, IKEA)', async () => {
   const { BRANDS } = await import('./brands.js')
-  assert.equal(BRANDS.filter((b) => b.region.length > 1).length, 20)
+  assert.equal(BRANDS.filter((b) => b.region.length > 1).length, 24)
 })
 
 test('a brand sold in one version is never saved, on createGoal or on Change card', () => {
