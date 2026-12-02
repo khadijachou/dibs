@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { poolName } from '../lib/pace.js'
 
 // How Dibs works, four steps. Each number sits in a coral ring that draws itself all the way round, one step after
 // the other. Used by the first-run pop-up (plays at once) and by Home before the first goal (plays when scrolled
@@ -34,7 +33,7 @@ export default function HowSteps({ reveal = false }) {
           </span>
           <span className="hiw-txt">
             <b>{t(`hiw_${k}`)}</b>
-            <small>{t(`hiw_${k}_sub`, { pool: poolName() })}</small>
+            <small>{t(`hiw_${k}_sub`)}</small>
           </span>
         </li>
       ))}

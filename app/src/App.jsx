@@ -177,9 +177,14 @@ export default function App() {
   // A launch that reopens another screen (a payment in progress, a goal) skips it: never shown later in the session.
   useEffect(() => { if (ready && splashGone && route.name !== 'home') setWelcome(false) }, [ready, splashGone]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const id = setTimeout(() => setSplashMin(true), 900); return () => clearTimeout(id) }, [])
-  // First run: right after the slides and the name step, "Welcome, {name}" then How Dibs works, once ever.
+  // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
+  // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
+  // appears later. HowItWorks stays mounted on the (now unreachable) 'steps' branch and is still used by Home.
   const [intro, setIntro] = useState(null) // null | 'welcome' | 'steps'
-  const endIntroWelcome = useCallback(() => setIntro('steps'), [])
+  const endIntroWelcome = useCallback(() => {
+    try { localStorage.setItem('dibs.introSeen', '1') } catch { /* private mode */ }
+    setIntro(null); window.scrollTo(0, 0)
+  }, [])
   const endIntro = useCallback(() => { setIntro(null); window.scrollTo(0, 0) }, [])
   const finishOnboarding = useCallback(() => {
     try { localStorage.setItem('dibs.onboarded', '1') } catch { /* private mode */ }

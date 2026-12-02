@@ -259,6 +259,48 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
 .cc-copy { position: absolute; right: 16px; bottom: 14px; background: #fff; color: #b8321a; font: 600 13px var(--font-body); padding: 7px 14px; border-radius: 999px; }
 .cc-bolt { position: absolute; right: -14px; top: -18px; width: 46px; height: 46px; border-radius: 50%; background: var(--teal); display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
 
+/* Slide 1: the Save-category winner pill, above the cards. One line, 12 px, smaller than every other text on the slide. */
+.ob-win { align-self: center; display: inline-flex; align-items: center; gap: 5px; margin: 0 -10px; max-width: none;
+  white-space: nowrap; font-size: var(--fs-label); line-height: 1.25; letter-spacing: -.01em; padding: 4px 11px; border-radius: 999px;
+  background: #2b2512; border: 1px solid #4b3f1c; }
+.ob-win svg, .ob-win b { color: var(--butter); flex-shrink: 0; }
+.ob-win b { font-weight: 600; }
+.ob-win span { color: var(--muted); }
+.ob-slide .ob-title { text-wrap: balance; }
+.ob-ill.s1 { height: clamp(230px, 38vh, 310px); } /* ~30 px shorter: the pill takes the room, so the title stays put */
+
+/* (a') the fan of three cards on slide 1: Steam in front, Netflix and Starbucks behind on their own gradients */
+.ill-card.fan { width: 300px; height: 230px; }
+.gcard.front { left: 40px; top: 46px; z-index: 3; transform: rotate(-2deg); animation: ob-float-front 4.6s ease-in-out infinite alternate; }
+@keyframes ob-float-front { to { transform: rotate(-2deg) translateY(-8px); } }
+/* the two back cards fan out past the front one so each shows its logo on the exposed outer side */
+.gcard.fl, .gcard.fr { width: 210px; height: 133px; z-index: 1; display: grid; align-items: center; animation: none; border: 1px solid rgba(255, 255, 255, .1); }
+.gcard.fl { left: -44px; top: 42px; transform: rotate(-16deg); justify-items: start; padding-left: 14px; }
+.gcard.fr { left: 134px; top: 42px; transform: rotate(16deg); justify-items: end; padding-right: 14px; }
+.gcard.fl .blogo, .gcard.fr .blogo { width: 54px; height: 54px; }
+
+/* (b') the mint "+35 NIM earned" line inside the ring */
+.ir-earn { color: var(--teal); font-weight: 600; font-size: 14.5px; }
+
+/* (d) slide 4: a coral gift card with a butter ribbon and bow, two avatars and a mint heart */
+.ill-friends { position: relative; width: 300px; height: 230px; }
+.gcard.gift { left: 30px; top: 28px; width: 240px; height: 152px; z-index: 1; background: linear-gradient(145deg, #e8482a, #c23318);
+  transform: rotate(-4deg); animation: ob-float-gift 4.5s ease-in-out infinite alternate; }
+@keyframes ob-float-gift { to { transform: rotate(-4deg) translateY(-8px); } }
+.gcard.gift .gc-label { left: 18px; right: auto; top: 14px; color: rgba(255, 255, 255, .9); } /* top-left, clear of the centred ribbon */
+.gcard.gift .rb { position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; margin-left: -13px; background: var(--butter); }
+.gcard.gift .bow { position: absolute; left: 50%; top: -12px; width: 58px; height: 26px; transform: translateX(-50%); }
+.gcard.gift .bow::before, .gcard.gift .bow::after { content: ''; position: absolute; top: 0; width: 26px; height: 24px; background: var(--butter); }
+.gcard.gift .bow::before { left: 0; border-radius: 60% 40% 55% 45%; transform: rotate(-12deg); }
+.gcard.gift .bow::after { right: 0; border-radius: 40% 60% 45% 55%; transform: rotate(12deg); }
+.gcard.gift .knot { position: absolute; left: 50%; top: 5px; width: 16px; height: 16px; margin-left: -8px; border-radius: 5px; background: #eab636; z-index: 1; }
+.if-av { position: absolute; left: 0; right: 0; bottom: 2px; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.if-av .avatar { border-radius: 50%; box-shadow: 0 0 0 3px #1c1a23, 0 8px 18px rgba(0, 0, 0, .4); }
+.if-heart { color: var(--teal); display: grid; place-items: center; }
+
+/* "You're in control": hidden on slides 2 to 4, but keeping its space so the dots and the button never jump */
+.ob-trust.off { visibility: hidden; }
+
 /* Language switch */
 .lang-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--card); border: 1px solid #2f2c38; }
 .lang-seg button { border: 0; background: none; color: var(--muted); font: 600 var(--fs-label) var(--font-body); letter-spacing: .04em; padding: 5px 9px; border-radius: 999px; cursor: pointer; }

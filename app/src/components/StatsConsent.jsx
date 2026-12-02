@@ -42,6 +42,7 @@ export function ConsentStep({ onDone }) {
         </section>
         <p className="consent-note">{t('stats_how')}</p>
         <p className="consent-note">{t('stats_later')}</p>
+        <a className="sc-link" href={numbersPageUrl()} target="_blank" rel="noopener noreferrer">{t('bj_numbers')} ›</a>
         <div className="bottom consent-btns">
           <button type="button" className="btn" onClick={() => answer('yes')}>{t('stats_yes')}</button>
           <button type="button" className="btn ghost" onClick={() => answer('no')}>{t('stats_no')}</button>
