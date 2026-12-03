@@ -26,9 +26,19 @@ export function LegalText({ page }) {
     <div className="legal">
       <p className="legal-date">{t('legal_updated', { date: longDate(LEGAL_UPDATED, lang) })}</p>
       <p className="legal-lead">{t(`${page}_lead`)}</p>
-      {Array.from({ length: SECTIONS[page] || 0 }, (_, i) => (
-        <section key={i}><h3>{t(`${page}_${i + 1}h`)}</h3><p>{t(`${page}_${i + 1}b`)}</p></section>
-      ))}
+      {Array.from({ length: SECTIONS[page] || 0 }, (_, i) => {
+        const n = i + 1
+        // The Friends privacy section (v1.9.6) is five short blocks, each a bold lead-in and its body.
+        if (page === 'privacy' && n === 8) return (
+          <section key={i}>
+            <h3>{t('privacy_8h')}</h3>
+            {[1, 2, 3, 4, 5].map((k) => (
+              <p key={k}><b>{t(`privacy_8b${k}t`)}</b> {t(`privacy_8b${k}`)}</p>
+            ))}
+          </section>
+        )
+        return <section key={i}><h3>{t(`${page}_${n}h`)}</h3><p>{t(`${page}_${n}b`)}</p></section>
+      })}
       {foot}
     </div>
   )

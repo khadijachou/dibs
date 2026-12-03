@@ -55,3 +55,4 @@ Server only (`server/src/mcp.js`, `server/src/bitrefill.js`). Client credentials
 - Test every change in demo mode (desktop browser) with `?sim=KEY` where it applies (`DEP_CANCELLED`, `DEP_SENT_ERROR`, `PAY_UNKNOWN`, `PAY_CANCELLED`, `PAY_DUPLICATE`, `UNL_NOT_RELEASED`, `UNL_WALLET_PENDING`, `UNL_WAITING` (demo release 12 h away, kept until `?sim=off`), `SHOP_LIMIT`, `SRV_DOWN`, `GENERIC`), then on mainnet inside Nimiq Pay.
 - Never commit `.env`, `server/data/`, secrets, emails or gift card codes.
 - Stats: consent first; never a name, email, code or address; anonId stored hashed; tx hashes checked once then deleted.
+- Every release: check the FAQ, Privacy and Terms against the change; update en, fr and es when a sentence is no longer true or something a person should know is missing; list what changed in the report.

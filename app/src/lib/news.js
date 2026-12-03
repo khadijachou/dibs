@@ -12,6 +12,7 @@
 //     sheet optional app sheet to open instead of a route ('joinBoards'): "Show me" opens that sheet (App.jsx onSheet)
 //   Write only things that are in the same release's What's new block. No `sheet` on a release = no sheet for it.
 export const NEWS = [
+  { date: '2026-12-03', key: 'news_84', v: '1.9.6' },
   { date: '2026-12-03', key: 'news_83', v: '1.9.5' },
   { date: '2026-12-03', key: 'news_82', v: '1.9.4' },
   { date: '2026-12-02', key: 'news_81', v: '1.9.3' },
