@@ -211,3 +211,14 @@ test('nothing runs when the shop is not configured', async () => {
   assert.equal(timers.handles.length, 0)
   assert.equal(s.calls.length, 0)
 })
+
+test('lastRefreshAt: null before any lookup, the newest answer time after', async () => {
+  const c = clock()
+  const book = createPriceBook({ getProduct: async () => STEAM, now: c.now })
+  assert.equal(book.lastRefreshAt(), null)
+  await book.product('steam-usa')
+  assert.equal(book.lastRefreshAt(), c.t)
+  c.t += 1000
+  await book.product('other-usa') // a second product, fetched later
+  assert.equal(book.lastRefreshAt(), c.t, 'the newest successful fetch wins')
+})

@@ -3,6 +3,7 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { serve } from '@hono/node-server'
+import { pathToFileURL } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { bitrefillEnabled, createLightningInvoice, getInvoice, getProduct } from './bitrefill.js'
@@ -10,6 +11,9 @@ import { adminStats, countCatalogFallback, forget, intake, publicStats, statsEna
 import { adminPage, statsPage } from './pages.js'
 import { createPriceBook, priceOf } from './prices.js'
 import { listed, sellable } from './catalogRules.js'
+
+// Bumped per app release that changes this service (richer health in v1.9.5). Independent of app/package.json.
+export const VERSION = '1.9.5'
 
 // What Dibs sells: server/catalog.json, managed with `npm run catalog`.
 // Read again whenever the file changes, so new items show after a page reload. catalog() is every sellable item,
@@ -59,7 +63,18 @@ const prices = createPriceBook({ getProduct, enabled: bitrefillEnabled, log: (sl
 const priceFor = async (item, opts) => priceOf(item, await prices.product(item.slug, opts))
 prices.start(() => catalog().map((i) => i.slug))
 
-app.get('/api/health', (c) => c.json({ ok: true, bitrefill: bitrefillEnabled() }))
+// Health for the uptime monitor (no secrets, no user data): ok and whether the shop is configured, plus the number of
+// listed catalogue items, how long ago prices last refreshed (seconds, or null if never), and the version.
+app.get('/api/health', (c) => {
+  const last = prices.lastRefreshAt()
+  return c.json({
+    ok: true,
+    bitrefill: bitrefillEnabled(),
+    catalog: listed(catalog()).length,
+    pricesAgeSec: last == null ? null : Math.max(0, Math.round((Date.now() - last) / 1000)),
+    version: VERSION,
+  })
+})
 
 // region (USA, Europe, Germany, France, UK, Nigeria), currency (the card's face currency) and worksWith ({ en, fr, es }: which
 // accounts the card works with) come from catalog.json.
@@ -178,5 +193,10 @@ app.get('/api/admin/stats', async (c) => {
 app.get('/stats', (c) => c.html(statsPage))
 app.get('/admin', (c) => { c.header('cache-control', 'no-store'); c.header('x-robots-tag', 'noindex'); return c.html(adminPage) })
 
-const port = Number(process.env.PORT || 8787)
-serve({ fetch: app.fetch, port }, () => console.log(`dibs server on http://localhost:${port} (bitrefill: ${bitrefillEnabled() ? 'on' : 'off'})`))
+export { app }
+
+// Run directly (not when imported by a test): listen.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT || 8787)
+  serve({ fetch: app.fetch, port }, () => console.log(`dibs server on http://localhost:${port} (bitrefill: ${bitrefillEnabled() ? 'on' : 'off'})`))
+}

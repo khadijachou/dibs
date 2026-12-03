@@ -24,8 +24,12 @@ import {
 import {
   BOARDS, boardsChoice, boardMembers, setBoards, dropBoardsFor, countDeposit, makeFetchTx, walletKeys,
 } from './boards.js'
+import { sweepExpiredBoxes } from './giftBoxIndex.js'
 
-export const VERSION = '1.7.4'
+// Bumped per app release that changes this service (gift box sweep + richer health in v1.9.5). Independent of app/package.json.
+export const VERSION = '1.9.5'
+export const SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000 // every 6 h while the process is up (the free instance also sweeps at start)
+const STORE_PROBE_MS = 1500 // health: a real store read must answer within this, else storeOk:false
 const AVATAR_ROW_CAP = 50 // avatars travel on at most the first 50 friend rows (size guard)
 
 const MINUTE = 60_000
@@ -201,9 +205,35 @@ export function makeApp(store, env = process.env, opts = {}) {
     await next()
   })
 
+  // ---- gift box sweep (v1.9.5): enforce the 30-day TTL for real, not only when a record is next read ----------
+  // Run at start (after the store is ready) and every 6 h from the bottom of this file; also exposed so tests can drive
+  // it. lastSweepAt feeds health's lastSweepAgeSec. Never throws; logs one line per run, no key or id.
+  let lastSweepAt = null
+  app.runSweep = async () => {
+    const { checked, dropped } = await sweepExpiredBoxes(store)
+    lastSweepAt = Date.now()
+    console.log(`gift box sweep: checked ${checked}, dropped ${dropped}`)
+    return { checked, dropped }
+  }
+
   // ---- health -------------------------------------------------------------------------------------------------
 
-  app.get('/v1/health', (c) => c.json({ ok: true, store: store.kind, version: VERSION }))
+  // A real read against the store with a short timeout, so the monitor sees a dead store. Returns true/false, never throws.
+  async function storeOk() {
+    let timer
+    try {
+      const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), STORE_PROBE_MS) })
+      await Promise.race([store.get('fr:health:probe'), timeout]) // the key need not exist; the point is the read answers
+      return true
+    } catch { return false } finally { clearTimeout(timer) }
+  }
+  const ageSec = (ms) => (ms == null ? null : Math.max(0, Math.round((Date.now() - ms) / 1000)))
+
+  app.get('/v1/health', async (c) => {
+    const ok = await storeOk()
+    const body = { ok, store: store.kind, version: VERSION, storeOk: ok, lastSweepAgeSec: ageSec(lastSweepAt) }
+    return c.json(body, ok ? 200 : 503) // a dead store answers 503 so the uptime monitor notices
+  })
 
   // ---- register / identity ------------------------------------------------------------------------------------
 
@@ -866,4 +896,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const app = makeApp(store)
   const port = Number(process.env.PORT || 8788)
   serve({ fetch: app.fetch, port }, () => console.log(`friends server on http://localhost:${port} (store: ${store.kind}, version ${VERSION})`))
+  // Sweep expired gift boxes now (the free instance may have slept through a daily timer) and every 6 h after.
+  app.runSweep().catch((e) => console.log(`gift box sweep failed: ${e?.name || 'Error'}`))
+  const sweepTimer = setInterval(() => app.runSweep().catch((e) => console.log(`gift box sweep failed: ${e?.name || 'Error'}`)), SWEEP_INTERVAL_MS)
+  sweepTimer.unref?.()
 }

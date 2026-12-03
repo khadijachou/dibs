@@ -10,6 +10,8 @@
 // claims in state 'claimed'; only a giver viewing the owner (GET /v1/users/:id) sees the wish's status, and only
 // from their own side (never who the other giver is). See wishesFor in rules.js.
 
+import { indexBox, unindexBox } from './giftBoxIndex.js'
+
 export const MAX_OPEN_CLAIMS = 10 // open (state 'claimed') claims per giver
 
 // Keys (all prefixed fr:). A claim record, plus two indexes so we can list an owner's claims and a giver's claims
@@ -93,11 +95,13 @@ export async function markSent(store, owner, brand, giver, extra = {}) {
 export async function stripGiftExtra(store, owner, brand) {
   const rec = await store.get(claimKey(owner, brand))
   if (!rec || (rec.message === undefined && rec.banner === undefined && rec.value === undefined && rec.boxes === undefined)) return
+  const hadBoxes = rec.boxes !== undefined
   delete rec.message
   delete rec.banner
   delete rec.value
   delete rec.boxes
   await store.set(claimKey(owner, brand), rec)
+  if (hadBoxes) await unindexBox(store, claimKey(owner, brand))
 }
 
 // ---- gift box delivery (v1.7.3) -----------------------------------------------------------------------------------
@@ -105,7 +109,8 @@ export async function stripGiftExtra(store, owner, brand) {
 // which the server relays but cannot read. A box is { to, eph, iv, ct } base64url; the plaintext is only ever the
 // owner's to open. Stored on the sent claim as `boxes`, with `deliveredAt`; `openedAt` once the owner opens it.
 export const BOX_TTL_MS = 30 * 24 * 60 * 60 * 1000 // boxes are relayed, not kept: dropped 30 days after delivery
-export const boxesExpired = (rec) => Boolean(rec.deliveredAt) && (Date.now() - Date.parse(rec.deliveredAt) > BOX_TTL_MS)
+// `now` is injectable so the sweep (giftBoxIndex.js) can test the 30-day cutoff with a fixed clock; the number is unchanged.
+export const boxesExpired = (rec, now = Date.now()) => Boolean(rec.deliveredAt) && (now - Date.parse(rec.deliveredAt) > BOX_TTL_MS)
 
 // Pure record mutators, shared by wishlist claims and direct gifts (v1.7.4 directGifts.js) so the relay rules live once.
 // applyDeliver: set/replace the boxes and deliveredAt; refused once opened. Returns 'ok' | 'opened'. The caller persists.
@@ -138,6 +143,7 @@ export async function deliverBoxes(store, owner, brand, giver, boxes) {
   const r = applyDeliver(rec, boxes)
   if (r !== 'ok') return r
   await store.set(claimKey(owner, brand), rec)
+  await indexBox(store, claimKey(owner, brand)) // this record now holds boxes: the sweep watches it for the 30-day TTL
   return 'ok'
 }
 
@@ -148,6 +154,7 @@ export async function openGift(store, owner, brand) {
   if (!rec || rec.state !== 'sent') return 'not_found'
   applyOpen(rec)
   await store.set(claimKey(owner, brand), rec)
+  await unindexBox(store, claimKey(owner, brand)) // boxes gone: drop it from the sweep index
   return 'ok'
 }
 
@@ -155,7 +162,7 @@ export async function openGift(store, owner, brand) {
 // deleted and persisted, then none is returned). `rec` is the claim record. Returns the box or undefined.
 export async function ownerBox(store, owner, brand, rec, encPub) {
   const { box, expired } = boxFor(rec, encPub)
-  if (expired) { delete rec.boxes; await store.set(claimKey(owner, brand), rec); return undefined }
+  if (expired) { delete rec.boxes; await store.set(claimKey(owner, brand), rec); await unindexBox(store, claimKey(owner, brand)); return undefined }
   return box
 }
 
@@ -207,7 +214,7 @@ export async function dropClaimedBetween(store, a, b) {
       const rec = await store.get(claimKey(owner, brand))
       if (!rec || rec.by !== giver) continue
       if (rec.state === 'claimed') { await remove(store, owner, brand, giver); continue }
-      if (rec.boxes !== undefined) { delete rec.boxes; await store.set(claimKey(owner, brand), rec) }
+      if (rec.boxes !== undefined) { delete rec.boxes; await store.set(claimKey(owner, brand), rec); await unindexBox(store, claimKey(owner, brand)) }
     }
   }
 }
@@ -218,12 +225,13 @@ export async function dropAllFor(store, id) {
     const rec = await store.get(claimKey(id, brand))
     if (rec) await store.srem(giverSetKey(rec.by), member(id, brand))
     await store.del(claimKey(id, brand))
+    await unindexBox(store, claimKey(id, brand))
   }
   await store.del(ownerSetKey(id))
   for (const m of await store.smembers(giverSetKey(id))) {
     const [owner, brand] = splitMember(m)
     const rec = await store.get(claimKey(owner, brand))
-    if (rec && rec.by === id) { await store.del(claimKey(owner, brand)); await store.srem(ownerSetKey(owner), brand) }
+    if (rec && rec.by === id) { await store.del(claimKey(owner, brand)); await store.srem(ownerSetKey(owner), brand); await unindexBox(store, claimKey(owner, brand)) }
   }
   await store.del(giverSetKey(id))
 }

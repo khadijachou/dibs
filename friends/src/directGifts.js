@@ -5,6 +5,7 @@
 // and card value are shown only to the receiver (GET /v1/me) and, giver-only, delivered/opened/thanked flags to the giver
 // (GET /v1/users/:id). The card value is set at sending and never changed after.
 import { applyDeliver, applyOpen, boxFor } from './gifts.js'
+import { indexBox, unindexBox } from './giftBoxIndex.js'
 
 export const MAX_PER_DAY = 20 // direct gifts a giver may send per UTC day
 export const MAX_PER_RECEIVER = 100 // newest records kept per receiver; the oldest drop with their index entries
@@ -20,6 +21,7 @@ export const getDirectGift = (store, id) => store.get(giftKey(id))
 
 async function removeGift(store, id, rec) {
   await store.del(giftKey(id))
+  await unindexBox(store, giftKey(id)) // in case the record still held boxes (cap, delete account)
   if (rec?.receiver) await store.srem(toSetKey(rec.receiver), id)
   if (rec?.giver) await store.srem(bySetKey(rec.giver), id)
 }
@@ -77,6 +79,7 @@ export async function deliverDirectBoxes(store, giftId, giver, boxes) {
   const r = applyDeliver(rec, boxes)
   if (r !== 'ok') return r
   await store.set(giftKey(giftId), rec)
+  await indexBox(store, giftKey(giftId)) // this record now holds boxes: the sweep watches it for the 30-day TTL
   return 'ok'
 }
 
@@ -86,6 +89,7 @@ export async function openDirectGift(store, giftId, receiver) {
   if (!rec || rec.receiver !== receiver) return 'not_found'
   applyOpen(rec)
   await store.set(giftKey(giftId), rec)
+  await unindexBox(store, giftKey(giftId)) // boxes gone: drop it from the sweep index
   return 'ok'
 }
 
@@ -111,7 +115,7 @@ export async function directGiftsReceived(store, receiver, encPub) {
     if (rec.deliveredAt) {
       entry.delivered = true
       const { box, expired } = boxFor(rec, encPub)
-      if (expired) { delete rec.boxes; await store.set(giftKey(id), rec) }
+      if (expired) { delete rec.boxes; await store.set(giftKey(id), rec); await unindexBox(store, giftKey(id)) }
       else if (box) entry.box = box
     }
     out.push(entry)
@@ -150,7 +154,7 @@ export async function stripDirectBoxesBetween(store, a, b) {
     for (const gid of await store.smembers(bySetKey(giver))) {
       const rec = await store.get(giftKey(gid))
       if (!rec || rec.receiver !== receiver) continue
-      if (rec.boxes !== undefined) { delete rec.boxes; await store.set(giftKey(gid), rec) }
+      if (rec.boxes !== undefined) { delete rec.boxes; await store.set(giftKey(gid), rec); await unindexBox(store, giftKey(gid)) }
     }
   }
 }

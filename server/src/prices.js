@@ -53,6 +53,10 @@ export function createPriceBook({ getProduct, enabled = () => true, now = () => 
     return hit && now() - hit.at < MAX_AGE_MS ? hit : null
   }
 
+  // When a product price was last fetched successfully (the newest cache entry's `at`, ms), or null if none yet.
+  // Health reports the age of this so the uptime monitor can see prices going stale.
+  const lastRefreshAt = () => { let m = null; for (const { at } of cache.values()) if (m === null || at > m) m = at; return m }
+
   // One background round: every product once, through the same lookup (4 at a time, shared with checkout).
   // Never two rounds at once: a call during a round gets that round. A failure keeps the last good answer; a 429
   // stops the round (no more calls until the next one). One log line per round.
@@ -98,7 +102,7 @@ export function createPriceBook({ getProduct, enabled = () => true, now = () => 
   // Resolves at once, except while the first round runs on a cold cache (the catalogue waits for it, once).
   const warm = () => boot || Promise.resolve()
 
-  return { product, cached, refresh, start, stop, warm }
+  return { product, cached, refresh, start, stop, warm, lastRefreshAt }
 }
 
 // One catalogue item's price from its product's answer.
