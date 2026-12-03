@@ -44,11 +44,13 @@ function Hello() {
 // Outside Nimiq Pay (a normal browser, demo mode): Dibs really runs inside Nimiq Pay, so offer a one-tap button that
 // opens it there (lib/config.js, the production address), and under it a quiet line pointing a phone without Nimiq Pay
 // to the stores. Inside Nimiq Pay isDemo() is false, so nothing shows. The demo stays usable below it.
-function OpenInNimiqPay() {
+// compact: the same one button and sub line with no extra bottom margin, so it sits between the hub cards on the natural
+// screen gap (Home with goals, under the goal cards).
+function OpenInNimiqPay({ compact = false }) {
   const { t } = useApp()
   if (!isDemo()) return null
   return (
-    <div className="np-open" style={{ marginBottom: 16 }}>
+    <div className="np-open" style={compact ? undefined : { marginBottom: 16 }}>
       <a className="btn tall" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href={OPEN_IN_NIMIQ_PAY}>{t('open_in_np')}</a>
       <p className="small" style={{ textAlign: 'center', marginTop: 8 }}>{t('open_in_np_sub')}</p>
     </div>
@@ -172,12 +174,13 @@ function Hub({ goals }) {
         <h2 className="sr-only">{t('home_title')}</h2>
         {/* Switch pool (v1.9): the moving / ready / recovering card sits above the active goals (step 2 is offered here too). */}
         <PoolSwitchBanner address={address} />
-        <OpenInNimiqPay />
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} switching={switching} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} switching={switching} />}</>}
         <BoardsOfferCard />
         <RecapCard goals={goals} />
+        {/* v1.9.4: the one-tap open button, demo mode only, under the goal cards and above the promo banner. */}
+        <OpenInNimiqPay compact />
         <PromoBanner onOpen={setSheet} />
         {/* v1.1.12: this week's quest as one light row; it opens Profile on its Quests section. Hidden with no quest. */}
         <QuestStrip onOpen={() => go('profile', { section: 'quests', sectionAt: Date.now() })} />

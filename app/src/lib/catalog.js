@@ -47,5 +47,12 @@ export async function refreshCatalog() {
 // is never judged from it (lib/availability.js).
 export const catalogFromServer = () => fromServer
 
+// True once loadCatalog() has run (the catalogue is on screen). loaded but not fromServer means the server could not
+// be reached and only the three-value fallback is showing: the Catalog screen then offers a quiet retry.
+export const catalogLoaded = () => loaded
+
 export const getCatalog = () => catalog
 export const findItem = (id) => catalog.find((i) => i.id === id) || FALLBACK_CATALOG.find((i) => i.id === id)
+
+// Tests only: back to the state before any load.
+export function _resetCatalog() { catalog = FALLBACK_CATALOG; loaded = false; fromServer = false }

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { BrandLogo, Header, Icon } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
 import { CHIPS, brandGrad, catalogBrands, filterBrands } from '../lib/brands.js'
+import { catalogFromServer, catalogLoaded, refreshCatalog } from '../lib/catalog.js'
 import { listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { fromText } from '../lib/itemName.js'
@@ -152,6 +153,18 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
     setOpen(null)
     go('plan', { brandKey, region, itemId, moveFrom, changeFor })
   }
+  // The server could not be reached: only the three-value fallback is showing. One quiet notice with a retry, above the
+  // tiles. A successful retry fills the catalogue, catalogFromServer() turns true and the notice goes.
+  const [retrying, setRetrying] = useState(false)
+  const [, setTick] = useState(0)
+  const offline = catalogLoaded() && !catalogFromServer()
+  const onRetry = async () => {
+    if (retrying) return
+    setRetrying(true)
+    try { await refreshCatalog() } catch { /* still down: the notice stays */ }
+    setRetrying(false)
+    setTick((n) => n + 1)
+  }
 
   return (
     <>
@@ -171,6 +184,10 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
           </section>
         )}
         <BrandChips brands={brands} chip={chip} onChip={setChip} />
+        {offline && (
+          <Notice tone="info" title={t('cat_offline')}
+            actions={[{ label: retrying ? t('loading_short') : t('retry'), onClick: onRetry }]} />
+        )}
         {shown.length === 0 ? (
           <p className="small center cat-none">{t('cat_none', { q: query })}</p>
         ) : (

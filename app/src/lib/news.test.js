@@ -44,6 +44,12 @@ const timeline = NEWS.map((b) => ({ date: b.date, key: b.key, v: b.v || null }))
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
 const vNum = (v) => v.split('.').map(Number).reduce((a, n, i) => a + n * 1000 ** (2 - i), 0)
 
+// Look entries up by their key, and their neighbours by version, so adding a release needs one new test and no index
+// shifts. entry(key) finds the block for a news_N; newer/older give the versions shown just above/below a version.
+const entry = (key) => NEWS.find((b) => b.key === key)
+const newer = (v) => { const i = timeline.findIndex((b) => b.v === v); return i <= 0 ? undefined : timeline[i - 1].v }
+const older = (v) => { const i = timeline.findIndex((b) => b.v === v); return i < 0 ? undefined : (timeline[i + 1] || {}).v }
+
 test('every What’s new block uses a checked news_N, versions newest first', () => {
   assert.ok(timeline.length >= 10)
   for (const b of timeline) assert.ok(keys.includes(b.key), `${b.key} is in the timeline but not in i18n.js`)
@@ -53,24 +59,27 @@ test('every What’s new block uses a checked news_N, versions newest first', ()
 })
 
 test('v1.0.5 (news_10) sits between 1.0.6 and 1.0.4, with the same items in en, fr and es', () => {
-  const vs = timeline.map((b) => b.v)
-  const i = vs.indexOf('1.0.5')
-  assert.equal(timeline[i].key, 'news_10')
-  assert.equal(vs[i - 1], '1.0.6')
-  assert.equal(vs[i + 1], '1.0.4')
+  assert.equal(entry('news_10').v, '1.0.5')
+  assert.equal(newer('1.0.5'), '1.0.6')
+  assert.equal(older('1.0.5'), '1.0.4')
   for (const l of ['en', 'fr', 'es']) assert.equal(items(T[l]('news_10')).length, 2, `news_10 ${l}`)
 })
 
 test('a two-digit patch is newer: 1.0.10 after 1.0.9', () => {
   assert.ok(vNum('1.0.10') > vNum('1.0.9'))
-  const vs = timeline.map((b) => b.v)
-  assert.equal(vs[vs.indexOf('1.0.10') + 1], '1.0.9')
+  assert.equal(older('1.0.10'), '1.0.9')
 })
 
 test('1.1.3 (news_16) comes right after 1.1.4, then 1.1.2 (news_15), 1.1.1 (news_14), 1.1.0 (shown as 1.1, like 1.0.0 as 1.0), 1.0.10', () => {
   assert.ok(vNum('1.1.3') > vNum('1.1.2') && vNum('1.1.2') > vNum('1.1.1') && vNum('1.1.1') > vNum('1.1') && vNum('1.1') > vNum('1.0.10'))
-  assert.deepEqual(timeline.slice(65, 70).map((b) => b.v), ['1.1.3', '1.1.2', '1.1.1', '1.1', '1.0.10'])
-  assert.deepEqual(timeline.slice(65, 69).map((b) => b.key), ['news_16', 'news_15', 'news_14', 'news_13'])
+  assert.equal(entry('news_16').v, '1.1.3')
+  assert.equal(entry('news_15').v, '1.1.2')
+  assert.equal(entry('news_14').v, '1.1.1')
+  assert.equal(entry('news_13').v, '1.1')
+  assert.equal(older('1.1.3'), '1.1.2')
+  assert.equal(older('1.1.2'), '1.1.1')
+  assert.equal(older('1.1.1'), '1.1')
+  assert.equal(older('1.1'), '1.0.10')
   for (const l of ['en', 'fr', 'es']) assert.equal(items(T[l]('news_16')).length, 2, `news_16 ${l}`)
   for (const l of ['en', 'fr', 'es']) assert.equal(items(T[l]('news_14')).length, 1, `news_14 ${l}`)
   for (const l of ['en', 'fr', 'es']) assert.equal(items(T[l]('news_15')).length, 2, `news_15 ${l}`)
@@ -101,20 +110,19 @@ test('1.0.10 (news_12) has three items in en, fr and es', () => {
 })
 
 test('v1.1.4 (news_17) comes right after 1.1.5 and before 1.1.3, not big, two items in en, fr and es', () => {
-  assert.equal(NEWS[64].v, '1.1.4')
-  assert.equal(NEWS[64].key, 'news_17')
-  assert.equal(NEWS[65].v, '1.1.3')
-  assert.ok(!NEWS[64].big)
+  assert.equal(entry('news_17').v, '1.1.4')
+  assert.equal(older('1.1.4'), '1.1.3')
+  assert.ok(!entry('news_17').big)
   for (const l of ['en', 'fr', 'es']) assert.equal(items(T[l]('news_17')).length, 2, `news_17 ${l}`)
 })
 
 test('v1.1.5 (news_18) comes right after 1.1.6, then 1.1.4, dated 2026-11-13, not big, two items naming Profile in each language', () => {
+  const b = entry('news_18')
   assert.ok(vNum('1.1.5') > vNum('1.1.4'))
-  assert.equal(NEWS[63].v, '1.1.5')
-  assert.equal(NEWS[63].key, 'news_18')
-  assert.equal(NEWS[63].date, '2026-11-13')
-  assert.ok(!NEWS[63].big)
-  assert.equal(timeline[64].v, '1.1.4')
+  assert.equal(b.v, '1.1.5')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big)
+  assert.equal(older('1.1.5'), '1.1.4')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_18'))
     assert.equal(list.length, 2, `news_18 ${l}`)
@@ -123,13 +131,12 @@ test('v1.1.5 (news_18) comes right after 1.1.6, then 1.1.4, dated 2026-11-13, no
 })
 
 test('v1.1.6 (news_19) comes right after 1.1.7, then 1.1.5, dated 2026-11-13, not big, two items naming Profile and light mode', () => {
+  const b = entry('news_19')
   assert.ok(vNum('1.1.6') > vNum('1.1.5'))
-  assert.equal(NEWS[62].v, '1.1.6')
-  assert.equal(NEWS[62].key, 'news_19')
-  assert.equal(NEWS[62].date, '2026-11-13')
-  assert.ok(!NEWS[62].big)
-  assert.equal(timeline[62].v, '1.1.6')
-  assert.equal(timeline[63].v, '1.1.5')
+  assert.equal(b.v, '1.1.6')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big)
+  assert.equal(older('1.1.6'), '1.1.5')
   const light = { en: 'light mode', fr: 'mode clair', es: 'modo claro' }
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_19'))
@@ -140,13 +147,12 @@ test('v1.1.6 (news_19) comes right after 1.1.7, then 1.1.5, dated 2026-11-13, no
 })
 
 test('v1.1.7 (news_20) comes right after 1.1.8, then 1.1.6, dated 2026-11-13, not big, one item naming the five brands, not Flightgift', () => {
+  const b = entry('news_20')
   assert.ok(vNum('1.1.7') > vNum('1.1.6'))
-  assert.equal(NEWS[61].v, '1.1.7')
-  assert.equal(NEWS[61].key, 'news_20')
-  assert.equal(NEWS[61].date, '2026-11-13')
-  assert.ok(!NEWS[61].big)
-  assert.equal(timeline[61].v, '1.1.7')
-  assert.equal(timeline[62].v, '1.1.6')
+  assert.equal(b.v, '1.1.7')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big)
+  assert.equal(older('1.1.7'), '1.1.6')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_20'))
     assert.equal(list.length, 1, `news_20 ${l}`)
@@ -156,29 +162,27 @@ test('v1.1.7 (news_20) comes right after 1.1.8, then 1.1.6, dated 2026-11-13, no
 })
 
 test('v1.1.8 (news_21) comes right after 1.1.9, then 1.1.7, dated 2026-11-13, not big, two items in en, fr and es', () => {
+  const b = entry('news_21')
   assert.ok(vNum('1.1.8') > vNum('1.1.7'))
-  assert.equal(NEWS[60].v, '1.1.8')
-  assert.equal(NEWS[60].key, 'news_21')
-  assert.equal(NEWS[60].date, '2026-11-13')
-  assert.ok(!NEWS[60].big, 'not big: no news dot')
-  assert.equal(timeline[60].v, '1.1.8')
-  assert.equal(timeline[61].v, '1.1.7')
+  assert.equal(b.v, '1.1.8')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.equal(older('1.1.8'), '1.1.7')
   for (const l of ['en', 'fr', 'es']) assert.equal(items(T[l]('news_21')).length, 2, `news_21 ${l}`)
 })
 
 test('v1.1.9 (news_22) comes right after 1.1.10, then 1.1.8, dated 2026-11-13, big with a summary, one item in en, fr and es', () => {
+  const b = entry('news_22')
   assert.ok(vNum('1.1.9') > vNum('1.1.8'))
-  assert.equal(NEWS[59].v, '1.1.9')
-  assert.equal(NEWS[59].key, 'news_22')
-  assert.equal(NEWS[59].date, '2026-11-13')
-  assert.equal(NEWS[59].big, true, 'big: the news dot lights up')
-  assert.equal(NEWS[59].sum, 'news_sum_22')
-  assert.equal(timeline[59].v, '1.1.9')
-  assert.equal(timeline[60].v, '1.1.8')
+  assert.equal(b.v, '1.1.9')
+  assert.equal(b.date, '2026-11-13')
+  assert.equal(b.big, true, 'big: the news dot lights up')
+  assert.equal(b.sum, 'news_sum_22')
+  assert.equal(older('1.1.9'), '1.1.8')
   const want = { en: 'An important fix for unlocking', fr: 'Un correctif important pour le déblocage', es: 'Una corrección importante para el desbloqueo' }
   const start = { en: 'Fixed: ', fr: 'Corrigé : ', es: 'Corregido: ' }
   for (const l of ['en', 'fr', 'es']) {
-    assert.equal(T[l](NEWS[59].sum, { n: NEWS[59].n }), want[l], l)
+    assert.equal(T[l](b.sum, { n: b.n }), want[l], l)
     const list = items(T[l]('news_22'))
     assert.equal(list.length, 1, `news_22 ${l}`)
     assert.ok(list[0].startsWith(start[l]), `news_22 ${l}`)
@@ -189,18 +193,16 @@ test('v1.1.9 (news_22) comes right after 1.1.10, then 1.1.8, dated 2026-11-13, b
 test('a two-digit patch is newer: 1.1.10 after 1.1.9 (numeric order, as 1.0.10 after 1.0.9)', () => {
   assert.ok(vNum('1.1.10') > vNum('1.1.9'))
   assert.ok(vNum('1.1.10') < vNum('1.2'))
-  const vs = timeline.map((b) => b.v)
-  assert.equal(vs[vs.indexOf('1.1.10') + 1], '1.1.9')
+  assert.equal(older('1.1.10'), '1.1.9')
 })
 
 test('v1.1.10 (news_23) comes right after 1.1.11, then 1.1.9, dated 2026-11-13, not big, two items naming the Add NIM page in en, fr and es', () => {
-  assert.equal(NEWS[58].v, '1.1.10')
-  assert.equal(NEWS[58].key, 'news_23')
-  assert.equal(NEWS[58].date, '2026-11-13')
-  assert.ok(!NEWS[58].big, 'not big: no news dot')
-  assert.ok(!NEWS[58].sum)
-  assert.equal(timeline[58].v, '1.1.10')
-  assert.equal(timeline[59].v, '1.1.9')
+  const b = entry('news_23')
+  assert.equal(b.v, '1.1.10')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.1.10'), '1.1.9')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_23'))
     assert.equal(list.length, 2, `news_23 ${l}`)
@@ -210,14 +212,13 @@ test('v1.1.10 (news_23) comes right after 1.1.11, then 1.1.9, dated 2026-11-13, 
 })
 
 test('v1.1.11 (news_24) comes right after 1.1.12, then 1.1.10, dated 2026-11-13, not big, one item naming Dibs in numbers in en, fr and es', () => {
+  const b = entry('news_24')
   assert.ok(vNum('1.1.11') > vNum('1.1.10'))
-  assert.equal(NEWS[57].v, '1.1.11')
-  assert.equal(NEWS[57].key, 'news_24')
-  assert.equal(NEWS[57].date, '2026-11-13')
-  assert.ok(!NEWS[57].big, 'not big: no news dot')
-  assert.ok(!NEWS[57].sum)
-  assert.equal(timeline[57].v, '1.1.11')
-  assert.equal(timeline[58].v, '1.1.10')
+  assert.equal(b.v, '1.1.11')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.1.11'), '1.1.10')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_24'))
     assert.equal(list.length, 1, `news_24 ${l}`)
@@ -227,14 +228,13 @@ test('v1.1.11 (news_24) comes right after 1.1.12, then 1.1.10, dated 2026-11-13,
 })
 
 test('v1.1.12 (news_25) comes right after 1.1.13, then 1.1.11, dated 2026-11-13, not big, three items naming the steps, Profile, More and Rewards in en, fr and es', () => {
+  const b = entry('news_25')
   assert.ok(vNum('1.1.12') > vNum('1.1.11'))
-  assert.equal(NEWS[56].v, '1.1.12')
-  assert.equal(NEWS[56].key, 'news_25')
-  assert.equal(NEWS[56].date, '2026-11-13')
-  assert.ok(!NEWS[56].big, 'not big: no news dot')
-  assert.ok(!NEWS[56].sum)
-  assert.equal(timeline[56].v, '1.1.12')
-  assert.equal(timeline[57].v, '1.1.11')
+  assert.equal(b.v, '1.1.12')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.1.12'), '1.1.11')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_25'))
     assert.equal(list.length, 3, `news_25 ${l}`)
@@ -246,14 +246,13 @@ test('v1.1.12 (news_25) comes right after 1.1.13, then 1.1.11, dated 2026-11-13,
 })
 
 test('v1.1.13 (news_26) comes right after 1.2, then 1.1.12, dated 2026-11-13, not big, two items naming More in en, fr and es', () => {
+  const b = entry('news_26')
   assert.ok(vNum('1.1.13') > vNum('1.1.12'))
-  assert.equal(NEWS[55].v, '1.1.13')
-  assert.equal(NEWS[55].key, 'news_26')
-  assert.equal(NEWS[55].date, '2026-11-13')
-  assert.ok(!NEWS[55].big, 'not big: no news dot')
-  assert.ok(!NEWS[55].sum)
-  assert.equal(timeline[55].v, '1.1.13')
-  assert.equal(timeline[56].v, '1.1.12')
+  assert.equal(b.v, '1.1.13')
+  assert.equal(b.date, '2026-11-13')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.1.13'), '1.1.12')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_26'))
     assert.equal(list.length, 2, `news_26 ${l}`)
@@ -263,17 +262,16 @@ test('v1.1.13 (news_26) comes right after 1.2, then 1.1.12, dated 2026-11-13, no
 })
 
 test('v1.2 (news_27) comes right after 1.2.1, then 1.1.13, big with a summary, three items in en, fr and es', () => {
+  const b = entry('news_27')
   assert.ok(vNum('1.2') > vNum('1.1.13'))
-  assert.equal(NEWS[54].v, '1.2')
-  assert.equal(NEWS[54].key, 'news_27')
-  assert.equal(NEWS[54].date, '2026-11-14')
-  assert.equal(NEWS[54].big, true, 'big: the news dot lights up')
-  assert.equal(NEWS[54].sum, 'news_sum_27')
-  assert.equal(timeline[54].v, '1.2')
-  assert.equal(timeline[55].v, '1.1.13')
+  assert.equal(b.v, '1.2')
+  assert.equal(b.date, '2026-11-14')
+  assert.equal(b.big, true, 'big: the news dot lights up')
+  assert.equal(b.sum, 'news_sum_27')
+  assert.equal(older('1.2'), '1.1.13')
   const want = { en: 'Daily quests are here', fr: 'Les quêtes du jour sont là', es: 'Llegan las misiones diarias' }
   for (const l of ['en', 'fr', 'es']) {
-    assert.equal(T[l](NEWS[54].sum, { n: NEWS[54].n }), want[l], l)
+    assert.equal(T[l](b.sum, { n: b.n }), want[l], l)
     const list = items(T[l]('news_27'))
     assert.equal(list.length, 3, `news_27 ${l}`)
     assert.ok(list[0].includes(T[l]('quests_title')), `news_27 ${l} names Quests`)
@@ -282,14 +280,13 @@ test('v1.2 (news_27) comes right after 1.2.1, then 1.1.13, big with a summary, t
 })
 
 test('v1.2.1 (news_28) comes right after 1.2.2, then 1.2, dated 2026-11-14, not big, two items in en, fr and es', () => {
+  const b = entry('news_28')
   assert.ok(vNum('1.2.1') > vNum('1.2'))
-  assert.equal(NEWS[53].v, '1.2.1')
-  assert.equal(NEWS[53].key, 'news_28')
-  assert.equal(NEWS[53].date, '2026-11-14')
-  assert.ok(!NEWS[53].big, 'not big: no news dot')
-  assert.ok(!NEWS[53].sum)
-  assert.equal(timeline[53].v, '1.2.1')
-  assert.equal(timeline[54].v, '1.2')
+  assert.equal(b.v, '1.2.1')
+  assert.equal(b.date, '2026-11-14')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.1'), '1.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_28'))
     assert.equal(list.length, 2, `news_28 ${l}`)
@@ -299,14 +296,13 @@ test('v1.2.1 (news_28) comes right after 1.2.2, then 1.2, dated 2026-11-14, not 
 })
 
 test('v1.2.2 (news_29) comes right after 1.2.3, then 1.2.1, dated 2026-11-14, not big, two items in en, fr and es', () => {
+  const b = entry('news_29')
   assert.ok(vNum('1.2.2') > vNum('1.2.1'))
-  assert.equal(NEWS[52].v, '1.2.2')
-  assert.equal(NEWS[52].key, 'news_29')
-  assert.equal(NEWS[52].date, '2026-11-14')
-  assert.ok(!NEWS[52].big, 'not big: someone who saw 1.2 gets no dot')
-  assert.ok(!NEWS[52].sum)
-  assert.equal(timeline[52].v, '1.2.2')
-  assert.equal(timeline[53].v, '1.2.1')
+  assert.equal(b.v, '1.2.2')
+  assert.equal(b.date, '2026-11-14')
+  assert.ok(!b.big, 'not big: someone who saw 1.2 gets no dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.2'), '1.2.1')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_29'))
     assert.equal(list.length, 2, `news_29 ${l}`)
@@ -316,13 +312,13 @@ test('v1.2.2 (news_29) comes right after 1.2.3, then 1.2.1, dated 2026-11-14, no
 })
 
 test('v1.2.3 (news_30) comes right after 1.2.4, then 1.2.2, dated 2026-11-14, not big, two items in en, fr and es', () => {
+  const b = entry('news_30')
   assert.ok(vNum('1.2.3') > vNum('1.2.2'))
-  assert.equal(NEWS[51].v, '1.2.3')
-  assert.equal(NEWS[51].key, 'news_30')
-  assert.equal(NEWS[51].date, '2026-11-14')
-  assert.ok(!NEWS[51].big, 'not big: someone who saw 1.2 gets no dot')
-  assert.ok(!NEWS[51].sum)
-  assert.equal(timeline[51].v, '1.2.3')
+  assert.equal(b.v, '1.2.3')
+  assert.equal(b.date, '2026-11-14')
+  assert.ok(!b.big, 'not big: someone who saw 1.2 gets no dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.3'), '1.2.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_30'))
     assert.equal(list.length, 2, `news_30 ${l}`)
@@ -332,14 +328,13 @@ test('v1.2.3 (news_30) comes right after 1.2.4, then 1.2.2, dated 2026-11-14, no
 })
 
 test('v1.2.4 (news_31) comes right after 1.2.5, then 1.2.3, dated 2026-11-14, not big, three items in en, fr and es', () => {
+  const b = entry('news_31')
   assert.ok(vNum('1.2.4') > vNum('1.2.3'))
-  assert.equal(NEWS[50].v, '1.2.4')
-  assert.equal(NEWS[50].key, 'news_31')
-  assert.equal(NEWS[50].date, '2026-11-14')
-  assert.ok(!NEWS[50].big, 'not big: no news dot')
-  assert.ok(!NEWS[50].sum)
-  assert.equal(timeline[50].v, '1.2.4')
-  assert.equal(timeline[51].v, '1.2.3')
+  assert.equal(b.v, '1.2.4')
+  assert.equal(b.date, '2026-11-14')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.4'), '1.2.3')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_31'))
     assert.equal(list.length, 3, 'news_31 ' + l)
@@ -348,14 +343,13 @@ test('v1.2.4 (news_31) comes right after 1.2.5, then 1.2.3, dated 2026-11-14, no
 })
 
 test('v1.2.5 (news_32) comes right after 1.2.6, then 1.2.4, dated 2026-11-15, not big, two items in en, fr and es', () => {
+  const b = entry('news_32')
   assert.ok(vNum('1.2.5') > vNum('1.2.4'))
-  assert.equal(NEWS[49].v, '1.2.5')
-  assert.equal(NEWS[49].key, 'news_32')
-  assert.equal(NEWS[49].date, '2026-11-15')
-  assert.ok(!NEWS[49].big, 'not big: no news dot')
-  assert.ok(!NEWS[49].sum)
-  assert.equal(timeline[49].v, '1.2.5')
-  assert.equal(timeline[50].v, '1.2.4')
+  assert.equal(b.v, '1.2.5')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.5'), '1.2.4')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_32'))
     assert.equal(list.length, 2, 'news_32 ' + l)
@@ -364,14 +358,13 @@ test('v1.2.5 (news_32) comes right after 1.2.6, then 1.2.4, dated 2026-11-15, no
 })
 
 test('v1.2.6 (news_33) comes right after 1.2.7, then 1.2.5, dated 2026-11-15, not big, two items in en, fr and es', () => {
+  const b = entry('news_33')
   assert.ok(vNum('1.2.6') > vNum('1.2.5'))
-  assert.equal(NEWS[48].v, '1.2.6')
-  assert.equal(NEWS[48].key, 'news_33')
-  assert.equal(NEWS[48].date, '2026-11-15')
-  assert.ok(!NEWS[48].big, 'not big: no news dot')
-  assert.ok(!NEWS[48].sum)
-  assert.equal(timeline[48].v, '1.2.6')
-  assert.equal(timeline[49].v, '1.2.5')
+  assert.equal(b.v, '1.2.6')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.6'), '1.2.5')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_33'))
     assert.equal(list.length, 2, 'news_33 ' + l)
@@ -381,14 +374,13 @@ test('v1.2.6 (news_33) comes right after 1.2.7, then 1.2.5, dated 2026-11-15, no
 })
 
 test('v1.2.7 (news_34) comes right after 1.2.8, then 1.2.6, dated 2026-11-15, not big, one item in en, fr and es', () => {
+  const b = entry('news_34')
   assert.ok(vNum('1.2.7') > vNum('1.2.6'))
-  assert.equal(NEWS[47].v, '1.2.7')
-  assert.equal(NEWS[47].key, 'news_34')
-  assert.equal(NEWS[47].date, '2026-11-15')
-  assert.ok(!NEWS[47].big, 'not big: no news dot')
-  assert.ok(!NEWS[47].sum)
-  assert.equal(timeline[47].v, '1.2.7')
-  assert.equal(timeline[48].v, '1.2.6')
+  assert.equal(b.v, '1.2.7')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.7'), '1.2.6')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_34'))
     assert.equal(list.length, 1, 'news_34 ' + l)
@@ -397,14 +389,13 @@ test('v1.2.7 (news_34) comes right after 1.2.8, then 1.2.6, dated 2026-11-15, no
 })
 
 test('v1.2.8 (news_35) comes right after 1.2.9, then 1.2.7, dated 2026-11-15, not big, one item in en, fr and es', () => {
+  const b = entry('news_35')
   assert.ok(vNum('1.2.8') > vNum('1.2.7'))
-  assert.equal(NEWS[46].v, '1.2.8')
-  assert.equal(NEWS[46].key, 'news_35')
-  assert.equal(NEWS[46].date, '2026-11-15')
-  assert.ok(!NEWS[46].big, 'not big: no news dot')
-  assert.ok(!NEWS[46].sum)
-  assert.equal(timeline[46].v, '1.2.8')
-  assert.equal(timeline[47].v, '1.2.7')
+  assert.equal(b.v, '1.2.8')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.8'), '1.2.7')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_35'))
     assert.equal(list.length, 1, 'news_35 ' + l)
@@ -413,14 +404,13 @@ test('v1.2.8 (news_35) comes right after 1.2.9, then 1.2.7, dated 2026-11-15, no
 })
 
 test('v1.2.9 (news_36) comes right after 1.2.10, then 1.2.8, dated 2026-11-15, not big, two items in en, fr and es', () => {
+  const b = entry('news_36')
   assert.ok(vNum('1.2.9') > vNum('1.2.8'))
-  assert.equal(NEWS[45].v, '1.2.9')
-  assert.equal(NEWS[45].key, 'news_36')
-  assert.equal(NEWS[45].date, '2026-11-15')
-  assert.ok(!NEWS[45].big, 'not big: no news dot')
-  assert.ok(!NEWS[45].sum)
-  assert.equal(timeline[45].v, '1.2.9')
-  assert.equal(timeline[46].v, '1.2.8')
+  assert.equal(b.v, '1.2.9')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.9'), '1.2.8')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_36'))
     assert.equal(list.length, 2, 'news_36 ' + l)
@@ -429,14 +419,13 @@ test('v1.2.9 (news_36) comes right after 1.2.10, then 1.2.8, dated 2026-11-15, n
 })
 
 test('v1.2.10 (news_37) comes right after 1.2.11, then 1.2.9, dated 2026-11-15, not big, one item in en, fr and es', () => {
+  const b = entry('news_37')
   assert.ok(vNum('1.2.10') > vNum('1.2.9'))
-  assert.equal(NEWS[44].v, '1.2.10')
-  assert.equal(NEWS[44].key, 'news_37')
-  assert.equal(NEWS[44].date, '2026-11-15')
-  assert.ok(!NEWS[44].big, 'not big: no news dot')
-  assert.ok(!NEWS[44].sum)
-  assert.equal(timeline[44].v, '1.2.10')
-  assert.equal(timeline[45].v, '1.2.9')
+  assert.equal(b.v, '1.2.10')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.10'), '1.2.9')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_37'))
     assert.equal(list.length, 1, 'news_37 ' + l)
@@ -445,33 +434,46 @@ test('v1.2.10 (news_37) comes right after 1.2.11, then 1.2.9, dated 2026-11-15, 
 })
 
 test('v1.2.11 (news_38) comes right after 1.3, then 1.2.10, dated 2026-11-15, not big, one item in en, fr and es', () => {
+  const b = entry('news_38')
   assert.ok(vNum('1.2.11') > vNum('1.2.10'))
-  assert.equal(NEWS[43].v, '1.2.11')
-  assert.equal(NEWS[43].key, 'news_38')
-  assert.equal(NEWS[43].date, '2026-11-15')
-  assert.ok(!NEWS[43].big, 'not big: no news dot')
-  assert.ok(!NEWS[43].sum)
-  assert.equal(timeline[43].v, '1.2.11')
-  assert.equal(timeline[44].v, '1.2.10')
+  assert.equal(b.v, '1.2.11')
+  assert.equal(b.date, '2026-11-15')
+  assert.ok(!b.big, 'not big: no news dot')
+  assert.ok(!b.sum)
+  assert.equal(older('1.2.11'), '1.2.10')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_38'))
-    assert.equal(list.length, 1, 'news_38 ' + l)
+    assert.equal(list.length, 1, `news_38 ${l}`)
     // Names Savings in each language, no "!" and no em dash.
     assert.ok(list[0].includes(T[l]('tab_stake')), `news_38 ${l} names Savings`)
     for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), 'news_38 ' + l)
   }
 })
 
-test('v1.9.3 (news_81) is the newest block, index 0, dated 2026-12-02, the app version, newer than 1.9.2 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.9.4 (news_82) is the newest block, dated 2026-12-03, newer than 1.9.3 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_82')
+  assert.ok(vNum('1.9.4') > vNum('1.9.3')) // the fourth 1.9 patch sorts after the third
+  assert.equal(b.v, '1.9.4')
+  assert.equal(b.date, '2026-12-03')
+  assert.ok(!b.big, 'not big: a clearer catalog message and small fixes light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.9.4')
+  assert.equal(older('1.9.4'), '1.9.3')
+  for (const l of ['en', 'fr', 'es']) {
+    const list = items(T[l]('news_82'))
+    assert.equal(list.length, 1, `news_82 ${l}`)
+    for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_82 ${l}`)
+  }
+})
+
+test('v1.9.3 (news_81) is now index 1, dated 2026-12-02, newer than 1.9.2 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_81')
   assert.ok(vNum('1.9.3') > vNum('1.9.2')) // the third 1.9 patch sorts after the second
-  assert.equal(NEWS[0].v, '1.9.3')
-  assert.equal(NEWS[0].key, 'news_81')
-  assert.equal(NEWS[0].date, '2026-12-02')
-  assert.ok(!NEWS[0].big, 'not big: clearer switch-sheet icons light no More dot of their own')
-  assert.ok(!NEWS[0].sum)
-  assert.ok(!('sheet' in NEWS[0]), 'no big-update sheet for 1.9.3')
-  assert.equal(timeline[0].v, '1.9.3')
-  assert.equal(pkg.version, '1.9.3') // package.json keeps the full x.y.z
+  assert.equal(b.v, '1.9.3')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: clearer switch-sheet icons light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.9.3')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_81'))
     assert.equal(list.length, 1, `news_81 ${l}`)
@@ -479,17 +481,16 @@ test('v1.9.3 (news_81) is the newest block, index 0, dated 2026-12-02, the app v
   }
 })
 
-test('v1.9.2 (news_80) is now index 1, dated 2026-12-02, newer than 1.9.1 (numeric), not big, no sum, a one-row sheet pointing at Savings, one item in en, fr and es', () => {
+test('v1.9.2 (news_80) is newer than 1.9.1 (numeric), dated 2026-12-02, not big, no sum, a one-row sheet pointing at Savings, one item in en, fr and es', () => {
+  const b = entry('news_80')
   assert.ok(vNum('1.9.2') > vNum('1.9.1')) // the second 1.9 patch sorts after the first
-  assert.equal(NEWS[1].v, '1.9.2')
-  assert.equal(NEWS[1].key, 'news_80')
-  assert.equal(NEWS[1].date, '2026-12-02')
-  assert.ok(!NEWS[1].big, 'not big: Switch pool lights no More dot of its own')
-  assert.ok(!NEWS[1].sum)
-  assert.ok(Array.isArray(NEWS[1].sheet) && NEWS[1].sheet.length === 1, 'the 1.9.2 big-update sheet, one row')
-  assert.deepEqual(NEWS[1].sheet.map((r) => r.icon), ['tabStake'])
-  assert.deepEqual(NEWS[1].sheet.map((r) => r.go || null), ['stake'])
-  assert.equal(timeline[1].v, '1.9.2')
+  assert.equal(b.v, '1.9.2')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: Switch pool lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.9.2 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['tabStake'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['stake'])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_80'))
     assert.equal(list.length, 1, `news_80 ${l}`)
@@ -498,15 +499,14 @@ test('v1.9.2 (news_80) is now index 1, dated 2026-12-02, newer than 1.9.1 (numer
   }
 })
 
-test('v1.9.1 (news_79) is now index 1, dated 2026-12-02, newer than 1.9 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.9.1 (news_79) is newer than 1.9 (numeric), dated 2026-12-02, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_79')
   assert.ok(vNum('1.9.1') > vNum('1.9')) // the first 1.9 patch sorts after 1.9.0
-  assert.equal(NEWS[2].v, '1.9.1')
-  assert.equal(NEWS[2].key, 'news_79')
-  assert.equal(NEWS[2].date, '2026-12-02')
-  assert.ok(!NEWS[2].big, 'not big: the first-run refresh lights no More dot of its own')
-  assert.ok(!NEWS[2].sum)
-  assert.ok(!('sheet' in NEWS[2]), 'no big-update sheet for 1.9.1')
-  assert.equal(timeline[2].v, '1.9.1')
+  assert.equal(b.v, '1.9.1')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: the first-run refresh lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.9.1')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_79'))
     assert.equal(list.length, 1, `news_79 ${l}`)
@@ -515,18 +515,17 @@ test('v1.9.1 (news_79) is now index 1, dated 2026-12-02, newer than 1.9 (numeric
   }
 })
 
-test('v1.9 (news_78) is now index 1, dated 2026-12-02, newer than 1.8.8 (numeric), not big, no sum, a one-row sheet opening the join sheet, one item in en, fr and es', () => {
+test('v1.9 (news_78) is newer than 1.8.8 (numeric), dated 2026-12-02, not big, no sum, a one-row sheet opening the join sheet, one item in en, fr and es', () => {
+  const b = entry('news_78')
   assert.ok(vNum('1.9') > vNum('1.8.8')) // 1.9.0 sorts after the last 1.8 patch
-  assert.equal(NEWS[3].v, '1.9')
-  assert.equal(NEWS[3].key, 'news_78')
-  assert.equal(NEWS[3].date, '2026-12-02')
-  assert.ok(!NEWS[3].big, 'not big: the leaderboards offer lights no More dot of its own')
-  assert.ok(!NEWS[3].sum)
-  assert.ok(Array.isArray(NEWS[3].sheet) && NEWS[3].sheet.length === 1, 'the 1.9 big-update sheet, one row')
-  assert.deepEqual(NEWS[3].sheet.map((r) => r.icon), ['chart'])
-  assert.deepEqual(NEWS[3].sheet.map((r) => r.sheet || null), ['joinBoards']) // opens the join sheet, not a route
-  assert.deepEqual(NEWS[3].sheet.map((r) => r.go || null), [null])
-  assert.equal(timeline[3].v, '1.9')
+  assert.equal(b.v, '1.9')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: the leaderboards offer lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.9 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['chart'])
+  assert.deepEqual(b.sheet.map((r) => r.sheet || null), ['joinBoards']) // opens the join sheet, not a route
+  assert.deepEqual(b.sheet.map((r) => r.go || null), [null])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_78'))
     assert.equal(list.length, 1, `news_78 ${l}`)
@@ -534,15 +533,14 @@ test('v1.9 (news_78) is now index 1, dated 2026-12-02, newer than 1.8.8 (numeric
   }
 })
 
-test('v1.8.8 (news_77) is now index 1, dated 2026-12-02, newer than 1.8.7 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.8 (news_77) is newer than 1.8.7 (numeric), dated 2026-12-02, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_77')
   assert.ok(vNum('1.8.8') > vNum('1.8.7')) // the eighth 1.8 patch sorts after the seventh
-  assert.equal(NEWS[4].v, '1.8.8')
-  assert.equal(NEWS[4].key, 'news_77')
-  assert.equal(NEWS[4].date, '2026-12-02')
-  assert.ok(!NEWS[4].big, 'not big: one-tap open links light no More dot of their own')
-  assert.ok(!NEWS[4].sum)
-  assert.ok(!('sheet' in NEWS[4]), 'no big-update sheet for 1.8.8')
-  assert.equal(timeline[4].v, '1.8.8')
+  assert.equal(b.v, '1.8.8')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: one-tap open links light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.8')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_77'))
     assert.equal(list.length, 1, `news_77 ${l}`)
@@ -550,15 +548,14 @@ test('v1.8.8 (news_77) is now index 1, dated 2026-12-02, newer than 1.8.7 (numer
   }
 })
 
-test('v1.8.7 (news_76) is now index 1, dated 2026-12-02, newer than 1.8.6 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.7 (news_76) is newer than 1.8.6 (numeric), dated 2026-12-02, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_76')
   assert.ok(vNum('1.8.7') > vNum('1.8.6')) // the seventh 1.8 patch sorts after the sixth
-  assert.equal(NEWS[5].v, '1.8.7')
-  assert.equal(NEWS[5].key, 'news_76')
-  assert.equal(NEWS[5].date, '2026-12-02')
-  assert.ok(!NEWS[5].big, 'not big: the iStore logo lights no More dot of its own')
-  assert.ok(!NEWS[5].sum)
-  assert.ok(!('sheet' in NEWS[5]), 'no big-update sheet for 1.8.7')
-  assert.equal(timeline[5].v, '1.8.7')
+  assert.equal(b.v, '1.8.7')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: the iStore logo lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.7')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_76'))
     assert.equal(list.length, 1, `news_76 ${l}`)
@@ -566,15 +563,14 @@ test('v1.8.7 (news_76) is now index 1, dated 2026-12-02, newer than 1.8.6 (numer
   }
 })
 
-test('v1.8.6 (news_75) is now index 1, dated 2026-12-02, newer than 1.8.5 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.6 (news_75) is newer than 1.8.5 (numeric), dated 2026-12-02, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_75')
   assert.ok(vNum('1.8.6') > vNum('1.8.5')) // the sixth 1.8 patch sorts after the fifth
-  assert.equal(NEWS[6].v, '1.8.6')
-  assert.equal(NEWS[6].key, 'news_75')
-  assert.equal(NEWS[6].date, '2026-12-02')
-  assert.ok(!NEWS[6].big, 'not big: the Mobile Legends logo lights no More dot of its own')
-  assert.ok(!NEWS[6].sum)
-  assert.ok(!('sheet' in NEWS[6]), 'no big-update sheet for 1.8.6')
-  assert.equal(timeline[6].v, '1.8.6')
+  assert.equal(b.v, '1.8.6')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: the Mobile Legends logo lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.6')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_75'))
     assert.equal(list.length, 1, `news_75 ${l}`)
@@ -582,15 +578,14 @@ test('v1.8.6 (news_75) is now index 1, dated 2026-12-02, newer than 1.8.5 (numer
   }
 })
 
-test('v1.8.5 (news_74) is now index 1, dated 2026-12-02, newer than 1.8.4 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.5 (news_74) is newer than 1.8.4 (numeric), dated 2026-12-02, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_74')
   assert.ok(vNum('1.8.5') > vNum('1.8.4')) // the fifth 1.8 patch sorts after the fourth
-  assert.equal(NEWS[7].v, '1.8.5')
-  assert.equal(NEWS[7].key, 'news_74')
-  assert.equal(NEWS[7].date, '2026-12-02')
-  assert.ok(!NEWS[7].big, 'not big: pictures and logos light no More dot of their own')
-  assert.ok(!NEWS[7].sum)
-  assert.ok(!('sheet' in NEWS[7]), 'no big-update sheet for 1.8.5')
-  assert.equal(timeline[7].v, '1.8.5')
+  assert.equal(b.v, '1.8.5')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: pictures and logos light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.5')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_74'))
     assert.equal(list.length, 1, `news_74 ${l}`)
@@ -598,17 +593,16 @@ test('v1.8.5 (news_74) is now index 1, dated 2026-12-02, newer than 1.8.4 (numer
   }
 })
 
-test('v1.8.4 (news_73) is now index 1, dated 2026-12-02, newer than 1.8.3 (numeric), not big, no sum, a one-row sheet pointing at the catalog, one item in en, fr and es', () => {
+test('v1.8.4 (news_73) is newer than 1.8.3 (numeric), dated 2026-12-02, not big, no sum, a one-row sheet pointing at the catalog, one item in en, fr and es', () => {
+  const b = entry('news_73')
   assert.ok(vNum('1.8.4') > vNum('1.8.3')) // the fourth 1.8 patch sorts after the third
-  assert.equal(NEWS[8].v, '1.8.4')
-  assert.equal(NEWS[8].key, 'news_73')
-  assert.equal(NEWS[8].date, '2026-12-02')
-  assert.ok(!NEWS[8].big, 'not big: 15 new brands light no More dot of their own')
-  assert.ok(!NEWS[8].sum)
-  assert.ok(Array.isArray(NEWS[8].sheet) && NEWS[8].sheet.length === 1, 'the 1.8.4 big-update sheet, one row')
-  assert.deepEqual(NEWS[8].sheet.map((r) => r.icon), ['bag'])
-  assert.deepEqual(NEWS[8].sheet.map((r) => r.go || null), ['catalog'])
-  assert.equal(timeline[8].v, '1.8.4')
+  assert.equal(b.v, '1.8.4')
+  assert.equal(b.date, '2026-12-02')
+  assert.ok(!b.big, 'not big: 15 new brands light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.8.4 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['bag'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['catalog'])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_73'))
     assert.equal(list.length, 1, `news_73 ${l}`)
@@ -616,15 +610,14 @@ test('v1.8.4 (news_73) is now index 1, dated 2026-12-02, newer than 1.8.3 (numer
   }
 })
 
-test('v1.8.3 (news_72) is now index 1, dated 2026-11-27, newer than 1.8.2 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.3 (news_72) is newer than 1.8.2 (numeric), dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_72')
   assert.ok(vNum('1.8.3') > vNum('1.8.2')) // the third 1.8 patch sorts after the second
-  assert.equal(NEWS[9].v, '1.8.3')
-  assert.equal(NEWS[9].key, 'news_72')
-  assert.equal(NEWS[9].date, '2026-11-27')
-  assert.ok(!NEWS[9].big, 'not big: shorter, translated plan labels light no More dot of their own')
-  assert.ok(!NEWS[9].sum)
-  assert.ok(!('sheet' in NEWS[9]), 'no big-update sheet for 1.8.3')
-  assert.equal(timeline[9].v, '1.8.3')
+  assert.equal(b.v, '1.8.3')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: shorter, translated plan labels light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.3')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_72'))
     assert.equal(list.length, 1, `news_72 ${l}`)
@@ -632,15 +625,14 @@ test('v1.8.3 (news_72) is now index 1, dated 2026-11-27, newer than 1.8.2 (numer
   }
 })
 
-test('v1.8.2 (news_71) is now index 1, dated 2026-11-27, newer than 1.8.1 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.2 (news_71) is newer than 1.8.1 (numeric), dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_71')
   assert.ok(vNum('1.8.2') > vNum('1.8.1')) // the second 1.8 patch sorts after the first
-  assert.equal(NEWS[10].v, '1.8.2')
-  assert.equal(NEWS[10].key, 'news_71')
-  assert.equal(NEWS[10].date, '2026-11-27')
-  assert.ok(!NEWS[10].big, 'not big: brand colours for the AI & Tools cards light no More dot of their own')
-  assert.ok(!NEWS[10].sum)
-  assert.ok(!('sheet' in NEWS[10]), 'no big-update sheet for 1.8.2')
-  assert.equal(timeline[10].v, '1.8.2')
+  assert.equal(b.v, '1.8.2')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: brand colours for the AI & Tools cards light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_71'))
     assert.equal(list.length, 1, `news_71 ${l}`)
@@ -648,15 +640,14 @@ test('v1.8.2 (news_71) is now index 1, dated 2026-11-27, newer than 1.8.1 (numer
   }
 })
 
-test('v1.8.1 (news_70) is now index 1, dated 2026-11-27, newer than 1.8 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.8.1 (news_70) is newer than 1.8 (numeric), dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_70')
   assert.ok(vNum('1.8.1') > vNum('1.8')) // the first 1.8 patch sorts after 1.8.0
-  assert.equal(NEWS[11].v, '1.8.1')
-  assert.equal(NEWS[11].key, 'news_70')
-  assert.equal(NEWS[11].date, '2026-11-27')
-  assert.ok(!NEWS[11].big, 'not big: slides, logos and a rename light no More dot of their own')
-  assert.ok(!NEWS[11].sum)
-  assert.ok(!('sheet' in NEWS[11]), 'no big-update sheet for 1.8.1')
-  assert.equal(timeline[11].v, '1.8.1')
+  assert.equal(b.v, '1.8.1')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: slides, logos and a rename light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.8.1')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_70'))
     assert.equal(list.length, 1, `news_70 ${l}`)
@@ -664,17 +655,16 @@ test('v1.8.1 (news_70) is now index 1, dated 2026-11-27, newer than 1.8 (numeric
   }
 })
 
-test('v1.8 (news_69) is now index 1, dated 2026-11-27, the app version before this (1.8.0 shown as 1.8), newer than 1.7.12 (numeric), not big, no sum, a one-row sheet pointing at the catalog, one item in en, fr and es', () => {
+test('v1.8 (news_69) is the app version before this (1.8.0 shown as 1.8), dated 2026-11-27, newer than 1.7.12 (numeric), not big, no sum, a one-row sheet pointing at the catalog, one item in en, fr and es', () => {
+  const b = entry('news_69')
   assert.ok(vNum('1.8') > vNum('1.7.12')) // 1.8.0 sorts after the last 1.7 patch
-  assert.equal(NEWS[12].v, '1.8')
-  assert.equal(NEWS[12].key, 'news_69')
-  assert.equal(NEWS[12].date, '2026-11-27')
-  assert.ok(!NEWS[12].big, 'not big: a new category lights no More dot of its own')
-  assert.ok(!NEWS[12].sum)
-  assert.ok(Array.isArray(NEWS[12].sheet) && NEWS[12].sheet.length === 1, 'the 1.8 big-update sheet, one row')
-  assert.deepEqual(NEWS[12].sheet.map((r) => r.icon), ['bag'])
-  assert.deepEqual(NEWS[12].sheet.map((r) => r.go || null), ['catalog'])
-  assert.equal(timeline[12].v, '1.8')
+  assert.equal(b.v, '1.8')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: a new category lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.8 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['bag'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['catalog'])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_69'))
     assert.equal(list.length, 1, `news_69 ${l}`)
@@ -682,15 +672,14 @@ test('v1.8 (news_69) is now index 1, dated 2026-11-27, the app version before th
   }
 })
 
-test('v1.7.12 (news_68) is now index 1, dated 2026-11-27, newer than 1.7.11 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.7.12 (news_68) is newer than 1.7.11 (numeric), dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_68')
   assert.ok(vNum('1.7.12') > vNum('1.7.11')) // two-digit patch: numeric, not string compare
-  assert.equal(NEWS[13].v, '1.7.12')
-  assert.equal(NEWS[13].key, 'news_68')
-  assert.equal(NEWS[13].date, '2026-11-27')
-  assert.ok(!NEWS[13].big, 'not big: the Global-by-level change lights no More dot of its own')
-  assert.ok(!NEWS[13].sum)
-  assert.ok(!('sheet' in NEWS[13]), 'no big-update sheet for 1.7.12')
-  assert.equal(timeline[13].v, '1.7.12')
+  assert.equal(b.v, '1.7.12')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: the Global-by-level change lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.12')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_68'))
     assert.equal(list.length, 1, `news_68 ${l}`)
@@ -698,15 +687,14 @@ test('v1.7.12 (news_68) is now index 1, dated 2026-11-27, newer than 1.7.11 (num
   }
 })
 
-test('v1.7.11 (news_67) is now index 1, dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.7.11 (news_67) is newer than 1.7.10 (numeric), dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_67')
   assert.ok(vNum('1.7.11') > vNum('1.7.10')) // two-digit patch: numeric, not string compare
-  assert.equal(NEWS[14].v, '1.7.11')
-  assert.equal(NEWS[14].key, 'news_67')
-  assert.equal(NEWS[14].date, '2026-11-27')
-  assert.ok(!NEWS[14].big, 'not big: linking a second address lights no More dot of its own')
-  assert.ok(!NEWS[14].sum)
-  assert.ok(!('sheet' in NEWS[14]), 'no big-update sheet for 1.7.11')
-  assert.equal(timeline[14].v, '1.7.11')
+  assert.equal(b.v, '1.7.11')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: linking a second address lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.11')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_67'))
     assert.equal(list.length, 1, `news_67 ${l}`)
@@ -714,15 +702,14 @@ test('v1.7.11 (news_67) is now index 1, dated 2026-11-27, not big, no sum, no sh
   }
 })
 
-test('v1.7.10 (news_66) is now index 1, dated 2026-11-27, not big, no sum, no sheet, two items in en, fr and es', () => {
+test('v1.7.10 (news_66) is newer than 1.7.9 (numeric), dated 2026-11-27, not big, no sum, no sheet, two items in en, fr and es', () => {
+  const b = entry('news_66')
   assert.ok(vNum('1.7.10') > vNum('1.7.9')) // two-digit patch: numeric, not string compare
-  assert.equal(NEWS[15].v, '1.7.10')
-  assert.equal(NEWS[15].key, 'news_66')
-  assert.equal(NEWS[15].date, '2026-11-27')
-  assert.ok(!NEWS[15].big, 'not big: the leaderboard change lights no More dot of its own')
-  assert.ok(!NEWS[15].sum)
-  assert.ok(!('sheet' in NEWS[15]), 'no big-update sheet for 1.7.10')
-  assert.equal(timeline[15].v, '1.7.10')
+  assert.equal(b.v, '1.7.10')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: the leaderboard change lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.10')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_66'))
     assert.equal(list.length, 2, `news_66 ${l}`)
@@ -730,15 +717,14 @@ test('v1.7.10 (news_66) is now index 1, dated 2026-11-27, not big, no sum, no sh
   }
 })
 
-test('v1.7.9 (news_65) is now index 1, dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.7.9 (news_65) is newer than 1.7.8 (numeric), dated 2026-11-27, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_65')
   assert.ok(vNum('1.7.9') > vNum('1.7.8'))
-  assert.equal(NEWS[16].v, '1.7.9')
-  assert.equal(NEWS[16].key, 'news_65')
-  assert.equal(NEWS[16].date, '2026-11-27')
-  assert.ok(!NEWS[16].big, 'not big: a leaderboard tie fix lights no More dot of its own')
-  assert.ok(!NEWS[16].sum)
-  assert.ok(!('sheet' in NEWS[16]), 'no big-update sheet for 1.7.9')
-  assert.equal(timeline[16].v, '1.7.9')
+  assert.equal(b.v, '1.7.9')
+  assert.equal(b.date, '2026-11-27')
+  assert.ok(!b.big, 'not big: a leaderboard tie fix lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.9')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_65'))
     assert.equal(list.length, 1, `news_65 ${l}`)
@@ -747,15 +733,14 @@ test('v1.7.9 (news_65) is now index 1, dated 2026-11-27, not big, no sum, no she
   }
 })
 
-test('v1.7.8 (news_64) is now index 1, dated 2026-11-23, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.7.8 (news_64) is newer than 1.7.7 (numeric), dated 2026-11-23, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_64')
   assert.ok(vNum('1.7.8') > vNum('1.7.7'))
-  assert.equal(NEWS[17].v, '1.7.8')
-  assert.equal(NEWS[17].key, 'news_64')
-  assert.equal(NEWS[17].date, '2026-11-23')
-  assert.ok(!NEWS[17].big, 'not big: three small display fixes light no More dot of their own')
-  assert.ok(!NEWS[17].sum)
-  assert.ok(!('sheet' in NEWS[17]), 'no big-update sheet for 1.7.8')
-  assert.equal(timeline[17].v, '1.7.8')
+  assert.equal(b.v, '1.7.8')
+  assert.equal(b.date, '2026-11-23')
+  assert.ok(!b.big, 'not big: three small display fixes light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.8')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_64'))
     assert.equal(list.length, 3, `news_64 ${l}`)
@@ -763,17 +748,16 @@ test('v1.7.8 (news_64) is now index 1, dated 2026-11-23, not big, no sum, no she
   }
 })
 
-test('v1.7.7 (news_63) is now index 1, dated 2026-11-22, not big, no sum, carries a two-row sheet (eye to profile, sparkle), four items in en, fr and es', () => {
+test('v1.7.7 (news_63) is newer than 1.7.6 (numeric), dated 2026-11-22, not big, no sum, carries a two-row sheet (eye to profile, sparkle), four items in en, fr and es', () => {
+  const b = entry('news_63')
   assert.ok(vNum('1.7.7') > vNum('1.7.6'))
-  assert.equal(NEWS[18].v, '1.7.7')
-  assert.equal(NEWS[18].key, 'news_63')
-  assert.equal(NEWS[18].date, '2026-11-22')
-  assert.ok(!NEWS[18].big, 'not big: the View as pill, the frame sweep and Citrus light no More dot of their own')
-  assert.ok(!NEWS[18].sum)
-  assert.ok(Array.isArray(NEWS[18].sheet) && NEWS[18].sheet.length === 2, 'the 1.7.7 big-update sheet, two rows')
-  assert.deepEqual(NEWS[18].sheet.map((r) => r.icon), ['eye', 'sparkle'])
-  assert.deepEqual(NEWS[18].sheet.map((r) => r.go || null), ['profile', null])
-  assert.equal(timeline[18].v, '1.7.7')
+  assert.equal(b.v, '1.7.7')
+  assert.equal(b.date, '2026-11-22')
+  assert.ok(!b.big, 'not big: the View as pill, the frame sweep and Citrus light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 2, 'the 1.7.7 big-update sheet, two rows')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['eye', 'sparkle'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['profile', null])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_63'))
     assert.equal(list.length, 4, `news_63 ${l}`)
@@ -781,15 +765,14 @@ test('v1.7.7 (news_63) is now index 1, dated 2026-11-22, not big, no sum, carrie
   }
 })
 
-test('v1.7.6 (news_62) is now index 1, dated 2026-11-22, not big, no sum, no sheet (an improvement), two items in en, fr and es', () => {
+test('v1.7.6 (news_62) is newer than 1.7.5 (numeric), dated 2026-11-22, not big, no sum, no sheet (an improvement), two items in en, fr and es', () => {
+  const b = entry('news_62')
   assert.ok(vNum('1.7.6') > vNum('1.7.5'))
-  assert.equal(NEWS[19].v, '1.7.6')
-  assert.equal(NEWS[19].key, 'news_62')
-  assert.equal(NEWS[19].date, '2026-11-22')
-  assert.ok(!NEWS[19].big, 'not big: a gift value and gift totals light no More dot of their own')
-  assert.ok(!NEWS[19].sum)
-  assert.ok(!('sheet' in NEWS[19]), 'no big-update sheet for 1.7.6')
-  assert.equal(timeline[19].v, '1.7.6')
+  assert.equal(b.v, '1.7.6')
+  assert.equal(b.date, '2026-11-22')
+  assert.ok(!b.big, 'not big: a gift value and gift totals light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.6')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_62'))
     assert.equal(list.length, 2, `news_62 ${l}`)
@@ -797,15 +780,14 @@ test('v1.7.6 (news_62) is now index 1, dated 2026-11-22, not big, no sum, no she
   }
 })
 
-test('v1.7.5 (news_61) is now index 1, dated 2026-11-22, not big, no sum, no sheet (a look change), one item in en, fr and es', () => {
+test('v1.7.5 (news_61) is newer than 1.7.4 (numeric), dated 2026-11-22, not big, no sum, no sheet (a look change), one item in en, fr and es', () => {
+  const b = entry('news_61')
   assert.ok(vNum('1.7.5') > vNum('1.7.4'))
-  assert.equal(NEWS[20].v, '1.7.5')
-  assert.equal(NEWS[20].key, 'news_61')
-  assert.equal(NEWS[20].date, '2026-11-22')
-  assert.ok(!NEWS[20].big, 'not big: brand photos on the cards light no More dot of their own')
-  assert.ok(!NEWS[20].sum)
-  assert.ok(!('sheet' in NEWS[20]), 'no big-update sheet for 1.7.5')
-  assert.equal(timeline[20].v, '1.7.5')
+  assert.equal(b.v, '1.7.5')
+  assert.equal(b.date, '2026-11-22')
+  assert.ok(!b.big, 'not big: brand photos on the cards light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.7.5')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_61'))
     assert.equal(list.length, 1, `news_61 ${l}`)
@@ -813,17 +795,16 @@ test('v1.7.5 (news_61) is now index 1, dated 2026-11-22, not big, no sum, no she
   }
 })
 
-test('v1.7.4 (news_60) is now index 1, dated 2026-11-22, not big, no sum, carries a one-row sheet (gift), one item in en, fr and es', () => {
+test('v1.7.4 (news_60) is newer than 1.7.3 (numeric), dated 2026-11-22, not big, no sum, carries a one-row sheet (gift), one item in en, fr and es', () => {
+  const b = entry('news_60')
   assert.ok(vNum('1.7.4') > vNum('1.7.3'))
-  assert.equal(NEWS[21].v, '1.7.4')
-  assert.equal(NEWS[21].key, 'news_60')
-  assert.equal(NEWS[21].date, '2026-11-22')
-  assert.ok(!NEWS[21].big, 'not big: gifting your own goal lights no More dot of its own')
-  assert.ok(!NEWS[21].sum)
-  assert.ok(Array.isArray(NEWS[21].sheet) && NEWS[21].sheet.length === 1, 'the 1.7.4 big-update sheet, one row')
-  assert.deepEqual(NEWS[21].sheet.map((r) => r.icon), ['gift'])
-  assert.deepEqual(NEWS[21].sheet.map((r) => r.go || null), [null])
-  assert.equal(timeline[21].v, '1.7.4')
+  assert.equal(b.v, '1.7.4')
+  assert.equal(b.date, '2026-11-22')
+  assert.ok(!b.big, 'not big: gifting your own goal lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.7.4 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['gift'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), [null])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_60'))
     assert.equal(list.length, 1, `news_60 ${l}`)
@@ -831,17 +812,16 @@ test('v1.7.4 (news_60) is now index 1, dated 2026-11-22, not big, no sum, carrie
   }
 })
 
-test('v1.7.3 (news_59) is now index 1, dated 2026-11-21, not big, no sum, carries a one-row sheet (shield), one item in en, fr and es', () => {
+test('v1.7.3 (news_59) is newer than 1.7.2 (numeric), dated 2026-11-21, not big, no sum, carries a one-row sheet (shield), one item in en, fr and es', () => {
+  const b = entry('news_59')
   assert.ok(vNum('1.7.3') > vNum('1.7.2'))
-  assert.equal(NEWS[22].v, '1.7.3')
-  assert.equal(NEWS[22].key, 'news_59')
-  assert.equal(NEWS[22].date, '2026-11-21')
-  assert.ok(!NEWS[22].big, 'not big: sending a code in Dibs lights no More dot of its own')
-  assert.ok(!NEWS[22].sum)
-  assert.ok(Array.isArray(NEWS[22].sheet) && NEWS[22].sheet.length === 1, 'the 1.7.3 big-update sheet, one row')
-  assert.deepEqual(NEWS[22].sheet.map((r) => r.icon), ['shield'])
-  assert.deepEqual(NEWS[22].sheet.map((r) => r.go || null), [null])
-  assert.equal(timeline[22].v, '1.7.3')
+  assert.equal(b.v, '1.7.3')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: sending a code in Dibs lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.7.3 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['shield'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), [null])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_59'))
     assert.equal(list.length, 1, `news_59 ${l}`)
@@ -849,17 +829,16 @@ test('v1.7.3 (news_59) is now index 1, dated 2026-11-21, not big, no sum, carrie
   }
 })
 
-test('v1.7.2 (news_58) is now index 1, dated 2026-11-21, not big, no sum, carries a two-row sheet (gift, sparkle), two items in en, fr and es', () => {
+test('v1.7.2 (news_58) is newer than 1.7.1 (numeric), dated 2026-11-21, not big, no sum, carries a two-row sheet (gift, sparkle), two items in en, fr and es', () => {
+  const b = entry('news_58')
   assert.ok(vNum('1.7.2') > vNum('1.7.1'))
-  assert.equal(NEWS[23].v, '1.7.2')
-  assert.equal(NEWS[23].key, 'news_58')
-  assert.equal(NEWS[23].date, '2026-11-21')
-  assert.ok(!NEWS[23].big, 'not big: the gift reveal and level banners light no More dot of their own')
-  assert.ok(!NEWS[23].sum)
-  assert.ok(Array.isArray(NEWS[23].sheet) && NEWS[23].sheet.length === 2, 'the 1.7.2 big-update sheet, two rows')
-  assert.deepEqual(NEWS[23].sheet.map((r) => r.icon), ['gift', 'sparkle'])
-  assert.deepEqual(NEWS[23].sheet.map((r) => r.go || null), [null, 'profile'])
-  assert.equal(timeline[23].v, '1.7.2')
+  assert.equal(b.v, '1.7.2')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: the gift reveal and level banners light no More dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 2, 'the 1.7.2 big-update sheet, two rows')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['gift', 'sparkle'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), [null, 'profile'])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_58'))
     assert.equal(list.length, 2, `news_58 ${l}`)
@@ -867,17 +846,16 @@ test('v1.7.2 (news_58) is now index 1, dated 2026-11-21, not big, no sum, carrie
   }
 })
 
-test('v1.7.1 (news_57) is now index 1, dated 2026-11-21, not big, no sum, carries a two-row sheet (gift, profile), two items in en, fr and es', () => {
+test('v1.7.1 (news_57) is newer than 1.7 (numeric), dated 2026-11-21, not big, no sum, carries a two-row sheet (gift, profile), two items in en, fr and es', () => {
+  const b = entry('news_57')
   assert.ok(vNum('1.7.1') > vNum('1.7'))
-  assert.equal(NEWS[24].v, '1.7.1')
-  assert.equal(NEWS[24].key, 'news_57')
-  assert.equal(NEWS[24].date, '2026-11-21')
-  assert.ok(!NEWS[24].big, 'not big: the gift message and profile update lights no More dot of its own')
-  assert.ok(!NEWS[24].sum)
-  assert.ok(Array.isArray(NEWS[24].sheet) && NEWS[24].sheet.length === 2, 'the 1.7.1 big-update sheet, two rows')
-  assert.deepEqual(NEWS[24].sheet.map((r) => r.icon), ['gift', 'tabProfile'])
-  assert.deepEqual(NEWS[24].sheet.map((r) => r.go || null), [null, 'profile'])
-  assert.equal(timeline[24].v, '1.7.1')
+  assert.equal(b.v, '1.7.1')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: the gift message and profile update lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 2, 'the 1.7.1 big-update sheet, two rows')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['gift', 'tabProfile'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), [null, 'profile'])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_57'))
     assert.equal(list.length, 2, `news_57 ${l}`)
@@ -885,17 +863,16 @@ test('v1.7.1 (news_57) is now index 1, dated 2026-11-21, not big, no sum, carrie
   }
 })
 
-test('v1.7 (news_56) is now index 2, dated 2026-11-21, not big, no sum, carries a one-row sheet, one item in en, fr and es', () => {
+test('v1.7 (news_56) is newer than 1.6.3 (numeric), dated 2026-11-21, not big, no sum, carries a one-row sheet, one item in en, fr and es', () => {
+  const b = entry('news_56')
   assert.ok(vNum('1.7') > vNum('1.6.3'))
-  assert.equal(NEWS[25].v, '1.7')
-  assert.equal(NEWS[25].key, 'news_56')
-  assert.equal(NEWS[25].date, '2026-11-21')
-  assert.ok(!NEWS[25].big, 'not big: the leaderboards update lights no More dot of its own')
-  assert.ok(!NEWS[25].sum)
-  assert.ok(Array.isArray(NEWS[25].sheet) && NEWS[25].sheet.length === 1, 'the 1.7 big-update sheet, one row')
-  assert.deepEqual(NEWS[25].sheet.map((r) => r.icon), ['chart'])
-  assert.deepEqual(NEWS[25].sheet.map((r) => r.go || null), ['profile'])
-  assert.equal(timeline[25].v, '1.7')
+  assert.equal(b.v, '1.7')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: the leaderboards update lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 1, 'the 1.7 big-update sheet, one row')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['chart'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['profile'])
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_56'))
     assert.equal(list.length, 1, `news_56 ${l}`)
@@ -904,15 +881,14 @@ test('v1.7 (news_56) is now index 2, dated 2026-11-21, not big, no sum, carries 
   }
 })
 
-test('v1.6.3 (news_55) is now index 1, dated 2026-11-21, not big, no sum, no sheet, four items in en, fr and es', () => {
+test('v1.6.3 (news_55) is newer than 1.6.2 (numeric), dated 2026-11-21, not big, no sum, no sheet, four items in en, fr and es', () => {
+  const b = entry('news_55')
   assert.ok(vNum('1.6.3') > vNum('1.6.2'))
-  assert.equal(NEWS[26].v, '1.6.3')
-  assert.equal(NEWS[26].key, 'news_55')
-  assert.equal(NEWS[26].date, '2026-11-21')
-  assert.ok(!NEWS[26].big, 'not big: the small fixes get no dot of their own')
-  assert.ok(!NEWS[26].sum)
-  assert.ok(!('sheet' in NEWS[26]), 'no big-update sheet for 1.6.3')
-  assert.equal(timeline[26].v, '1.6.3')
+  assert.equal(b.v, '1.6.3')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: the small fixes get no dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.6.3')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_55'))
     assert.equal(list.length, 4, `news_55 ${l}`)
@@ -920,15 +896,14 @@ test('v1.6.3 (news_55) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.6.2 (news_54) is now index 1, dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.6.2 (news_54) is newer than 1.6.1 (numeric), dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_54')
   assert.ok(vNum('1.6.2') > vNum('1.6.1'))
-  assert.equal(NEWS[27].v, '1.6.2')
-  assert.equal(NEWS[27].key, 'news_54')
-  assert.equal(NEWS[27].date, '2026-11-21')
-  assert.ok(!NEWS[27].big, 'not big: the release notes get no dot of their own')
-  assert.ok(!NEWS[27].sum)
-  assert.ok(!('sheet' in NEWS[27]), 'no big-update sheet of its own for 1.6.2')
-  assert.equal(timeline[27].v, '1.6.2')
+  assert.equal(b.v, '1.6.2')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: the release notes get no dot of their own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet of its own for 1.6.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_54'))
     assert.equal(list.length, 3, `news_54 ${l}`)
@@ -936,15 +911,14 @@ test('v1.6.2 (news_54) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.6.1 (news_53) is now index 1, dated 2026-11-21, not big, no sum, no sheet, one item naming the Electronics brands and Bolt in en, fr and es', () => {
+test('v1.6.1 (news_53) is newer than 1.6 (numeric), dated 2026-11-21, not big, no sum, no sheet, one item naming the Electronics brands and Bolt in en, fr and es', () => {
+  const b = entry('news_53')
   assert.ok(vNum('1.6.1') > vNum('1.6'))
-  assert.equal(NEWS[28].v, '1.6.1')
-  assert.equal(NEWS[28].key, 'news_53')
-  assert.equal(NEWS[28].date, '2026-11-21')
-  assert.ok(!NEWS[28].big, 'not big: new Home pictures get no dot')
-  assert.ok(!NEWS[28].sum)
-  assert.ok(!('sheet' in NEWS[28]), 'no big-update sheet for 1.6.1')
-  assert.equal(timeline[28].v, '1.6.1')
+  assert.equal(b.v, '1.6.1')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: new Home pictures get no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.6.1')
   const names = { en: 'Electronics', fr: 'électronique', es: 'electrónica' }
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_53'))
@@ -955,18 +929,17 @@ test('v1.6.1 (news_53) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.6 (news_52) is now index 2, dated 2026-11-21, carries the big-update sheet (v1.6.2), one item naming Electronics in en, fr and es', () => {
+test('v1.6 (news_52) carries the big-update sheet (v1.6.2), newer than 1.5.2 (numeric), dated 2026-11-21, one item naming Electronics in en, fr and es', () => {
+  const b = entry('news_52')
   assert.ok(vNum('1.6') > vNum('1.5.2'))
-  assert.equal(NEWS[29].v, '1.6')
-  assert.equal(NEWS[29].key, 'news_52')
-  assert.equal(NEWS[29].date, '2026-11-21')
+  assert.equal(b.v, '1.6')
+  assert.equal(b.date, '2026-11-21')
   // v1.6.2: the sheet that never showed for 1.5 or 1.6 is put here, so the More dot (big) and the summary come with it.
-  assert.equal(NEWS[29].big, true, 'big: the news dot lights up')
-  assert.equal(NEWS[29].sum, 'news_sum_52')
-  assert.ok(Array.isArray(NEWS[29].sheet) && NEWS[29].sheet.length === 3, 'the 1.6 big-update sheet, three rows')
-  assert.equal(timeline[29].v, '1.6')
+  assert.equal(b.big, true, 'big: the news dot lights up')
+  assert.equal(b.sum, 'news_sum_52')
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 3, 'the 1.6 big-update sheet, three rows')
   const summ = { en: 'Electronics, numbers about NIM and your choice of pool.', fr: 'Électronique, chiffres du NIM et choix du pool.', es: 'Electrónica, números sobre NIM y elección de pool.' }
-  for (const l of ['en', 'fr', 'es']) assert.equal(T[l](NEWS[29].sum), summ[l], `news_sum_52 ${l}`)
+  for (const l of ['en', 'fr', 'es']) assert.equal(T[l](b.sum), summ[l], `news_sum_52 ${l}`)
   const names = { en: 'Electronics', fr: 'Électronique', es: 'Electrónica' }
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_52'))
@@ -976,15 +949,14 @@ test('v1.6 (news_52) is now index 2, dated 2026-11-21, carries the big-update sh
   }
 })
 
-test('v1.5.2 (news_51) is now index 1, dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.5.2 (news_51) is newer than 1.5.1 (numeric), dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_51')
   assert.ok(vNum('1.5.2') > vNum('1.5.1'))
-  assert.equal(NEWS[30].v, '1.5.2')
-  assert.equal(NEWS[30].key, 'news_51')
-  assert.equal(NEWS[30].date, '2026-11-21')
-  assert.ok(!NEWS[30].big, 'not big: small display fixes get no dot')
-  assert.ok(!NEWS[30].sum)
-  assert.ok(!('sheet' in NEWS[30]), 'no big-update sheet for 1.5.2')
-  assert.equal(timeline[30].v, '1.5.2')
+  assert.equal(b.v, '1.5.2')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: small display fixes get no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.5.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_51'))
     assert.equal(list.length, 3, `news_51 ${l}`)
@@ -992,15 +964,14 @@ test('v1.5.2 (news_51) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.5.1 (news_50) is now index 1, dated 2026-11-21, not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.5.1 (news_50) is newer than 1.5 (numeric), dated 2026-11-21, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_50')
   assert.ok(vNum('1.5.1') > vNum('1.5'))
-  assert.equal(NEWS[31].v, '1.5.1')
-  assert.equal(NEWS[31].key, 'news_50')
-  assert.equal(NEWS[31].date, '2026-11-21')
-  assert.ok(!NEWS[31].big, 'not big: a display-only tweak gets no dot')
-  assert.ok(!NEWS[31].sum)
-  assert.ok(!('sheet' in NEWS[31]), 'no big-update sheet for 1.5.1')
-  assert.equal(timeline[31].v, '1.5.1')
+  assert.equal(b.v, '1.5.1')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: a display-only tweak gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.5.1')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_50'))
     assert.equal(list.length, 1, `news_50 ${l}`)
@@ -1008,15 +979,14 @@ test('v1.5.1 (news_50) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.5 (news_49) is now index 1, dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.5 (news_49) is newer than 1.4.4 (numeric), dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_49')
   assert.ok(vNum('1.5') > vNum('1.4.4'))
-  assert.equal(NEWS[32].v, '1.5')
-  assert.equal(NEWS[32].key, 'news_49')
-  assert.equal(NEWS[32].date, '2026-11-21')
-  assert.ok(!NEWS[32].big, 'not big: only new users see the picker, people who already stake get nothing to tap')
-  assert.ok(!NEWS[32].sum)
-  assert.ok(!('sheet' in NEWS[32]), 'no big-update sheet for 1.5')
-  assert.equal(timeline[32].v, '1.5')
+  assert.equal(b.v, '1.5')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: only new users see the picker, people who already stake get nothing to tap')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.5')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_49'))
     assert.equal(list.length, 3, `news_49 ${l}`)
@@ -1024,15 +994,14 @@ test('v1.5 (news_49) is now index 1, dated 2026-11-21, not big, no sum, no sheet
   }
 })
 
-test('v1.4.4 (news_48) is now index 1, dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.4.4 (news_48) is newer than 1.4.3 (numeric), dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_48')
   assert.ok(vNum('1.4.4') > vNum('1.4.3'))
-  assert.equal(NEWS[33].v, '1.4.4')
-  assert.equal(NEWS[33].key, 'news_48')
-  assert.equal(NEWS[33].date, '2026-11-21')
-  assert.ok(!NEWS[33].big, 'not big: a small release gets no dot')
-  assert.ok(!NEWS[33].sum)
-  assert.ok(!('sheet' in NEWS[33]), 'no big-update sheet for 1.4.4')
-  assert.equal(timeline[33].v, '1.4.4')
+  assert.equal(b.v, '1.4.4')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: a small release gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.4.4')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_48'))
     assert.equal(list.length, 3, `news_48 ${l}`)
@@ -1040,15 +1009,14 @@ test('v1.4.4 (news_48) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.4.3 (news_47) is now index 1, dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.4.3 (news_47) is newer than 1.4.2 (numeric), dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_47')
   assert.ok(vNum('1.4.3') > vNum('1.4.2'))
-  assert.equal(NEWS[34].v, '1.4.3')
-  assert.equal(NEWS[34].key, 'news_47')
-  assert.equal(NEWS[34].date, '2026-11-21')
-  assert.ok(!NEWS[34].big, 'not big: a small release gets no dot')
-  assert.ok(!NEWS[34].sum)
-  assert.ok(!('sheet' in NEWS[34]), 'no big-update sheet for 1.4.3')
-  assert.equal(timeline[34].v, '1.4.3')
+  assert.equal(b.v, '1.4.3')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: a small release gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.4.3')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_47'))
     assert.equal(list.length, 3, `news_47 ${l}`)
@@ -1056,15 +1024,14 @@ test('v1.4.3 (news_47) is now index 1, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.4.2 (news_46) is now index 2, dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+test('v1.4.2 (news_46) is newer than 1.4.1 (numeric), dated 2026-11-21, not big, no sum, no sheet, three items in en, fr and es', () => {
+  const b = entry('news_46')
   assert.ok(vNum('1.4.2') > vNum('1.4.1'))
-  assert.equal(NEWS[35].v, '1.4.2')
-  assert.equal(NEWS[35].key, 'news_46')
-  assert.equal(NEWS[35].date, '2026-11-21')
-  assert.ok(!NEWS[35].big, 'not big: someone who already saw 1.4 gets no dot')
-  assert.ok(!NEWS[35].sum)
-  assert.ok(!('sheet' in NEWS[35]), 'no big-update sheet for 1.4.2')
-  assert.equal(timeline[35].v, '1.4.2')
+  assert.equal(b.v, '1.4.2')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: someone who already saw 1.4 gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.4.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_46'))
     assert.equal(list.length, 3, `news_46 ${l}`)
@@ -1072,15 +1039,15 @@ test('v1.4.2 (news_46) is now index 2, dated 2026-11-21, not big, no sum, no she
   }
 })
 
-test('v1.4.1 (news_45) comes right after 1.4.2, index 3, dated 2026-11-21, not big, no sum, no sheet, four items in en, fr and es', () => {
+test('v1.4.1 (news_45) comes right after 1.4.2, dated 2026-11-21, not big, no sum, no sheet, four items in en, fr and es', () => {
+  const b = entry('news_45')
   assert.ok(vNum('1.4.1') > vNum('1.4'))
-  assert.equal(NEWS[36].v, '1.4.1')
-  assert.equal(NEWS[36].key, 'news_45')
-  assert.equal(NEWS[36].date, '2026-11-21')
-  assert.ok(!NEWS[36].big, 'not big: someone who already saw 1.4 gets no dot')
-  assert.ok(!NEWS[36].sum)
-  assert.ok(!('sheet' in NEWS[36]), 'no big-update sheet for 1.4.1')
-  assert.equal(timeline[36].v, '1.4.1')
+  assert.equal(b.v, '1.4.1')
+  assert.equal(b.date, '2026-11-21')
+  assert.ok(!b.big, 'not big: someone who already saw 1.4 gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.4.1')
+  assert.equal(newer('1.4.1'), '1.4.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_45'))
     assert.equal(list.length, 4, `news_45 ${l}`)
@@ -1088,33 +1055,33 @@ test('v1.4.1 (news_45) comes right after 1.4.2, index 3, dated 2026-11-21, not b
   }
 })
 
-test('v1.4 (news_44) comes right after 1.4.1, index 4, dated 2026-11-20, big with a summary and a sheet, four items in en, fr and es', () => {
+test('v1.4 (news_44) comes right after 1.4.1, dated 2026-11-20, big with a summary and a sheet, four items in en, fr and es', () => {
+  const b = entry('news_44')
   assert.ok(vNum('1.4') > vNum('1.3.4'))
-  assert.equal(NEWS[37].v, '1.4')
-  assert.equal(NEWS[37].key, 'news_44')
-  assert.equal(NEWS[37].date, '2026-11-20')
-  assert.equal(NEWS[37].big, true, 'big: the news dot lights up')
-  assert.equal(NEWS[37].sum, 'news_sum_44')
-  assert.equal(timeline[37].v, '1.4')
+  assert.equal(b.v, '1.4')
+  assert.equal(b.date, '2026-11-20')
+  assert.equal(b.big, true, 'big: the news dot lights up')
+  assert.equal(b.sum, 'news_sum_44')
+  assert.equal(newer('1.4'), '1.4.1')
   const want = { en: 'Friends, a wishlist, and you choose what they see.', fr: 'Les amis, une liste de souhaits, et vous choisissez ce qu’ils voient.', es: 'Amigos, una lista de deseos, y tú eliges lo que ven.' }
   for (const l of ['en', 'fr', 'es']) {
-    assert.equal(T[l](NEWS[37].sum, { n: NEWS[37].n }), want[l], l)
+    assert.equal(T[l](b.sum, { n: b.n }), want[l], l)
     const list = items(T[l]('news_44'))
     assert.equal(list.length, 4, `news_44 ${l}`)
     for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_44 ${l}`)
   }
 })
 
-test('v1.3.4 (news_43) comes right after 1.4, index 5, dated 2026-11-20, not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.3.4 (news_43) comes right after 1.4, then 1.3.3, dated 2026-11-20, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_43')
   assert.ok(vNum('1.3.4') > vNum('1.3.3'))
-  assert.equal(NEWS[38].v, '1.3.4')
-  assert.equal(NEWS[38].key, 'news_43')
-  assert.equal(NEWS[38].date, '2026-11-20')
-  assert.ok(!NEWS[38].big, 'not big: someone who already saw 1.3 gets no dot')
-  assert.ok(!NEWS[38].sum)
-  assert.ok(!('sheet' in NEWS[38]), 'no big-update sheet for 1.3.4')
-  assert.equal(timeline[38].v, '1.3.4')
-  assert.equal(timeline[39].v, '1.3.3')
+  assert.equal(b.v, '1.3.4')
+  assert.equal(b.date, '2026-11-20')
+  assert.ok(!b.big, 'not big: someone who already saw 1.3 gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.3.4')
+  assert.equal(newer('1.3.4'), '1.4')
+  assert.equal(older('1.3.4'), '1.3.3')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_43'))
     assert.equal(list.length, 1, `news_43 ${l}`)
@@ -1122,16 +1089,16 @@ test('v1.3.4 (news_43) comes right after 1.4, index 5, dated 2026-11-20, not big
   }
 })
 
-test('v1.3.3 (news_42) comes right after 1.3.4, index 1, dated 2026-11-20, not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.3.3 (news_42) comes right after 1.3.4, then 1.3.2, dated 2026-11-20, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_42')
   assert.ok(vNum('1.3.3') > vNum('1.3.2'))
-  assert.equal(NEWS[39].v, '1.3.3')
-  assert.equal(NEWS[39].key, 'news_42')
-  assert.equal(NEWS[39].date, '2026-11-20')
-  assert.ok(!NEWS[39].big, 'not big: someone who already saw 1.3 gets no dot')
-  assert.ok(!NEWS[39].sum)
-  assert.ok(!('sheet' in NEWS[39]), 'no big-update sheet for 1.3.3')
-  assert.equal(timeline[39].v, '1.3.3')
-  assert.equal(timeline[40].v, '1.3.2')
+  assert.equal(b.v, '1.3.3')
+  assert.equal(b.date, '2026-11-20')
+  assert.ok(!b.big, 'not big: someone who already saw 1.3 gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.3.3')
+  assert.equal(newer('1.3.3'), '1.3.4')
+  assert.equal(older('1.3.3'), '1.3.2')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_42'))
     assert.equal(list.length, 1, `news_42 ${l}`)
@@ -1140,15 +1107,15 @@ test('v1.3.3 (news_42) comes right after 1.3.4, index 1, dated 2026-11-20, not b
 })
 
 test('v1.3.2 (news_41) comes right after 1.3.3, then 1.3.1, dated 2026-11-20, not big, no sum, no sheet, two items in en, fr and es', () => {
+  const b = entry('news_41')
   assert.ok(vNum('1.3.2') > vNum('1.3.1'))
-  assert.equal(NEWS[40].v, '1.3.2')
-  assert.equal(NEWS[40].key, 'news_41')
-  assert.equal(NEWS[40].date, '2026-11-20')
-  assert.ok(!NEWS[40].big, 'not big: someone who already saw 1.3 gets no dot')
-  assert.ok(!NEWS[40].sum)
-  assert.ok(!('sheet' in NEWS[40]), 'no big-update sheet for 1.3.2')
-  assert.equal(timeline[40].v, '1.3.2')
-  assert.equal(timeline[41].v, '1.3.1')
+  assert.equal(b.v, '1.3.2')
+  assert.equal(b.date, '2026-11-20')
+  assert.ok(!b.big, 'not big: someone who already saw 1.3 gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.3.2')
+  assert.equal(newer('1.3.2'), '1.3.3')
+  assert.equal(older('1.3.2'), '1.3.1')
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_41'))
     assert.equal(list.length, 2, `news_41 ${l}`)
@@ -1157,15 +1124,15 @@ test('v1.3.2 (news_41) comes right after 1.3.3, then 1.3.1, dated 2026-11-20, no
 })
 
 test('v1.3.1 (news_40) comes right after 1.3.2, then 1.3, dated 2026-11-20, not big, no sum, no sheet, four items in en, fr and es', () => {
+  const b = entry('news_40')
   assert.ok(vNum('1.3.1') > vNum('1.3'))
-  assert.equal(NEWS[41].v, '1.3.1')
-  assert.equal(NEWS[41].key, 'news_40')
-  assert.equal(NEWS[41].date, '2026-11-20')
-  assert.ok(!NEWS[41].big, 'not big: someone who already saw 1.3 gets no dot')
-  assert.ok(!NEWS[41].sum)
-  assert.ok(!('sheet' in NEWS[41]), 'no big-update sheet for 1.3.1')
-  assert.equal(timeline[41].v, '1.3.1')
-  assert.equal(timeline[42].v, '1.3')
+  assert.equal(b.v, '1.3.1')
+  assert.equal(b.date, '2026-11-20')
+  assert.ok(!b.big, 'not big: someone who already saw 1.3 gets no dot')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.3.1')
+  assert.equal(newer('1.3.1'), '1.3.2')
+  assert.equal(older('1.3.1'), '1.3')
   // Names Appearance, More and Savings in each language, four items, no "!" and no em dash.
   const names = { en: ['Appearance', 'More', 'Savings'], fr: ['Apparence', 'Plus', 'Épargne'], es: ['Apariencia', 'Más', 'Ahorros'] }
   for (const l of ['en', 'fr', 'es']) {
@@ -1177,17 +1144,17 @@ test('v1.3.1 (news_40) comes right after 1.3.2, then 1.3, dated 2026-11-20, not 
 })
 
 test('v1.3 (news_39) comes right after 1.3.1, then 1.2.11, dated 2026-11-20, big with a summary, five items in en, fr and es', () => {
+  const b = entry('news_39')
   assert.ok(vNum('1.3') > vNum('1.2.11'))
-  assert.equal(NEWS[42].v, '1.3')
-  assert.equal(NEWS[42].key, 'news_39')
-  assert.equal(NEWS[42].date, '2026-11-20')
-  assert.equal(NEWS[42].big, true, 'big: the news dot lights up')
-  assert.equal(NEWS[42].sum, 'news_sum_39')
-  assert.equal(timeline[42].v, '1.3')
-  assert.equal(timeline[43].v, '1.2.11')
+  assert.equal(b.v, '1.3')
+  assert.equal(b.date, '2026-11-20')
+  assert.equal(b.big, true, 'big: the news dot lights up')
+  assert.equal(b.sum, 'news_sum_39')
+  assert.equal(newer('1.3'), '1.3.1')
+  assert.equal(older('1.3'), '1.2.11')
   const want = { en: 'See your saving: Insights, a weekly recap and your month to share.', fr: 'Votre épargne en un coup d’œil : Statistiques, un bilan chaque semaine et votre mois à partager.', es: 'Tu ahorro de un vistazo: Estadísticas, un resumen cada semana y tu mes para compartir.' }
   for (const l of ['en', 'fr', 'es']) {
-    assert.equal(T[l](NEWS[42].sum, { n: NEWS[42].n }), want[l], l)
+    assert.equal(T[l](b.sum, { n: b.n }), want[l], l)
     const list = items(T[l]('news_39'))
     assert.equal(list.length, 5, `news_39 ${l}`)
     for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_39 ${l}`)
@@ -1195,7 +1162,7 @@ test('v1.3 (news_39) comes right after 1.3.1, then 1.2.11, dated 2026-11-20, big
 })
 
 // The big-update sheet (components/WhatsNewSheet.jsx) is driven by a release's optional `sheet` field (lib/news.js).
-// Ten releases carry content: 1.8 (one row, the AI & Tools category), 1.7.7, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7, 1.6 (v1.6.2 catch-up), 1.4 and 1.3.
+// This is the one place that counts them, so it is position-independent: it lists which releases carry a sheet, by version.
 test('exactly thirteen releases carry a sheet: 1.9.2, 1.9, 1.8.4, 1.8, 1.7.7, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7, 1.6, 1.4 and 1.3', () => {
   const withSheet = NEWS.filter((b) => 'sheet' in b)
   assert.deepEqual(withSheet.map((b) => b.v), ['1.9.2', '1.9', '1.8.4', '1.8', '1.7.7', '1.7.4', '1.7.3', '1.7.2', '1.7.1', '1.7', '1.6', '1.4', '1.3'])

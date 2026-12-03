@@ -44,11 +44,20 @@ test('changed aad: an aad mismatch fails to open', async () => {
   await assert.rejects(() => open(box, 'OWNERID:steam:SOMEONE_ELSE'))
 })
 
+// Base64url, exactly as lib/giftBox.js (b64url / fromB64url), so we can flip one bit of the ciphertext bytes and
+// re-encode. Deterministic: a bit flip always changes the byte, so the re-encoded ct always differs (no chance of the
+// old slice trick picking the character that was already there and leaving the box unchanged).
+const fromB64url = (str) => { const s = String(str).replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(s); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8 }
+const toB64url = (u8) => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+
 test('changed ciphertext: a tampered box fails to open', async () => {
   const them = await encKeys()
   const box = await seal(RED, them.pubB64, AAD)
-  const bad = { ...box, ct: box.ct.slice(0, -2) + (box.ct.endsWith('A') ? 'B' : 'A') + box.ct.slice(-1) }
-  await assert.rejects(() => open(bad, AAD))
+  const bytes = fromB64url(box.ct)
+  bytes[Math.floor(bytes.length / 2)] ^= 1 // flip one bit of a byte in the middle
+  const ct = toB64url(bytes)
+  assert.notEqual(ct, box.ct, 'the tamper really changed the ciphertext')
+  await assert.rejects(() => open({ ...box, ct }, AAD))
 })
 
 test('two seals of the same code differ (fresh ephemeral key and IV)', async () => {
