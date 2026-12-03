@@ -42,7 +42,8 @@ test('no faq/privacy/terms string uses an em dash or a stray "!"', () => {
 test('the four new v1.9.6 questions and the five Friends privacy blocks are present in all three', () => {
   const expect = [
     'faq_12q', 'faq_12a', 'faq_13q', 'faq_13a', 'faq_14q', 'faq_14a', 'faq_15q', 'faq_15a',
-    'privacy_8b1t', 'privacy_8b1', 'privacy_8b2t', 'privacy_8b2', 'privacy_8b3t', 'privacy_8b3',
+    'privacy_8b1t', 'privacy_8b1_a', 'privacy_8b1_b', 'privacy_8b1_c', 'privacy_8b1',
+    'privacy_8b2t', 'privacy_8b2', 'privacy_8b3t', 'privacy_8b3',
     'privacy_8b4t', 'privacy_8b4', 'privacy_8b5t', 'privacy_8b5',
   ]
   for (const k of expect) for (const l of LANGS) {

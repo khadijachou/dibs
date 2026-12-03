@@ -450,7 +450,23 @@ test('v1.2.11 (news_38) comes right after 1.3, then 1.2.10, dated 2026-11-15, no
   }
 })
 
-test('v1.9.6 (news_84) is the newest block, dated 2026-12-03, newer than 1.9.5 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.9.7 (news_85) is the newest block, dated 2026-12-03, newer than 1.9.6 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_85')
+  assert.ok(vNum('1.9.7') > vNum('1.9.6')) // the seventh 1.9 patch sorts after the sixth
+  assert.equal(b.v, '1.9.7')
+  assert.equal(b.date, '2026-12-03')
+  assert.ok(!b.big, 'not big: a more readable Friends privacy section lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.9.7')
+  assert.equal(older('1.9.7'), '1.9.6')
+  for (const l of ['en', 'fr', 'es']) {
+    const list = items(T[l]('news_85'))
+    assert.equal(list.length, 1, `news_85 ${l}`)
+    for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_85 ${l}`)
+  }
+})
+
+test('v1.9.6 (news_84) is now index 1, dated 2026-12-03, newer than 1.9.5 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
   const b = entry('news_84')
   assert.ok(vNum('1.9.6') > vNum('1.9.5')) // the sixth 1.9 patch sorts after the fifth
   assert.equal(b.v, '1.9.6')

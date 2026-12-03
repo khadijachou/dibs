@@ -1132,6 +1132,15 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .legal .legal-lead { color: var(--cream); font-size: var(--fs-body); line-height: var(--lh-body); }
 .legal .legal-date { font-size: var(--fs-meta); line-height: var(--lh-meta); }
 .legal-version { text-align: center; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); margin: 6px 0 0; }
+/* Friends privacy section (v1.9.7): five groups 12px apart, each a small cream lead on its own line, body under it.
+   The first group's "what is kept" is a three-item list before the on/off sentence. Colours are theme variables, so
+   light (theme-light.css) follows without its own rules. */
+.legal section.legal-friends { gap: 12px; }
+.legal-friends .lf-grp { display: flex; flex-direction: column; gap: 4px; }
+.legal-friends .lf-lead { color: var(--cream); font-weight: 600; font-size: var(--fs-body); line-height: var(--lh-body); }
+.legal-friends .lf-list { margin: 0; padding-left: 18px; list-style: disc; }
+.legal-friends .lf-list li { font-size: var(--fs-body); line-height: var(--lh-body); color: var(--muted); }
+.legal-friends .lf-list li + li { margin-top: 4px; }
 /* What's new as a timeline (components/LegalText.jsx News): "You're on v…", one block per release newest first,
    a dot on a thin line, version pill + date, one bullet per change. The newest: coral dot and pill, mint "New". */
 .legal .news-on { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }

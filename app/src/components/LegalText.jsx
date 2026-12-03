@@ -28,12 +28,25 @@ export function LegalText({ page }) {
       <p className="legal-lead">{t(`${page}_lead`)}</p>
       {Array.from({ length: SECTIONS[page] || 0 }, (_, i) => {
         const n = i + 1
-        // The Friends privacy section (v1.9.6) is five short blocks, each a bold lead-in and its body.
+        // The Friends privacy section (v1.9.6, laid out v1.9.7): five groups 12px apart, each a small cream lead-in on
+        // its own line and the body under it. The first group lists what is kept before the on/off sentence.
         if (page === 'privacy' && n === 8) return (
-          <section key={i}>
+          <section key={i} className="legal-friends">
             <h3>{t('privacy_8h')}</h3>
-            {[1, 2, 3, 4, 5].map((k) => (
-              <p key={k}><b>{t(`privacy_8b${k}t`)}</b> {t(`privacy_8b${k}`)}</p>
+            <div className="lf-grp">
+              <b className="lf-lead">{t('privacy_8b1t')}</b>
+              <ul className="lf-list">
+                <li>{t('privacy_8b1_a')}</li>
+                <li>{t('privacy_8b1_b')}</li>
+                <li>{t('privacy_8b1_c')}</li>
+              </ul>
+              <p>{t('privacy_8b1')}</p>
+            </div>
+            {[2, 3, 4, 5].map((k) => (
+              <div className="lf-grp" key={k}>
+                <b className="lf-lead">{t(`privacy_8b${k}t`)}</b>
+                <p>{t(`privacy_8b${k}`)}</p>
+              </div>
             ))}
           </section>
         )
