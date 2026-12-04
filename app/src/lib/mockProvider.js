@@ -1,6 +1,7 @@
 // Fake wallet for desktop work. Mirrors the shape of the real provider closely
 // enough for the screens; it does not imitate protocol waiting times.
 import { EPOCH, releaseBlockOf } from './release.js'
+import { demoRawTransactions } from './demoPayouts.js'
 
 const KEY = 'dibs.demoWallet'
 const ADDRESS = 'NQ00 DEMO DEMO DEMO DEMO DEMO DEMO DEMO DEMO'
@@ -131,13 +132,16 @@ export function createMockProvider() {
       }
       return { hash: fakeHash(), swapId: 'demo-' + fakeHash().slice(0, 8) }
     },
-    // Only the tx outcome is answered; the staker comes from mockStaker().
+    // The tx outcome and the demo payout list; the staker comes from mockStaker().
     async request({ method, params } = {}) {
       if (method === 'getTransactionByHash') {
         const rec = s.txs?.[params?.[0]]
         if (!rec) throw new Error('Transaction not found')
         return { data: { hash: params[0], blockNumber: rec.block, executionResult: rec.ok } }
       }
+      // v1.10 "Your rewards": the sample payout list, served to lib/payouts.js just like a real node would (same code
+      // path). About 40 payouts over 20 days from one pool, for whatever address is asked.
+      if (method === 'getTransactionsByAddress') return { data: demoRawTransactions(params?.[0]) }
       throw new Error('No RPC in demo mode')
     },
     setRPCUrl() {},

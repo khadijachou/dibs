@@ -5,6 +5,7 @@ import { audioContext, playTing, resumeShared } from './lib/sound.js'
 import { connect, getBalanceNim, host, isDemo, listAccountsWithBalance, readStaker } from './lib/nimiq.js'
 import { configureStats, dailyDue, flush, markDaily, snapshotData, track } from './lib/stats.js'
 import { stakeSummary } from './lib/earned.js'
+import { primePayouts } from './lib/payouts.js'
 import { getPrices } from './lib/price.js'
 import { makeT } from './lib/i18n.js'
 import { getGoal, listGoals, progress } from './lib/goals.js'
@@ -300,6 +301,10 @@ export default function App() {
     }).catch(() => { /* chain unreadable: try on the next open */ })
   }, [ready, address]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready && address) runBadgeCheck() }, [ready, address, route, runBadgeCheck])
+  // v1.10 "Your rewards": the once-per-launch read of the pool's payouts (lib/payouts.js). Non-blocking and cached;
+  // nothing on screen changes in this part. Reads the staker itself, then lists its transactions through the same
+  // endpoint. Guarded so it runs once per wallet per launch.
+  useEffect(() => { if (ready && address) primePayouts(address) }, [ready, address])
   // Friends: the one-time "profile is back" sheet (a restore fires dibs:friends:back), and the once-per-launch
   // upload of shared data when Friends is on. Both are no-ops with Friends off or friendsUrl empty.
   const [backSheet, setBackSheet] = useState(false)

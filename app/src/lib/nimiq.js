@@ -126,6 +126,21 @@ export async function getStaker(address) {
   try { return await readStaker(address) } catch { return null }
 }
 
+// The addresses Nimiq Pay shared this launch (set by listAccountsWithBalance at start). Used to tell the user's own
+// stake-adds from the pool's payouts (lib/payouts.js): a payout is never sent from one of these.
+export const sharedAccounts = () => sharedAddresses.slice()
+
+// Lists a staker address's transactions through the SAME endpoint that reads the staker (config.rpcUrl via
+// provider.request). The node returns its most recent `max`. lib/payouts.js turns these into the payout list; in demo
+// the mock provider serves the sample list. Throws when there is no endpoint, so a caller never mistakes "cannot read"
+// for "no payouts".
+export async function listStakerTransactions(address, max = 500) {
+  if (!demo && !config.rpcUrl) throw new Error('No RPC URL configured (VITE_NIMIQ_RPC_URL)')
+  const res = await provider.request({ method: 'getTransactionsByAddress', params: [address, max] })
+  const txs = res?.data ?? res
+  return Array.isArray(txs) ? txs : []
+}
+
 // Adds NIM to the user's own staker. First deposit creates the staker
 // (100 NIM minimum), later deposits add to it.
 export async function stakeNim({ nim, hasStaker, validator = config.defaultValidator || (demo ? 'NQ00 DEMO VALIDATOR' : '') }) {
