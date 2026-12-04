@@ -1,0 +1,200 @@
+import { test, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+
+const store = new Map()
+globalThis.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+}
+
+const {
+  addPoint, steps, segments, stepsByDay, periodLine, chartSeries, demoEarnLog,
+  readLog, clearLog, noteVisit, CAP, STEP_MIN,
+} = await import('./earnLog.js')
+const { _resetLastVisit } = await import('./lastVisit.js')
+
+const DAY = 864e5
+const HOUR = 3_600_000
+const ADDR = 'NQ11 TEST ADDR 0000 0000 0000 0000 0000 0001'
+const SINCE = '2026-11-01T00:00:00.000Z'
+const pt = (at, earned, pool = 'Garuda Pool') => ({ at, earned, pool })
+
+beforeEach(() => { store.clear(); _resetLastVisit() })
+
+// --- addPoint ---
+test('addPoint day one with no previous visit makes one point', () => {
+  const log = addPoint(null, pt(1000, 5), { since: SINCE })
+  assert.equal(log.since, SINCE)
+  assert.deepEqual(log.points.map((p) => p.earned), [5])
+})
+
+test('addPoint day one seeds the previous visit then the current read (two points)', () => {
+  const log = addPoint(null, pt(10_000, 7), { since: SINCE, prev: { value: 4, at: 2000 } })
+  assert.deepEqual(log.points.map((p) => [p.at, p.earned]), [[2000, 4], [10_000, 7]])
+})
+
+test('addPoint ignores a previous visit that is not older than the read', () => {
+  const log = addPoint(null, pt(1000, 7), { since: SINCE, prev: { value: 4, at: 5000 } })
+  assert.equal(log.points.length, 1)
+})
+
+test('addPoint: at most one point per hour replaces the last with the newer figure', () => {
+  let log = addPoint(null, pt(0, 5), { since: SINCE })
+  log = addPoint(log, pt(HOUR - 1, 5.3), { since: SINCE }) // within the hour
+  assert.deepEqual(log.points.map((p) => [p.at, p.earned]), [[HOUR - 1, 5.3]])
+  log = addPoint(log, pt(HOUR * 3, 6), { since: SINCE }) // a new hour
+  assert.deepEqual(log.points.map((p) => p.earned), [5.3, 6])
+})
+
+test('addPoint: a changed since drops the old log and starts again', () => {
+  let log = addPoint(null, pt(0, 5), { since: SINCE })
+  log = addPoint(log, pt(DAY, 6), { since: '2026-12-01T00:00:00.000Z' })
+  assert.deepEqual(log.points.map((p) => p.earned), [6])
+  assert.equal(log.since, '2026-12-01T00:00:00.000Z')
+})
+
+test('addPoint keeps a drop as a normal point', () => {
+  let log = addPoint(null, pt(0, 5), { since: SINCE })
+  log = addPoint(log, pt(DAY, 3), { since: SINCE })
+  assert.deepEqual(log.points.map((p) => p.earned), [5, 3])
+})
+
+test('addPoint caps and thins old points to one a day beyond 60 days', () => {
+  // 70 days of 10 points each, 2 hours apart: 700 points, all older than 60 days except the last day.
+  let log = { since: SINCE, points: [] }
+  const t0 = 0
+  for (let d = 0; d < 70; d++) for (let k = 0; k < 10; k++) log.points.push(pt(t0 + d * DAY + k * 2 * HOUR, d + k / 100))
+  // one more point today to trigger the cap
+  log = addPoint(log, pt(t0 + 70 * DAY, 70), { since: SINCE })
+  assert.ok(log.points.length <= CAP, `capped (${log.points.length})`)
+  // old days are thinned to one point each; still sorted oldest first
+  assert.ok(log.points.every((p, i) => i === 0 || log.points[i - 1].at <= p.at))
+})
+
+// --- steps / segments / stepsByDay ---
+test('steps are gains of at least 0.01, drops excluded', () => {
+  const s = steps([pt(1, 5), pt(2, 5.005), pt(3, 5.02), pt(4, 4)])
+  assert.deepEqual(s.map((x) => x.at), [3]) // +0.005 too small, +0.015 kept at t=3, the drop to 4 skipped
+})
+
+test('steps counts each qualifying gain', () => {
+  const s = steps([pt(1, 0), pt(2, 0.02), pt(3, 0.05), pt(4, 0.05)])
+  assert.deepEqual(s.map((x) => Math.round(x.nim * 100) / 100), [0.02, 0.03])
+})
+
+test('segments split at a drop', () => {
+  const segs = segments([pt(1, 1), pt(2, 2), pt(3, 1.5), pt(4, 3)])
+  assert.equal(segs.length, 2)
+  assert.deepEqual(segs[0].map((p) => p.earned), [1, 2])
+  assert.deepEqual(segs[1].map((p) => p.earned), [1.5, 3])
+})
+
+test('stepsByDay folds several steps in a day into one row, newest first', () => {
+  const d = (day, h) => new Date(2026, 10, day, h, 0).getTime()
+  const s = steps([pt(d(1, 9), 0), pt(d(1, 12), 1), pt(d(1, 18), 1.5), pt(d(2, 9), 2.5)])
+  const rows = stepsByDay(s)
+  assert.equal(rows.length, 2)
+  assert.deepEqual(rows.map((r) => r.day), ['2026-11-02', '2026-11-01'])
+  assert.deepEqual(rows.map((r) => Math.round(r.nim * 100) / 100), [1, 1.5]) // day2 +1 (newest first), day1 +1 and +0.5
+})
+
+// --- periodLine ---
+test('periodLine hidden with one point', () => {
+  assert.equal(periodLine([pt(1, 5)], 5), null)
+})
+
+test('periodLine shows "in7" when a point is 7 to 9 days old', () => {
+  const now = Date.now()
+  const points = [pt(now - 20 * DAY, 2), pt(now - 8 * DAY, 5), pt(now - 1 * DAY, 9)]
+  const r = periodLine(points, 10, now)
+  assert.equal(r.kind, 'in7')
+  assert.equal(r.nim, 10 - 5) // total now minus the 8-day-old point
+})
+
+test('periodLine falls back to "since" when no point is 7 to 9 days old', () => {
+  const now = Date.now()
+  const points = [pt(now - 3 * DAY, 2), pt(now - 1 * DAY, 4)]
+  const r = periodLine(points, 6, now)
+  assert.equal(r.kind, 'since')
+  assert.equal(r.nim, 6 - 2)
+  assert.equal(r.date, points[0].at)
+})
+
+test('periodLine never shows a negative or zero amount', () => {
+  const now = Date.now()
+  const points = [pt(now - 8 * DAY, 9), pt(now - 1 * DAY, 9)]
+  assert.equal(periodLine(points, 9, now), null) // total equals the old point: no growth
+})
+
+// --- chartSeries ---
+test('chartSeries: dashed from since to the first point, solid ends at today', () => {
+  const since = 0
+  const points = [pt(5 * DAY, 2), pt(10 * DAY, 4)]
+  const cs = chartSeries(points, { since, total: 5, now: 12 * DAY })
+  assert.deepEqual(cs.dashed, { from: { at: 0, earned: 0 }, to: { at: 5 * DAY, earned: 2 } })
+  assert.equal(cs.segments.length, 1)
+  const last = cs.segments[0][cs.segments[0].length - 1]
+  assert.deepEqual(last, { at: 12 * DAY, earned: 5 })
+})
+
+test('chartSeries: a new user has no dashed part', () => {
+  const cs = chartSeries([pt(0, 0)], { since: 0, total: 0, now: HOUR })
+  assert.equal(cs.dashed, null)
+})
+
+test('chartSeries: a drop makes two solid segments', () => {
+  const points = [pt(1 * DAY, 2), pt(2 * DAY, 3), pt(3 * DAY, 1)]
+  const cs = chartSeries(points, { since: 0, total: 2, now: 4 * DAY })
+  assert.equal(cs.segments.length, 2)
+})
+
+test('chartSeries: the 30 day range drops older points and has no dashed part', () => {
+  const now = 100 * DAY
+  const points = [pt(10 * DAY, 1), pt(80 * DAY, 5), pt(95 * DAY, 8)]
+  const cs = chartSeries(points, { since: 0, total: 9, now, range: '30d' })
+  assert.equal(cs.dashed, null)
+  assert.equal(cs.x0, now - 30 * DAY)
+  const ats = cs.segments.flat().map((p) => p.at)
+  assert.ok(ats.every((a) => a >= now - 30 * DAY))
+})
+
+// --- demoEarnLog ---
+test('demoEarnLog ramps to the total, drop-free, Garuda, about three weeks', () => {
+  const now = new Date(2026, 5, 15, 18, 0).getTime()
+  const log = demoEarnLog(200, now)
+  assert.ok(log.points.length >= 15 && log.points.length <= 22)
+  assert.ok(log.points.every((p) => p.pool === 'Garuda Pool'))
+  assert.ok(log.points.every((p, i) => i === 0 || p.earned >= log.points[i - 1].earned)) // drop-free
+  assert.ok(Math.abs(log.points[log.points.length - 1].earned - 200) < 1)
+  assert.ok(now - log.since >= 20 * DAY && now - log.since <= 26 * DAY)
+})
+
+test('demoEarnLog with no earnings yet is a single zero point', () => {
+  const log = demoEarnLog(0, 1000)
+  assert.deepEqual(log.points.map((p) => p.earned), [0])
+})
+
+// --- storage / noteVisit ---
+test('noteVisit writes per address and is read back; clearLog removes it', () => {
+  noteVisit(ADDR, { earned: 5, since: SINCE, pool: 'Garuda Pool', now: 1000 })
+  assert.deepEqual(readLog(ADDR).points.map((p) => p.earned), [5])
+  clearLog(ADDR)
+  assert.equal(readLog(ADDR), null)
+})
+
+test('noteVisit skips an unreliable read (gap/switch) and a null earned', () => {
+  assert.equal(noteVisit(ADDR, { earned: 5, since: SINCE, reliable: false, now: 1000 }), null)
+  assert.equal(readLog(ADDR), null)
+  assert.equal(noteVisit(ADDR, { earned: null, since: SINCE, now: 1000 }), null)
+  assert.equal(readLog(ADDR), null)
+})
+
+test('noteVisit seeds day one from dibs.lastEarned, then stops seeding', () => {
+  store.set('dibs.lastEarned', JSON.stringify({ value: 3, at: 500 }))
+  _resetLastVisit()
+  noteVisit(ADDR, { earned: 6, since: SINCE, now: 10_000 })
+  assert.deepEqual(readLog(ADDR).points.map((p) => [p.at, p.earned]), [[500, 3], [10_000, 6]])
+  noteVisit(ADDR, { earned: 7, since: SINCE, now: 10_000 + 2 * HOUR })
+  assert.deepEqual(readLog(ADDR).points.map((p) => p.earned), [3, 6, 7]) // no second seed
+})

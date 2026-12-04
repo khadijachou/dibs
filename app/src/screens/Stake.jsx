@@ -220,10 +220,16 @@ function StakeHero({ st, sum, block, sw }) {
       <div className="stake-facts">
         <div>
           <span>{t('stake_earned')}</span>
-          {hasGap ? <b className="on-hold">{t('stake_on_hold')}</b>
-            : earned == null ? <b>-</b>
-            : first ? <><b className="first">{t('stake_first_reward')}</b><span>{t('stake_first_reward_sub')}</span></>
-            : <><b className="mint">{fmtEarned(earned, lang)} NIM</b>{since && <span>{t('stake_since', { date: fmtDateYear(since, lang) })}</span>}</>}
+          {/* v1.10 "Your rewards": the figure opens the Rewards page (same number, same colour, also on hold). */}
+          <button type="button" className="po-open" onClick={() => go('poolRewards')}>
+            {hasGap ? <b className="on-hold">{t('stake_on_hold')}</b>
+              : earned == null ? <b>-</b>
+              : first ? <b className="first">{t('stake_first_reward')}</b>
+              : <b className="mint">{fmtEarned(earned, lang)} NIM</b>}
+            <Icon name="chevron" size={16} />
+          </button>
+          {!hasGap && earned != null && (first ? <span>{t('stake_first_reward_sub')}</span>
+            : since && <span>{t('stake_since', { date: fmtDateYear(since, lang) })}</span>)}
         </div>
         <div>
           <span>{t('stake_pool')}</span>

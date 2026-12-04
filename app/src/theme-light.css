@@ -480,3 +480,19 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .gift-locked-line { background: #fff3d6; color: #8a5f00; }
 :where(:root[data-theme="light"]) .frd-thanks-line { color: #15896a; }
 :where(:root[data-theme="light"]) .gb-pill-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; border-color: #15896a; }
+
+/* v1.10 "Your rewards" (part 2), light mode: pale mint cards, figures and lines in mint, light dividers. */
+:where(:root[data-theme="light"]) .po-hero, :where(:root[data-theme="light"]) .po-chart {
+  background: linear-gradient(180deg, #eef8f3, #ffffff); border: 1px solid #cfe9de; box-shadow: none;
+}
+:where(:root[data-theme="light"]) .po-hero::before { display: none; }
+:where(:root[data-theme="light"]) .po-total, :where(:root[data-theme="light"]) .po-amt,
+:where(:root[data-theme="light"]) .po-today, :where(:root[data-theme="light"]) .po-visit-amt,
+:where(:root[data-theme="light"]) .po-more { color: #15896a; }
+:where(:root[data-theme="light"]) .po-svg-line { stroke: #137b5f; }
+:where(:root[data-theme="light"]) .po-svg-fill { fill: rgba(19, 123, 95, .12); }
+:where(:root[data-theme="light"]) .po-line { border-top-color: #cfe9de; }
+:where(:root[data-theme="light"]) .po-visit-list li { border-bottom-color: var(--line); }
+:where(:root[data-theme="light"]) .po-note { background: #eef8f3; }
+:where(:root[data-theme="light"]) .po-range { background: #e4f1ea; }
+:where(:root[data-theme="light"]) .po-range button.on { background: var(--navy); color: #fff6ec; }

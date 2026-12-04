@@ -6,6 +6,9 @@ import { connect, getBalanceNim, host, isDemo, listAccountsWithBalance, readStak
 import { configureStats, dailyDue, flush, markDaily, snapshotData, track } from './lib/stats.js'
 import { stakeSummary } from './lib/earned.js'
 import { primePayouts } from './lib/payouts.js'
+import { noteVisit } from './lib/earnLog.js'
+import { checkedPool, currentPool } from './lib/pools.js'
+import { switchStore } from './lib/poolSwitch.js'
 import { getPrices } from './lib/price.js'
 import { makeT } from './lib/i18n.js'
 import { getGoal, listGoals, progress } from './lib/goals.js'
@@ -29,6 +32,7 @@ import Lab from './screens/Lab.jsx'
 import Splash from './screens/Splash.jsx'
 import Onboarding from './screens/Onboarding.jsx'
 import Stake from './screens/Stake.jsx'
+import PoolRewards from './screens/PoolRewards.jsx'
 import Insights from './screens/Insights.jsx'
 import History from './screens/History.jsx'
 import More from './screens/More.jsx'
@@ -84,7 +88,7 @@ const hostLang = () => { try { const l = String(host.language() || '').slice(0, 
 const AppCtx = createContext(null)
 export const useApp = () => useContext(AppCtx)
 
-const SCREENS = { home: Home, catalog: Catalog, plan: Plan, goal: Goal, unlock: Unlock, redeem: Redeem, done: Done, stake: Stake, insights: Insights, history: History, profile: Profile, more: More, browse: Catalog, legal: Legal, faq: Faq, accounts: Accounts, prefAdd: AddPreference, prefs: Preferences, friends: Friends, friendProfile: FriendProfile, wishlist: Wishlist, myLook: MyLook, boards: Boards }
+const SCREENS = { home: Home, catalog: Catalog, plan: Plan, goal: Goal, unlock: Unlock, redeem: Redeem, done: Done, stake: Stake, poolRewards: PoolRewards, insights: Insights, history: History, profile: Profile, more: More, browse: Catalog, legal: Legal, faq: Faq, accounts: Accounts, prefAdd: AddPreference, prefs: Preferences, friends: Friends, friendProfile: FriendProfile, wishlist: Wishlist, myLook: MyLook, boards: Boards }
 
 // Back with nothing behind (after a reload, or a screen opened with reset): where each screen goes.
 // Goals (home) has no parent: back from there leaves the app.
@@ -98,6 +102,7 @@ function parentOf(route) {
   if (route.name === 'accounts' || route.name === 'prefs') return { name: 'more', params: {} }
   if (route.name === 'prefAdd') return { name: 'accounts', params: {} }
   if (route.name === 'insights') return { name: 'stake', params: {} }
+  if (route.name === 'poolRewards') return { name: 'stake', params: {} }
   if (route.name === 'friends') return { name: 'profile', params: {} }
   if (route.name === 'friendProfile') return { name: 'friends', params: {} }
   if (route.name === 'wishlist') return { name: 'profile', params: {} }
@@ -218,8 +223,14 @@ export default function App() {
       c.address = addr
       c.at = Date.now()
       try {
-        c.value = stakeSummary(await readStaker(addr), addr).earned
+        const sum = stakeSummary(await readStaker(addr), addr)
+        c.value = sum.earned
         recordEarned(c.value) // Welcome back: earned since the last visit (lib/lastVisit.js)
+        // v1.10 "Your rewards": note this reading in the visit log (lib/earnLog.js), the same read, no new request.
+        // Reliable = earned is a number, no stake gap (not on hold), no pool switch under way (settling already makes
+        // earned null). previousEarned() inside noteVisit seeds day one from dibs.lastEarned.
+        const reliable = Number.isFinite(sum.earned) && sum.gap == null && !switchStore.get()
+        noteVisit(addr, { earned: sum.earned, since: sum.since, pool: checkedPool(currentPool())?.name ?? null, reliable })
       } catch { /* chain unreadable: keep the last figure */ }
     }
     // Daily quests (lib/quests.js): keep today's set live and complete the Add NIM quest from the ledger, before the

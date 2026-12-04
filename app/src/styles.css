@@ -480,3 +480,61 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .step.current .step-sub { color: var(--gold); font-weight: 600; }
 .step.wait .n { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 .btn.waiting { background: #2f2c38; color: #b9b4c4; }
+
+/* v1.10 "Your rewards" (part 2): the Rewards page (screens/PoolRewards.jsx) and the Savings "Earned so far" button.
+   Structure and the mint accents here; dark is the default (.po-hero reuses .hero, .po-chart reuses .card); the pale
+   mint cards and other light values live in theme-light.css. New classes are .po- only. */
+.po-screen { gap: 14px; }
+.po-open { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: inherit; font: inherit; }
+.po-open svg { color: var(--muted); }
+
+.po-hero { border-radius: 20px; padding: 20px; gap: 6px; }
+.po-label { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+.po-total { font: 600 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--teal); }
+.po-total.po-stale { color: var(--muted); }
+.po-asof { font-size: var(--fs-meta); color: var(--muted); }
+.po-from { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-from .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+.po-from .dot.sw-off { background: var(--muted); }
+.po-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin-top: 10px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .09); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.po-line-l { color: var(--muted); min-width: 0; }
+.po-line-r { color: var(--muted); white-space: nowrap; }
+.po-amt { color: var(--teal); font-weight: 600; }
+.po-sub { margin: 8px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-hero.po-msg h3, .po-first h3 { margin: 0 0 4px; font-size: var(--fs-strong); font-weight: 600; }
+.po-hero.po-msg p, .po-first p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-first { padding: 2px 4px; }
+
+.po-chart { gap: 10px; }
+.po-chart-head { display: flex; align-items: center; justify-content: space-between; }
+.po-chart-head h3 { margin: 0; font-size: var(--fs-strong); font-weight: 600; }
+.po-range { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, .06); }
+.po-range button { border: 0; background: none; color: var(--muted); font-size: var(--fs-label); font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.po-range button.on { background: var(--navy); color: #fff6ec; }
+.po-svg { width: 100%; height: 112px; display: block; overflow: visible; }
+.po-svg-line { stroke: var(--teal); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.po-svg-dash { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: .7; }
+.po-svg-fill { fill: rgba(21, 137, 106, .14); stroke: none; }
+@media (prefers-reduced-motion: no-preference) { .po-svg-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: po-draw 1s ease forwards; } }
+@keyframes po-draw { to { stroke-dashoffset: 0; } }
+.po-chart-x { display: flex; justify-content: space-between; font-size: var(--fs-label); color: var(--muted); }
+.po-today { color: var(--teal); font-weight: 600; }
+.po-cap { margin: 0; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+
+.po-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.po-sec-head h3 { margin: 0; font-size: var(--fs-strong); font-weight: 600; }
+.po-sec-head span { font-size: var(--fs-label); color: var(--muted); }
+.po-bygoal, .po-visits { display: flex; flex-direction: column; }
+.po-goals { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.po-goals li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; column-gap: 10px; }
+.po-goals .brand-logo, .po-goals img { width: 28px; height: 28px; border-radius: 8px; }
+.po-goal-name { font-size: var(--fs-meta); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-goal-bar { grid-column: 2 / 3; grid-row: 2; height: 5px; border-radius: 999px; background: rgba(21, 137, 106, .16); overflow: hidden; margin-top: 3px; }
+.po-goal-bar i { display: block; height: 100%; background: var(--teal); border-radius: 999px; }
+.po-goal-amt { grid-column: 3; grid-row: 1 / 3; font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; }
+.po-visit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.po-visit-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.po-visit-date { font-size: var(--fs-meta); }
+.po-visit-amt { font-size: var(--fs-meta); font-weight: 600; color: var(--teal); white-space: nowrap; }
+.po-more { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--teal); font-size: var(--fs-meta); font-weight: 600; cursor: pointer; }

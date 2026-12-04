@@ -14,6 +14,7 @@ import FullscreenSheet from './FullscreenSheet.jsx'
 
 const PATHS = {
   back: <path d="M15 5l-7 7 7 7" />,
+  chevron: <path d="M9 5l7 7-7 7" />,
   game: <><rect x="2" y="7" width="20" height="11" rx="5" /><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 12h.01" /></>,
   signal: <path d="M5 19v-3M10 19v-7M15 19V9M20 19V5" />,
   music: <><path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></>,
