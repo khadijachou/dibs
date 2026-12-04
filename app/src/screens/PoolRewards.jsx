@@ -10,13 +10,20 @@ import { poolName } from '../lib/pace.js'
 import { timeText } from '../components/ReleaseClock.jsx'
 import { clockTime } from '../components/releaseTime.js'
 import { useSwitchGate } from '../components/SwitchPool.jsx'
-import { fmtDate, fmtDateYear, fmtEarned } from '../lib/format.js'
+import { fmtEarned } from '../lib/format.js'
 import { chartSeries, demoEarnLog, periodLine, steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
-import { itemLabel } from '../lib/itemName.js'
+import { detailText, itemName } from '../lib/itemName.js'
 import { goalBrand } from './Home.jsx'
 
 const DAY = 864e5
 const SENTINEL = String.fromCharCode(1) // unique marker for {nim}, so only the amount is drawn in mint
+const NNBSP = /\u202f/g
+
+// The app's short date, the one used elsewhere (e.g. components/InsightsParts.jsx): "Oct 25", fr "25 oct.", es "25 oct".
+const fmtShort = (d, lang) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(d)).replace(NNBSP, ' ')
+
+// The translated goal label the cards use: the brand name and the short plan label (v1.8.3), in the language.
+const goalLabel = (t, g) => `${itemName(t, g, { title: true })} · ${detailText(t, g, { short: true })}`
 
 // Split a string on its {nim}, so the amount can be coloured without rewording the string.
 function amountLine(t, key, vars, amount) {
@@ -36,7 +43,7 @@ function whenText(at, lang, now = Date.now()) {
 // for a wallet, and a sample never reads the chain or touches storage.
 //
 // view: { earned, since, hasGap, inGoals, earnState, hasStaker, points, switching, switchPool, switchAt, nextAt,
-//         isGaruda, poolHours, poolName, byGoalRows: [{ id, brand, name, nim }], byGoalCount }
+//         isGaruda, poolHours, poolName, byGoalRows: [{ id, g, nim }], byGoalCount }
 export default function PoolRewards() {
   const { t, lang, address, demo, back } = useApp()
   const [state, setState] = useState({ status: 'loading' })
@@ -72,7 +79,7 @@ export default function PoolRewards() {
   const upc = checkedPool(userPool)
   const staked = listGoals(address).filter((g) => (g.status === 'saving' || g.status === 'unlocking') && savedNim(g) > 0)
   const byGoalRows = staked
-    .map((g) => ({ id: g.id, brand: goalBrand(g), name: itemLabel(t, g), nim: Number(sum.byGoal?.[g.id] || 0) }))
+    .map((g) => ({ id: g.id, g, nim: Number(sum.byGoal?.[g.id] || 0) }))
     .filter((r) => r.nim >= 0.1)
     .sort((a, b) => b.nim - a.nim)
 
@@ -124,8 +131,8 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
         </section>
       )}
 
-      {showChart && <AddingUp t={t} lang={lang} points={points} since={view.since} total={earned} now={now} range={range} setRange={setRange} />}
-      {showByGoal && <ByGoal t={t} lang={lang} rows={view.byGoalRows} />}
+      {showChart && <AddingUp t={t} lang={lang} points={points} since={view.since} total={earned} now={now} range={range} setRange={setRange} showTotal={mode !== 'hold'} />}
+      {showByGoal && <ByGoal t={t} lang={lang} rows={view.byGoalRows} total={earned} />}
       {showVisits && <Visits t={t} lang={lang} points={points} shown={shown} setShown={setShown} />}
     </Shell>
   )
@@ -152,19 +159,26 @@ function noneBody(t, isGaruda) {
 
 function Hero({ t, lang, view, mode, points, now }) {
   const earned = view.earned
-  const period = points.length > 1 && earned != null ? periodLine(points, earned, now) : null
+  const period = points.length > 1 && earned != null ? periodLine(points, now) : null
+  // Hide the left part when it would just repeat the total (a new saver: the first noted point is the "since" date,
+  // so the "since" sum is the whole total shown just above).
+  const showPeriod = period && !(period.kind === 'since' && points[0] && points[0].earned < 0.01)
   const noNext = view.switching || view.earnState === 'stopped'
   let right = null
   if (!noNext) {
-    if (view.isGaruda && view.nextAt != null) right = t('po_next_short', { time: timeText(view.nextAt, lang) })
+    // The same next-reward wording as Savings under Pool: the app's clock formatter and the "~".
+    if (view.isGaruda && view.nextAt != null) right = t('po_next_short', { time: `~${timeText(view.nextAt, lang)}` })
     else if (!view.isGaruda && view.poolHours != null) right = t('pool_pays_hours', { n: view.poolHours })
   }
+
+  // The dot by the pool name is green only while earning; grey while switching, stopped, on hold or earned unknown.
+  const greyDot = view.switching || view.earnState === 'stopped' || mode === 'hold' || mode === 'unknown'
 
   // The figure: the earned total (mint); "On hold" on a gap; the greyed last-noted total with "as of {when}" when
   // unknown; 0 in first.
   const lastPoint = points[points.length - 1]
   let figure
-  if (mode === 'hold') figure = <b className="po-total on-hold">{t('stake_on_hold')}</b>
+  if (mode === 'hold') figure = <b className="po-total po-hold">{t('stake_on_hold')}</b>
   else if (mode === 'unknown') {
     figure = lastPoint
       ? <><b className="po-total po-stale">{fmtEarned(lastPoint.earned, lang)} NIM</b><span className="po-asof">{t('po_as_of', { when: whenText(lastPoint.at, lang, now) })}</span></>
@@ -175,12 +189,12 @@ function Hero({ t, lang, view, mode, points, now }) {
     <section className="hero po-hero">
       <span className="po-label">{t('po_total')}</span>
       {figure}
-      <span className="po-from"><i className={`dot${view.switching ? ' sw-off' : ''}`} aria-hidden="true" />{t('po_from', { pool: view.poolName })} · {t('stake_since', { date: fmtDateYear(view.since, lang) })}</span>
-      {mode !== 'hold' && period && (
+      <span className="po-from"><i className={`dot${greyDot ? ' sw-off' : ''}`} aria-hidden="true" />{t('po_from', { pool: view.poolName })} · {t('stake_since', { date: fmtShort(view.since, lang) })}</span>
+      {mode !== 'hold' && showPeriod && (
         <div className="po-line">
           <span className="po-line-l">{period.kind === 'in7'
             ? amountLine(t, 'po_in7', {}, fmtEarned(period.nim, lang))
-            : amountLine(t, 'po_since_line', { date: fmtDate(period.date, lang) }, fmtEarned(period.nim, lang))}</span>
+            : amountLine(t, 'po_since_line', { date: fmtShort(period.date, lang) }, fmtEarned(period.nim, lang))}</span>
           {right && <span className="po-line-r">{right}</span>}
         </div>
       )}
@@ -191,20 +205,24 @@ function Hero({ t, lang, view, mode, points, now }) {
   )
 }
 
-function AddingUp({ t, lang, points, since, total, now, range, setRange }) {
+function AddingUp({ t, lang, points, since, total, now, range, setRange, showTotal }) {
   const cs = chartSeries(points, { since, total, now, range })
   const first = points[0]
   const showRange = first ? (now - first.at) / DAY >= 30 : false
-  const fill = cs.yMax > 0
   const W = 300, H = 112, PAD = 8
   const sx = (at) => (cs.x1 === cs.x0 ? W : ((at - cs.x0) / (cs.x1 - cs.x0)) * W)
   const sy = (earned) => H - PAD - (earned / cs.yMax) * (H - 2 * PAD)
   const line = (nodes) => nodes.map((p) => `${sx(p.at).toFixed(1)},${sy(p.earned).toFixed(1)}`).join(' ')
   const area = (nodes) => {
-    if (nodes.length < 1) return ''
     const base = H - PAD
     return `M ${sx(nodes[0].at).toFixed(1)},${base} L ${nodes.map((p) => `${sx(p.at).toFixed(1)},${sy(p.earned).toFixed(1)}`).join(' L ')} L ${sx(nodes[nodes.length - 1].at).toFixed(1)},${base} Z`
   }
+  // A solid run narrower than ~12 px (one point, or a visit the same day as the last note) draws no line and no fill,
+  // only a small mint dot at its last point, so it never reads as a thin vertical sliver.
+  const segs = cs.segments.map((seg) => {
+    const span = sx(seg[seg.length - 1].at) - sx(seg[0].at)
+    return { seg, thin: seg.length < 2 || span < 12 }
+  })
   const threeOrFewer = points.length <= 3
   return (
     <section className="card po-chart">
@@ -219,31 +237,35 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange }) {
       </div>
       <svg className="po-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
         {cs.dashed && <polyline className="po-svg-dash" fill="none" points={line([cs.dashed.from, cs.dashed.to])} />}
-        {cs.segments.map((seg, i) => <path key={`f${i}`} className="po-svg-fill" d={fill ? area(seg) : ''} />)}
-        {cs.segments.map((seg, i) => <polyline key={`l${i}`} className="po-svg-line" fill="none" pathLength="1" points={line(seg)} />)}
+        {segs.map(({ seg, thin }, i) => (thin ? null : <path key={`f${i}`} className="po-svg-fill" d={area(seg)} />))}
+        {segs.map(({ seg, thin }, i) => (thin ? null : <polyline key={`l${i}`} className="po-svg-line" fill="none" pathLength="1" points={line(seg)} />))}
+        {segs.map(({ seg, thin }, i) => { const p = seg[seg.length - 1]; return thin ? <circle key={`d${i}`} className="po-svg-dot" cx={sx(p.at).toFixed(1)} cy={sy(p.earned).toFixed(1)} r="3" /> : null })}
       </svg>
       <div className="po-chart-x">
-        <span>{cs.dashed ? fmtDate(cs.dashed.from.at, lang) : ''}</span>
-        <span className="po-today">{t('po_today')} · {fmtEarned(total, lang)} NIM</span>
+        <span>{fmtShort(cs.x0, lang)}</span>
+        <span className="po-today">{t('po_today')}{showTotal ? ` · ${fmtEarned(total, lang)} NIM` : ''}</span>
       </div>
-      {cs.dashed && <p className="po-cap">{t('po_dash', { date: fmtDate(points[0].at, lang) })}</p>}
+      {cs.dashed && <p className="po-cap">{t('po_dash', { date: fmtShort(points[0].at, lang) })}</p>}
       {threeOrFewer && <p className="po-cap">{t('po_fill')}</p>}
     </section>
   )
 }
 
-function ByGoal({ t, lang, rows }) {
-  const max = rows[0]?.nim || 1
+function ByGoal({ t, lang, rows, total }) {
+  const denom = total > 0 ? total : 1
   return (
     <section className="po-bygoal">
       <div className="po-sec-head"><h3>{t('po_bygoal')}</h3><span>{t('po_bygoal_sub')}</span></div>
       <ul className="po-goals">
         {rows.map((r) => (
           <li key={r.id}>
-            <BrandLogo brand={r.brand} />
-            <span className="po-goal-name">{r.name}</span>
-            <span className="po-goal-bar" aria-hidden="true"><i style={{ width: `${Math.max(6, (r.nim / max) * 100)}%` }} /></span>
-            <span className="po-goal-amt">{t('po_about', { nim: fmtEarned(r.nim, lang) })}</span>
+            <BrandLogo brand={goalBrand(r.g)} />
+            <div className="po-goal-top">
+              <span className="po-goal-name">{goalLabel(t, r.g)}</span>
+              <span className="po-goal-amt">{t('po_about', { nim: fmtEarned(r.nim, lang) })}</span>
+            </div>
+            {/* The filled part is the goal's share of the TOTAL (50 % of the total is half a bar). */}
+            <span className="po-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (r.nim / denom) * 100)}%` }} /></span>
           </li>
         ))}
       </ul>
@@ -262,7 +284,7 @@ function Visits({ t, lang, points, shown, setShown }) {
       <ul className="po-visit-list">
         {list.map((r) => (
           <li key={r.day}>
-            <span className="po-visit-date">{fmtDateYear(r.at, lang)}</span>
+            <span className="po-visit-date">{fmtShort(r.at, lang)}</span>
             <span className="po-visit-amt">{fmtEarned(r.nim, lang)} NIM</span>
           </li>
         ))}

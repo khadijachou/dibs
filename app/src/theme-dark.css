@@ -33,6 +33,8 @@ h1, h2, h3, .title, .tile b, .pick b, .past b, .sec-head h3 { color: var(--cream
 }
 .hero > *, .card-dark > * { position: relative; }
 .hero.reached::before { background: radial-gradient(circle, rgba(43, 196, 143, .42), transparent 65%); }
+/* v1.10 "Your rewards": the Rewards hero is mint tinted, not the coral glow of the goal cards (match the v2b reference). */
+.po-hero::before { background: radial-gradient(circle, rgba(43, 196, 143, .30), transparent 65%); }
 .welcome-hero { border-radius: 0 0 28px 28px; border-top: 0; box-shadow: none;
   background: radial-gradient(90% 60% at 50% 30%, #2f2338 0%, #15141a 70%); }
 .hero .t1 { color: var(--cream); } .hero .t2, .hero .m, .acct, .hero .weeks .lab { color: var(--muted); }

@@ -104,27 +104,44 @@ test('periodLine hidden with one point', () => {
   assert.equal(periodLine([pt(1, 5)], 5), null)
 })
 
-test('periodLine shows "in7" when a point is 7 to 9 days old', () => {
+test('periodLine "in7" is the sum of the steps after the 7-to-9-day-old point', () => {
   const now = Date.now()
   const points = [pt(now - 20 * DAY, 2), pt(now - 8 * DAY, 5), pt(now - 1 * DAY, 9)]
-  const r = periodLine(points, 10, now)
+  const r = periodLine(points, now)
   assert.equal(r.kind, 'in7')
-  assert.equal(r.nim, 10 - 5) // total now minus the 8-day-old point
+  assert.equal(r.nim, 4) // the one step after the 8-day-old point: 5 -> 9
 })
 
-test('periodLine falls back to "since" when no point is 7 to 9 days old', () => {
+test('periodLine falls back to "since" (every step) when no point is 7 to 9 days old', () => {
   const now = Date.now()
   const points = [pt(now - 3 * DAY, 2), pt(now - 1 * DAY, 4)]
-  const r = periodLine(points, 6, now)
+  const r = periodLine(points, now)
   assert.equal(r.kind, 'since')
-  assert.equal(r.nim, 6 - 2)
+  assert.equal(r.nim, 2) // the single step 2 -> 4
   assert.equal(r.date, points[0].at)
+})
+
+test('periodLine counts the steps, not the net, when a drop sits inside the period', () => {
+  const now = Date.now()
+  // +200 then a drop (no step) then +300: the net from the start point is 400, but the gains add up to 500.
+  const points = [pt(now - 8 * DAY, 0), pt(now - 5 * DAY, 200), pt(now - 4 * DAY, 100), pt(now - 1 * DAY, 400)]
+  const r = periodLine(points, now)
+  assert.equal(r.kind, 'in7')
+  assert.equal(r.nim, 500)
+})
+
+test('periodLine without a drop is unchanged (net equals the sum of steps)', () => {
+  const now = Date.now()
+  const points = [pt(now - 8 * DAY, 100), pt(now - 5 * DAY, 160), pt(now - 1 * DAY, 230)]
+  const r = periodLine(points, now)
+  assert.equal(r.kind, 'in7')
+  assert.equal(r.nim, 130) // 230 - 100, same as the sum of steps 60 + 70
 })
 
 test('periodLine never shows a negative or zero amount', () => {
   const now = Date.now()
-  const points = [pt(now - 8 * DAY, 9), pt(now - 1 * DAY, 9)]
-  assert.equal(periodLine(points, 9, now), null) // total equals the old point: no growth
+  const points = [pt(now - 8 * DAY, 9), pt(now - 1 * DAY, 5)] // only a drop: no step
+  assert.equal(periodLine(points, now), null)
 })
 
 // --- chartSeries ---

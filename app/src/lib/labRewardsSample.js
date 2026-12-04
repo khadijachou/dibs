@@ -2,13 +2,18 @@
 // screens/PoolRewards.jsx RewardsScreen, so the page can be seen in every state without a wallet that has earned
 // anything. Reachable only from the Lab (screens/Lab.jsx), which is itself gated to demo / VITE_LAB=1. Nothing here
 // touches storage or the chain, and nothing a real or demo wallet shows outside the Lab changes.
-import { BRANDS } from './brands.js'
-
 const DAY = 864e5
 const HOUR = 36e5
 const r2 = (n) => Math.round(n * 100) / 100
 const startOfDay = (now) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
-const brand = (key) => BRANDS.find((b) => b.key === key) || { key, name: key }
+
+// Sample goal objects, named through the app's own goal-name helper with the language (brand + short plan label), so
+// a By-goal row reads the same way (and in the same language) as a real goal card.
+const G = {
+  netflix: { brandKey: 'netflix', brandName: 'Netflix', itemName: 'Netflix', itemDetail: 'Netflix 1M' },
+  steam: { brandKey: 'steam', brandName: 'Steam', itemName: 'Steam', itemDetail: 'Steam 50 USD', usd: 50 },
+  playstation: { brandKey: 'playstation', brandName: 'PlayStation', itemName: 'PlayStation', itemDetail: 'PlayStation 25 USD', usd: 25 },
+}
 
 // A ramp of points, about one a day (a few days skipped), earned rising from `fromE` to `toE`.
 function ramp(now, days, fromE, toE, pool = 'Garuda Pool', skip = []) {
@@ -23,9 +28,9 @@ function ramp(now, days, fromE, toE, pool = 'Garuda Pool', skip = []) {
 }
 
 const goals3 = (total) => [
-  { id: 'netflix', brand: brand('netflix'), name: 'Netflix · 1 month', nim: r2(total * 0.5) },
-  { id: 'steam', brand: brand('steam'), name: 'Steam · 50 USD', nim: r2(total * 0.33) },
-  { id: 'playstation', brand: brand('playstation'), name: 'PlayStation · 25 USD', nim: r2(total * 0.17) },
+  { id: 'netflix', g: G.netflix, nim: r2(total * 0.5) },
+  { id: 'steam', g: G.steam, nim: r2(total * 0.33) },
+  { id: 'playstation', g: G.playstation, nim: r2(total * 0.17) },
 ]
 
 const base = (now) => ({
@@ -54,11 +59,13 @@ export const SAMPLES = [
   },
   {
     id: 'day-of-update', label: 'Day of the update (since)',
-    build: (now) => ({ ...base(now), earned: 2345, since: startOfDay(now) - 25 * DAY, points: [{ at: now - 3 * HOUR, earned: 2300, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 2345, pool: 'Garuda Pool' }], byGoalRows: goals3(2345), byGoalCount: 3 }),
+    // An existing user on the day of the update: the previous visit (two days earlier, seeded from dibs.lastEarned)
+    // and today's read.
+    build: (now) => ({ ...base(now), earned: 2345, since: startOfDay(now) - 25 * DAY, points: [{ at: startOfDay(now) - 2 * DAY + 10 * HOUR, earned: 2300, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 2345, pool: 'Garuda Pool' }], byGoalRows: goals3(2345), byGoalCount: 3 }),
   },
   {
     id: 'new-saver', label: 'New saver (no dashed)',
-    build: (now) => { const s = startOfDay(now) - 5 * DAY + 10 * HOUR; return { ...base(now), earned: 3.4, inGoals: 300, since: s, points: [{ at: s, earned: 0, pool: 'Garuda Pool' }, { at: now - 2 * DAY, earned: 1.1, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 3.4, pool: 'Garuda Pool' }], byGoalRows: [{ id: 'netflix', brand: brand('netflix'), name: 'Netflix · 1 month', nim: 3.4 }], byGoalCount: 1 } },
+    build: (now) => { const s = startOfDay(now) - 5 * DAY + 10 * HOUR; return { ...base(now), earned: 3.4, inGoals: 300, since: s, points: [{ at: s, earned: 0, pool: 'Garuda Pool' }, { at: now - 2 * DAY, earned: 1.1, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 3.4, pool: 'Garuda Pool' }], byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 3.4 }], byGoalCount: 1 } },
   },
   {
     id: 'with-drop', label: 'With a drop (two segments)',

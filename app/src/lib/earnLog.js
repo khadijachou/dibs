@@ -93,21 +93,23 @@ export function stepsByDay(stepList = []) {
   return [...by.values()].filter((e) => e.nim >= STEP_MIN).sort((a, b) => b.at - a.at)
 }
 
-// The hero's measured-period line. total is the live total (lib/earned.js).
+// The hero's measured-period line. The value is the SUM OF THE STEPS inside the period (steps are never negative and
+// never made from a drop), so a drop inside the period never makes it read low (and without a drop it is unchanged).
 //   in7:   a noted point sits at the start of the 7 day window (the latest point at least 7 days old is no more than 9
-//          days old); value = total now minus that point.
-//   since: otherwise, from the first noted point; value = total now minus it.
+//          days old); value = the steps after that point.
+//   since: otherwise, from the first noted point; value = every step.
 // Hidden (null) with one point or when the measured growth would be under 0.01 (never a negative, never 0).
-export function periodLine(points = [], total = 0, now = Date.now()) {
+export function periodLine(points = [], now = Date.now()) {
   if (points.length <= 1) return null
+  const stepList = steps(points)
   const older = points.filter((p) => p.at <= now - 7 * DAY)
   const candidate = older[older.length - 1]
   if (candidate && candidate.at >= now - 9 * DAY) {
-    const nim = total - candidate.earned
+    const nim = stepList.filter((s) => s.at > candidate.at).reduce((a, s) => a + s.nim, 0)
     return nim >= STEP_MIN ? { kind: 'in7', nim } : null
   }
   const first = points[0]
-  const nim = total - first.earned
+  const nim = stepList.reduce((a, s) => a + s.nim, 0)
   return nim >= STEP_MIN ? { kind: 'since', nim, date: first.at } : null
 }
 
