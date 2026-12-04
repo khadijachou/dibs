@@ -10,9 +10,12 @@ import { api } from '../lib/api.js'
 import { releaseAtMs, releaseBlockOf } from '../lib/release.js'
 import { CHECKED, checkedPool, sameAddress } from '../lib/pools.js'
 import { catalogPreview, refreshCatalog } from '../lib/catalog.js'
+import { RewardsScreen } from './PoolRewards.jsx'
+import { SAMPLES } from '../lib/labRewardsSample.js'
 
 export default function Lab() {
-  const { address, walletAddress } = useApp()
+  const { address, walletAddress, t, lang } = useApp()
+  const [sample, setSample] = useState(null) // v1.10 part 2b: a Rewards-page sample open, by index
   const [log, setLog] = useState([])
   const [invoice, setInvoice] = useState('')
   const [validator, setValidator] = useState(config.defaultValidator)
@@ -232,10 +235,25 @@ export default function Lab() {
     location.reload()
   }
 
+  // v1.10 part 2b: a Rewards-page sample takes over the Lab (Lab-only, no storage, no chain). Back returns to the picker.
+  if (sample != null && SAMPLES[sample]) {
+    return <RewardsScreen view={SAMPLES[sample].build(Date.now())} t={t} lang={lang} onBack={() => setSample(null)} />
+  }
+
   return (
     <main className="screen lab">
       <h2 className="title">Lab</h2>
       <p className="small">Checks 1 to 3 from the build plan. Use small amounts. Network: {host.network()}</p>
+
+      <section className="card">
+        <h2>Rewards page (samples)</h2>
+        <p className="small">v1.10 "Your rewards": open the Rewards page with sample data, in every state. Lab-only; nothing is read or written.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          {SAMPLES.map((s, i) => (
+            <button type="button" key={s.id} className="btn small ghost" onClick={() => setSample(i)}>{i + 1}. {s.label}</button>
+          ))}
+        </div>
+      </section>
 
       <section className="card">
         <h2>0. Environment</h2>

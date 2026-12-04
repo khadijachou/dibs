@@ -31,11 +31,15 @@ function whenText(at, lang, now = Date.now()) {
   return `${new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' }).format(new Date(at))}, ${time}`
 }
 
+// The one place every screen (and the Lab sample) gets its data: a plain `view` object. The default export reads the
+// chain, the log and the switch state and builds the view; the Lab passes a sample view instead. No behaviour changes
+// for a wallet, and a sample never reads the chain or touches storage.
+//
+// view: { earned, since, hasGap, inGoals, earnState, hasStaker, points, switching, switchPool, switchAt, nextAt,
+//         isGaruda, poolHours, poolName, byGoalRows: [{ id, brand, name, nim }], byGoalCount }
 export default function PoolRewards() {
   const { t, lang, address, demo, back } = useApp()
   const [state, setState] = useState({ status: 'loading' })
-  const [range, setRange] = useState('all')
-  const [shown, setShown] = useState(5)
   const gate = useSwitchGate(address)
   const stored = useEarnLog(address)
 
@@ -51,53 +55,66 @@ export default function PoolRewards() {
 
   if (state.status === 'down') {
     return (
-      <Shell t={t} back={back}>
+      <Shell t={t} onBack={back}>
         <Notice tone="info" title={t('err_NET_RPC_DOWN_title')} sub={t('err_NET_RPC_DOWN_sub')} actions={[{ label: t('err_NET_RPC_DOWN_action'), onClick: load }]} />
       </Shell>
     )
   }
-  if (state.status === 'loading') return <Shell t={t} back={back}><Notice tone="wait" title={t('stake_reading')} /></Shell>
+  if (state.status === 'loading') return <Shell t={t} onBack={back}><Notice tone="wait" title={t('stake_reading')} /></Shell>
 
   const st = state.staker
   const switching = gate.paused
   const sum = stakeSummary(st, address, { switching })
   const now = Date.now()
-  const earned = sum.earned
-  const earnedKnown = earned != null && Number.isFinite(earned)
-  const hasGap = sum.gap != null
-  const inGoals = sum.inGoals
-  const es = sum.state
-  const firstMode = earnedKnown && earned === 0 && inGoals > 0 && es !== 'stopped'
-  const noStake = !st || inGoals === 0
+  const log = demo ? demoEarnLog(sum.earned ?? 0, now) : stored
+  const userPool = currentPool()
+  const isGaruda = sameAddress(userPool, DEFAULT_POOL)
+  const upc = checkedPool(userPool)
+  const staked = listGoals(address).filter((g) => (g.status === 'saving' || g.status === 'unlocking') && savedNim(g) > 0)
+  const byGoalRows = staked
+    .map((g) => ({ id: g.id, brand: goalBrand(g), name: itemLabel(t, g), nim: Number(sum.byGoal?.[g.id] || 0) }))
+    .filter((r) => r.nim >= 0.1)
+    .sort((a, b) => b.nim - a.nim)
 
+  const view = {
+    earned: sum.earned, since: sum.since, hasGap: sum.gap != null, inGoals: sum.inGoals, earnState: sum.state,
+    hasStaker: !!st, points: log?.points || [], switching, switchPool: gate.pool, switchAt: gate.releaseAt,
+    nextAt: isGaruda ? nextRewardAt(state.block, now) : null, isGaruda, poolHours: upc && !isGaruda ? upc.hours : null,
+    poolName: poolName(), byGoalRows, byGoalCount: staked.length,
+  }
+  return <RewardsScreen view={view} t={t} lang={lang} onBack={back} />
+}
+
+// Presentational: driven only by `view` (plus useState for the range and the visits count). No chain, no storage.
+export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
+  const [range, setRange] = useState('all')
+  const [shown, setShown] = useState(5)
+
+  const earned = view.earned
+  const earnedKnown = earned != null && Number.isFinite(earned)
+  const hasGap = view.hasGap
+  const firstMode = earnedKnown && earned === 0 && view.inGoals > 0 && view.earnState !== 'stopped'
+  const noStake = !view.hasStaker || view.inGoals === 0
   const mode = hasGap ? 'hold' : !earnedKnown ? 'unknown' : noStake ? 'none' : firstMode ? 'first' : 'full'
 
-  const userPool = currentPool()
-  const userPoolChecked = checkedPool(userPool)
-  const isGaruda = sameAddress(userPool, DEFAULT_POOL)
-  const log = demo ? demoEarnLog(earned ?? 0, now) : stored
-  const points = log?.points || []
-  const since = sum.since
+  const points = view.points || []
+  const showChart = (mode === 'full' || mode === 'hold') && points.length >= 1 && earnedKnown
+  const showByGoal = mode === 'full' && view.byGoalCount > 1 && (view.byGoalRows || []).length >= 1
+  const showVisits = mode === 'full' || mode === 'hold'
 
   return (
-    <Shell t={t} back={back}>
-      {/* Switching: the neutral note on top. */}
-      {mode !== 'none' && switching && gate.pool && (
-        <p className="po-note">{t('po_sw', { pool: gate.pool, time: gate.releaseAt != null ? timeText(gate.releaseAt, lang) : '' })}</p>
+    <Shell t={t} onBack={onBack}>
+      {mode !== 'none' && view.switching && view.switchPool && (
+        <p className="po-note">{t('po_sw', { pool: view.switchPool, time: view.switchAt != null ? timeText(view.switchAt, lang) : '' })}</p>
       )}
 
       {mode === 'none' ? (
         <section className="hero po-hero po-msg">
           <h3>{t('po_none_title')}</h3>
-          <p>{noneBody(t, isGaruda)}</p>
+          <p>{noneBody(t, view.isGaruda)}</p>
         </section>
       ) : (
-        <Hero
-          t={t} lang={lang} mode={mode} switching={switching} es={es}
-          earned={earned} since={since} block={state.block}
-          isGaruda={isGaruda} userPoolChecked={userPoolChecked} points={points}
-          lastPoint={points[points.length - 1]} now={now}
-        />
+        <Hero t={t} lang={lang} view={view} mode={mode} points={points} now={now} />
       )}
 
       {mode === 'first' && (
@@ -107,26 +124,17 @@ export default function PoolRewards() {
         </section>
       )}
 
-      {(mode === 'full' || mode === 'hold') && points.length >= 1 && (
-        <AddingUp
-          t={t} lang={lang} points={points} since={since} total={earned} now={now}
-          range={range} setRange={setRange}
-        />
-      )}
-
-      {mode === 'full' && <ByGoal t={t} lang={lang} byGoal={sum.byGoal} goals={listGoals(address)} />}
-
-      {(mode === 'full' || mode === 'hold') && (
-        <Visits t={t} lang={lang} points={points} shown={shown} setShown={setShown} />
-      )}
+      {showChart && <AddingUp t={t} lang={lang} points={points} since={view.since} total={earned} now={now} range={range} setRange={setRange} />}
+      {showByGoal && <ByGoal t={t} lang={lang} rows={view.byGoalRows} />}
+      {showVisits && <Visits t={t} lang={lang} points={points} shown={shown} setShown={setShown} />}
     </Shell>
   )
 }
 
-function Shell({ t, back, children }) {
+function Shell({ t, onBack, children }) {
   return (
     <>
-      <Header onBack={back} />
+      <Header onBack={onBack} />
       <main className="screen po-screen">
         <h2 className="title">{t('po_title')}</h2>
         {children}
@@ -142,42 +150,42 @@ function noneBody(t, isGaruda) {
   return isGaruda ? body : body.replace(/,[^,]*$/, '.')
 }
 
-function Hero({ t, lang, mode, switching, es, earned, since, block, isGaruda, userPoolChecked, points, lastPoint, now }) {
-  // The measured-period line (left) and Next (right); hidden when the log has one point.
+function Hero({ t, lang, view, mode, points, now }) {
+  const earned = view.earned
   const period = points.length > 1 && earned != null ? periodLine(points, earned, now) : null
-  const nextTime = nextRewardAt(block, now)
-  const noNext = switching || es === 'stopped'
+  const noNext = view.switching || view.earnState === 'stopped'
   let right = null
   if (!noNext) {
-    if (isGaruda && nextTime != null) right = t('po_next_short', { time: timeText(nextTime, lang) })
-    else if (userPoolChecked && !isGaruda) right = t('pool_pays_hours', { n: userPoolChecked.hours })
+    if (view.isGaruda && view.nextAt != null) right = t('po_next_short', { time: timeText(view.nextAt, lang) })
+    else if (!view.isGaruda && view.poolHours != null) right = t('pool_pays_hours', { n: view.poolHours })
   }
 
-  // The figure: the earned total (mint), 0 in first, the greyed last-noted total with "as of {when}" when unknown.
+  // The figure: the earned total (mint); "On hold" on a gap; the greyed last-noted total with "as of {when}" when
+  // unknown; 0 in first.
+  const lastPoint = points[points.length - 1]
   let figure
-  if (mode === 'unknown') {
+  if (mode === 'hold') figure = <b className="po-total on-hold">{t('stake_on_hold')}</b>
+  else if (mode === 'unknown') {
     figure = lastPoint
       ? <><b className="po-total po-stale">{fmtEarned(lastPoint.earned, lang)} NIM</b><span className="po-asof">{t('po_as_of', { when: whenText(lastPoint.at, lang, now) })}</span></>
       : <b className="po-total po-stale">-</b>
-  } else {
-    figure = <b className="po-total">{fmtEarned(earned, lang)} NIM</b>
-  }
+  } else figure = <b className="po-total">{fmtEarned(earned, lang)} NIM</b>
 
   return (
     <section className="hero po-hero">
       <span className="po-label">{t('po_total')}</span>
       {figure}
-      <span className="po-from"><i className={`dot${switching ? ' sw-off' : ''}`} aria-hidden="true" />{t('po_from', { pool: poolName() })} · {t('stake_since', { date: fmtDateYear(since, lang) })}</span>
-      {period && (
+      <span className="po-from"><i className={`dot${view.switching ? ' sw-off' : ''}`} aria-hidden="true" />{t('po_from', { pool: view.poolName })} · {t('stake_since', { date: fmtDateYear(view.since, lang) })}</span>
+      {mode !== 'hold' && period && (
         <div className="po-line">
           <span className="po-line-l">{period.kind === 'in7'
-            ? amountLine(t, 'po_in7', {}, `${fmtEarned(period.nim, lang)} NIM`)
-            : amountLine(t, 'po_since_line', { date: fmtDate(period.date, lang) }, `${fmtEarned(period.nim, lang)} NIM`)}</span>
+            ? amountLine(t, 'po_in7', {}, fmtEarned(period.nim, lang))
+            : amountLine(t, 'po_since_line', { date: fmtDate(period.date, lang) }, fmtEarned(period.nim, lang))}</span>
           {right && <span className="po-line-r">{right}</span>}
         </div>
       )}
-      {mode !== 'unknown' && es === 'partial' && <p className="po-sub">{t('po_partial')}</p>}
-      {mode !== 'unknown' && es === 'stopped' && <p className="po-sub">{t('po_stopped')}</p>}
+      {mode !== 'unknown' && view.earnState === 'partial' && <p className="po-sub">{t('po_partial')}</p>}
+      {mode !== 'unknown' && view.earnState === 'stopped' && <p className="po-sub">{t('po_stopped')}</p>}
       {mode === 'hold' && <p className="po-sub">{t('gap_line')}</p>}
     </section>
   )
@@ -186,8 +194,7 @@ function Hero({ t, lang, mode, switching, es, earned, since, block, isGaruda, us
 function AddingUp({ t, lang, points, since, total, now, range, setRange }) {
   const cs = chartSeries(points, { since, total, now, range })
   const first = points[0]
-  const logAgeDays = first ? (now - first.at) / DAY : 0
-  const showRange = logAgeDays >= 30
+  const showRange = first ? (now - first.at) / DAY >= 30 : false
   const fill = cs.yMax > 0
   const W = 300, H = 112, PAD = 8
   const sx = (at) => (cs.x1 === cs.x0 ? W : ((at - cs.x0) / (cs.x1 - cs.x0)) * W)
@@ -225,24 +232,18 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange }) {
   )
 }
 
-function ByGoal({ t, lang, byGoal, goals }) {
-  const staked = goals.filter((g) => (g.status === 'saving' || g.status === 'unlocking') && savedNim(g) > 0)
-  const rows = staked
-    .map((g) => ({ g, nim: Number(byGoal?.[g.id] || 0) }))
-    .filter((r) => r.nim >= 0.1)
-    .sort((a, b) => b.nim - a.nim)
-  if (staked.length <= 1 || rows.length === 0) return null
-  const max = rows[0].nim || 1
+function ByGoal({ t, lang, rows }) {
+  const max = rows[0]?.nim || 1
   return (
     <section className="po-bygoal">
       <div className="po-sec-head"><h3>{t('po_bygoal')}</h3><span>{t('po_bygoal_sub')}</span></div>
       <ul className="po-goals">
-        {rows.map(({ g, nim }) => (
-          <li key={g.id}>
-            <BrandLogo brand={goalBrand(g)} />
-            <span className="po-goal-name">{itemLabel(t, g)}</span>
-            <span className="po-goal-bar" aria-hidden="true"><i style={{ width: `${Math.max(6, (nim / max) * 100)}%` }} /></span>
-            <span className="po-goal-amt">{t('po_about', { nim: fmtEarned(nim, lang) })}</span>
+        {rows.map((r) => (
+          <li key={r.id}>
+            <BrandLogo brand={r.brand} />
+            <span className="po-goal-name">{r.name}</span>
+            <span className="po-goal-bar" aria-hidden="true"><i style={{ width: `${Math.max(6, (r.nim / max) * 100)}%` }} /></span>
+            <span className="po-goal-amt">{t('po_about', { nim: fmtEarned(r.nim, lang) })}</span>
           </li>
         ))}
       </ul>
