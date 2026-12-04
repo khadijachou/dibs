@@ -33,7 +33,6 @@ import { CardIssue } from '../components/CardIssue.jsx'
 import { goalCardIssue, payLockedFor, readyReturnPatch } from '../lib/availability.js'
 import { goalVersion } from '../lib/version.js'
 import { stakeSummary } from '../lib/earned.js'
-import { labSample } from '../lib/labSample.js'
 import { track } from '../lib/stats.js'
 import { txHash } from '../lib/history.js'
 import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
@@ -60,7 +59,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const { t, lang, address, balance, refreshBalance, back, canGoBack, go, reset, toast } = useApp()
   // Switch pool (v1.9): paused read from the chain (moving, ready and recovery all pause), so recovery pauses too.
   const gate = useSwitchGate(address)
-  const [goal, setGoal] = useState(() => labSample()?.goals?.find((g) => g.id === goalId) ?? getGoal(address, goalId))
+  const [goal, setGoal] = useState(() => getGoal(address, goalId))
   const [hasStaker, setHasStaker] = useState(() => stakerFlag.get(address))
   const [stakerKnown, setStakerKnown] = useState(false) // true once the readStaker effect has answered (staker or none); stays false while pending or on a failed read
   const [pools, setPools] = useState(null) // the pickable pool list on a first deposit, null while loading or on failure
@@ -106,9 +105,6 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   }, [mode, preset]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    // v1.10: a Lab sample feeds the goal line without a chain read (Lab only, no storage).
-    const sample = labSample()
-    if (sample) { setStakerKnown(true); setHasStaker(true); setEarned(sample.earned?.byGoal?.[goalId] ?? 0); setEarnedSince(sample.earned?.since ?? null); setPartly(sample.earned?.gap != null); return }
     // The chain decides whether the next deposit opens a staker (E2 needs 100 NIM) or adds to it.
     setStakerKnown(false) // re-gate the Pool row and the pool list until this read answers for the current address
     readStaker(address).then((st) => {
@@ -491,11 +487,6 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
             <WeekDots total={p.totalWeeks} done={done100 && reached ? p.totalWeeks : p.weeksDone} now={p.weekIdx}
               left={done100 ? null : t('week_of', { n: Math.min(p.totalWeeks, p.weekIdx + 1), total: p.totalWeeks })}
               right={done100 ? null : t('goal_this_week', { amount: fmtNim(Math.min(remaining, p.pace.amount || p.weekly), lang) })} />
-          )}
-          {/* v1.10 "Your rewards": one quiet line, saving goals only, hidden under 0.1 NIM, on hold, unknown or during a
-              switch. The figure is this goal's share of lib/earned.js byGoal (the same number as By goal on Rewards). */}
-          {goal.status === 'saving' && !partly && !gate.paused && earned >= 0.1 && (
-            <p className="po-goal-line"><span className="po-goal-ic" aria-hidden="true"><Icon name="sparkle" size={16} /></span>{t('po_goal', { nim: fmtEarned(earned, lang).replace(/^\+/, '') })}</p>
           )}
           <MilestoneLine milestone={milestone} />
           {goal.status === 'unlocking' && unlockSt?.state === 'waiting' && unlockSt.releaseAt != null && <DidYouKnow list="U" />}

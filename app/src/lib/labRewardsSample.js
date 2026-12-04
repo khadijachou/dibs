@@ -71,7 +71,7 @@ export function threeWeeksBundle(now) {
     mk('g-apple', 'apple', 'Apple', 'Apple', 'Apple 50 USD', 50, 5000, [{ at: iso(10, 8), nim: 5000, tx: 'sampletxa1' }], { status: 'redeemed', payment: { hash: 'samplepayhash', at: iso(1, 15), orderId: 'SAMPLE1' } }),
   ]
   const earned = { earned: 2400, byGoal: { 'g-netflix': 1200, 'g-steam': 792, 'g-ps': 408, 'g-apple': 0 }, state: 'earning', gap: null, inGoals: 20000, since }
-  return { log, earned, goals, goalId: 'g-netflix' }
+  return { log, earned, goals }
 }
 
 export const SAMPLES = [

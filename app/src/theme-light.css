@@ -502,5 +502,5 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 /* v1.10 "Your rewards" (part 3), light mode: the Home line as a pale mint card; mint lines. */
 :where(:root[data-theme="light"]) .po-home { background: linear-gradient(180deg, #eef8f3, #ffffff); border-color: #cfe9de; color: #137b5f; }
 :where(:root[data-theme="light"]) .po-home-ic, :where(:root[data-theme="light"]) .po-home .chev { color: #137b5f; }
-:where(:root[data-theme="light"]) .po-goal-line, :where(:root[data-theme="light"]) .po-rw-gap-tx b, :where(:root[data-theme="light"]) .po-rw-gap-ic { color: #15896a; }
+:where(:root[data-theme="light"]) .po-rw-gap-tx b, :where(:root[data-theme="light"]) .po-rw-gap-ic { color: #15896a; }
 :where(:root[data-theme="light"]) .tl-row.reward .tl-amt { color: #15896a; }

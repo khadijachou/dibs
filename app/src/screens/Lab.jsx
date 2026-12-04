@@ -15,7 +15,6 @@ import { SAMPLES, threeWeeksBundle } from '../lib/labRewardsSample.js'
 import { setLabSample } from '../lib/labSample.js'
 import History from './History.jsx'
 import Home from './Home.jsx'
-import Goal from './Goal.jsx'
 
 export default function Lab() {
   const { address, walletAddress, t, lang } = useApp()
@@ -245,9 +244,8 @@ export default function Lab() {
   if (sample != null && SAMPLES[sample]) {
     return <RewardsScreen view={SAMPLES[sample].build(Date.now())} t={t} lang={lang} onBack={() => setSample(null)} />
   }
-  // v1.10 part 3: a real screen (History / Home / Goal) with the Three weeks sample. labSample() is set before render.
+  // v1.10 part 3: a real screen (History / Home) with the Three weeks sample. labSample() is set before render.
   if (po3 === 'home') return <Home />
-  if (po3 === 'goal') return <Goal goalId="g-netflix" />
   if (po3) return <History focus={po3 === 'historyRw' ? 'rewards' : undefined} />
   const openPo3 = (key) => { setLabSample(threeWeeksBundle(Date.now())); setPo3(key) }
 
@@ -273,7 +271,6 @@ export default function Lab() {
           <button type="button" className="btn small ghost" onClick={() => openPo3('history')}>History (All)</button>
           <button type="button" className="btn small ghost" onClick={() => openPo3('historyRw')}>History (Rewards)</button>
           <button type="button" className="btn small ghost" onClick={() => openPo3('home')}>Home</button>
-          <button type="button" className="btn small ghost" onClick={() => openPo3('goal')}>Goal</button>
         </div>
       </section>
 

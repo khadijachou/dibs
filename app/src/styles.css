@@ -557,5 +557,3 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-home-ic { color: var(--teal); display: inline-flex; flex-shrink: 0; }
 .po-home-tx { flex: 1; min-width: 0; font-size: var(--fs-meta); font-weight: 600; }
 .po-home .chev { color: var(--teal); font-size: 20px; line-height: 1; }
-.po-goal-line { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--teal); }
-.po-goal-ic { display: inline-flex; flex-shrink: 0; }
