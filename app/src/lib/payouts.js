@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { toNim } from './config.js'
 import { checkedPool } from './pools.js'
 import { txHash } from './history.js'
-import { getStaker, listStakerTransactions, sharedAccounts } from './nimiq.js'
+import { getStaker, isDemo, listStakerTransactions, sharedAccounts } from './nimiq.js'
 import { listGoals } from './goals.js'
 import { demoRawTransactions } from './demoPayouts.js'
 
@@ -50,6 +50,10 @@ export function normalizeTx(raw, stakerAddress) {
 // Is this normalized transaction a pool payout for the user? It adds NIM for one of the user's staker addresses, its
 // sender is not one of the user's own addresses (so the user's own deposits, from any shared address, never count), and
 // its hash is not in Dibs's own ledger (deposits, restakes, moves).
+//
+// This runs only over the demo sample today (a real wallet's payouts are not listable here, see primeOnce / part 1b).
+// If a future node ever exposes them, this must also require the AddStake shape (recipient = staking contract,
+// recipientType = staking), otherwise a plain incoming transfer to the staker address would be mistaken for a payout.
 export function isPayout(p, { own = [], stakers = [], ledger = [] } = {}) {
   if (!p || !(p.nim > 0) || !p.tx || !p.from) return false
   const ownSet = new Set(own.map(norm))
@@ -188,14 +192,26 @@ export async function refreshPayouts(address, { fetchTxs, stakers, own, ledger, 
 }
 
 const primed = new Set()
-async function runPrime(address) {
+
+// The once-per-launch read, with its dependencies injected so it is testable.
+//
+// On a REAL wallet there is nothing to read: verified on chain (v1.10 part 1b) that this endpoint's
+// getTransactionsByAddress indexes only an address's own sends and receives, never the AddStake transactions that a
+// pool sends to the staking contract to credit a staker (the staker lives in the transaction's recipientData, not as
+// its sender or recipient). So a real wallet's payouts cannot be listed here, and there is no cheap alternative on the
+// same endpoint (getStakersByValidatorAddress is not allowed; scanning the pool's own transactions is out). We never
+// send a request that cannot work: a real wallet stays available:false until a node exposes the payouts.
+//
+// In DEMO the sample list is served through lib/mockProvider.js, so the demo path runs the full pipeline.
+export async function primeOnce(address, { demo, getStaker: readStaker, listTxs, ownAccounts, goalsOf }) {
+  if (!demo) return { available: false, list: [], readAt: null }
   let st = null
-  try { st = await getStaker(address) } catch { /* unreadable: read the wallet address alone */ }
+  try { st = await readStaker(address) } catch { /* unreadable: read the wallet address alone */ }
   const stakers = st?.stakers?.length ? st.stakers : [address]
-  const own = [address, ...sharedAccounts(), ...stakers]
+  const own = [address, ...ownAccounts(), ...stakers]
   let ledger = []
-  try { ledger = ledgerHashesOf(listGoals(address)) } catch { /* no goals yet */ }
-  await refreshPayouts(address, { fetchTxs: (a) => listStakerTransactions(a, PAGE), stakers, own, ledger })
+  try { ledger = ledgerHashesOf(goalsOf(address)) } catch { /* no goals yet */ }
+  return refreshPayouts(address, { fetchTxs: (a) => listTxs(a, PAGE), stakers, own, ledger })
 }
 
 // Start the once-per-launch read for this wallet, after the staker read. Non-blocking: screens open from the cache.
@@ -204,7 +220,8 @@ export function primePayouts(address) {
   const key = norm(address)
   if (primed.has(key)) return
   primed.add(key)
-  runPrime(address).catch(() => { /* a failed read keeps the cache */ })
+  primeOnce(address, { demo: isDemo(), getStaker, listTxs: listStakerTransactions, ownAccounts: sharedAccounts, goalsOf: listGoals })
+    .catch(() => { /* a failed read keeps the cache */ })
 }
 
 // Screens: the cached answer at once, updated when the read lands. Kicks off the once-per-launch read on first use.

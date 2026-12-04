@@ -130,13 +130,17 @@ export async function getStaker(address) {
 // stake-adds from the pool's payouts (lib/payouts.js): a payout is never sent from one of these.
 export const sharedAccounts = () => sharedAddresses.slice()
 
-// Lists a staker address's transactions through the SAME endpoint that reads the staker (config.rpcUrl via
-// provider.request). The node returns its most recent `max`. lib/payouts.js turns these into the payout list; in demo
-// the mock provider serves the sample list. Throws when there is no endpoint, so a caller never mistakes "cannot read"
-// for "no payouts".
-export async function listStakerTransactions(address, max = 500) {
+// Lists an address's transactions through the SAME endpoint that reads the staker (config.rpcUrl via provider.request).
+// Signature confirmed on chain (v1.10 part 1b): getTransactionsByAddress takes [address, max, startAt] (startAt is the
+// last hash of the previous page, for paging); the node returns its most recent `max` and wraps the array in { data }.
+//
+// NOTE: this does NOT surface a pool's payouts. The address index covers only an address's own sends and receives, not
+// the AddStake transactions a pool sends to the staking contract to credit a staker. So on a real wallet lib/payouts.js
+// does not call this (it stays available:false); in demo the mock provider serves the sample list through it. Throws
+// when there is no endpoint, so a caller never mistakes "cannot read" for "no payouts".
+export async function listStakerTransactions(address, max = 500, startAt = null) {
   if (!demo && !config.rpcUrl) throw new Error('No RPC URL configured (VITE_NIMIQ_RPC_URL)')
-  const res = await provider.request({ method: 'getTransactionsByAddress', params: [address, max] })
+  const res = await provider.request({ method: 'getTransactionsByAddress', params: [address, max, startAt] })
   const txs = res?.data ?? res
   return Array.isArray(txs) ? txs : []
 }

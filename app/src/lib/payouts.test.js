@@ -12,7 +12,7 @@ globalThis.localStorage = {
 const {
   normalizeTx, isPayout, poolOf, buildList, ledgerHashesOf, foldByDay, rollingSum, last7, last30,
   total, count, biggest, sinceLastVisit, runningTotal, formatAmount, demoRawTransactions,
-  cachedPayouts, refreshPayouts, _resetPayoutsForTest, CAP,
+  cachedPayouts, refreshPayouts, primeOnce, _resetPayoutsForTest, CAP,
 } = await import('./payouts.js')
 const { CHECKED } = await import('./pools.js')
 
@@ -229,4 +229,38 @@ test('cached list is capped at 400', async () => {
   const r = await refreshPayouts(STAKER, { fetchTxs: async () => txs, stakers: [STAKER], own: [STAKER], now: 1 })
   assert.equal(r.list.length, CAP)
   assert.equal(cachedPayouts(STAKER).list.length, CAP)
+})
+
+// v1.10 part 1b: on chain, getTransactionsByAddress(staker) never returns the pool's AddStake payouts, so a real
+// wallet must answer available:false WITHOUT sending a request that cannot work.
+test('primeOnce on a real wallet sends no request and stays unavailable', async () => {
+  let reads = 0
+  const r = await primeOnce(STAKER, {
+    demo: false,
+    getStaker: async () => { reads += 1; return null },
+    listTxs: async () => { reads += 1; return [] },
+    ownAccounts: () => { reads += 1; return [] },
+    goalsOf: () => { reads += 1; return [] },
+  })
+  assert.deepEqual(r, { available: false, list: [], readAt: null })
+  assert.equal(reads, 0) // nothing was read at all
+  assert.deepEqual(cachedPayouts(STAKER), { available: false, list: [], readAt: null })
+})
+
+test('primeOnce in demo reads the sample list through the injected provider', async () => {
+  const now = new Date(2026, 5, 15, 18, 0).getTime()
+  const DEMO = 'NQ11 DEMO ADDR 0000 0000 0000 0000 0000 0009'
+  let asked = null
+  const r = await primeOnce(DEMO, {
+    demo: true,
+    getStaker: async () => null, // demo: no staker object -> read the wallet address alone
+    listTxs: async (a) => { asked = a; return demoRawTransactions(a, now) },
+    ownAccounts: () => [DEMO],
+    goalsOf: () => [],
+  })
+  assert.equal(asked, DEMO)
+  assert.equal(r.available, true)
+  assert.equal(r.list.length, 40)
+  assert.ok(r.list.every((p) => p.pool === 'Garuda Pool'))
+  assert.equal(cachedPayouts(DEMO).list.length, 40)
 })
