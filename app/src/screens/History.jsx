@@ -170,7 +170,7 @@ export default function History({ focus }) {
   const gapRow = (g, i) => (
     <button type="button" key={`gap-${i}`} className="po-rw-gap" onClick={() => setFilter('rw')}>
       <span className="po-rw-gap-ic" aria-hidden="true"><Icon name="sparkle" size={14} /></span>
-      <span className="po-rw-gap-tx">{t('po_gap', { n: g.n })} · <b>{fmtEarned(g.nim, lang)} NIM</b></span>
+      <span className="po-rw-gap-tx">{t(g.n === 1 ? 'po_gap_one' : 'po_gap', { n: g.n })} · <b>{fmtEarned(g.nim, lang)} NIM</b></span>
       <span className="chev" aria-hidden="true">›</span>
     </button>
   )

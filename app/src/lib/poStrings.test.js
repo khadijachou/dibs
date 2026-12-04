@@ -11,6 +11,8 @@ const KEYS = [
   'po_fill', 'po_r30', 'po_rall', 'po_bygoal', 'po_bygoal_sub', 'po_about', 'po_bygoal_cap', 'po_visits',
   'po_visits_sub', 'po_more', 'po_first_title', 'po_first_body', 'po_none_title', 'po_none_body', 'po_sw',
   'po_partial', 'po_stopped', 'po_as_of',
+  // v1.10 part 3 / 3b
+  'po_row', 'po_gap', 'po_gap_one', 'po_away', 'po_goal', 'po_chip_all', 'po_chip_dep', 'po_chip_rw', 'po_chip_cards', 'po_filter_empty',
 ]
 
 test('every po_ key is in en, fr and es with the same placeholders, no em dash, no "!"', () => {
