@@ -52,7 +52,7 @@ export default function WhatsNewSheet({ release, entry, since, onClose, onGo, on
             )
             if (row.sheet) return <button type="button" key={i} className="bigup-row go" onClick={() => onSheet(row.sheet)}>{inner}</button>
             return row.go
-              ? <button type="button" key={i} className="bigup-row go" onClick={() => onGo(row.go)}>{inner}</button>
+              ? <button type="button" key={i} className="bigup-row go" onClick={() => onGo(row.go, row.focus)}>{inner}</button>
               : <div key={i} className="bigup-row">{inner}</div>
           })}
         </div>

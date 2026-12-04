@@ -11,11 +11,17 @@ import { releaseAtMs, releaseBlockOf } from '../lib/release.js'
 import { CHECKED, checkedPool, sameAddress } from '../lib/pools.js'
 import { catalogPreview, refreshCatalog } from '../lib/catalog.js'
 import { RewardsScreen } from './PoolRewards.jsx'
-import { SAMPLES } from '../lib/labRewardsSample.js'
+import { SAMPLES, threeWeeksBundle } from '../lib/labRewardsSample.js'
+import { setLabSample } from '../lib/labSample.js'
+import History from './History.jsx'
+import Home from './Home.jsx'
+import Goal from './Goal.jsx'
 
 export default function Lab() {
   const { address, walletAddress, t, lang } = useApp()
   const [sample, setSample] = useState(null) // v1.10 part 2b: a Rewards-page sample open, by index
+  const [po3, setPo3] = useState(null) // v1.10 part 3: a real screen open with the Three weeks sample bundle
+  useEffect(() => () => setLabSample(null), []) // clear the in-memory sample when the Lab leaves
   const [log, setLog] = useState([])
   const [invoice, setInvoice] = useState('')
   const [validator, setValidator] = useState(config.defaultValidator)
@@ -239,6 +245,11 @@ export default function Lab() {
   if (sample != null && SAMPLES[sample]) {
     return <RewardsScreen view={SAMPLES[sample].build(Date.now())} t={t} lang={lang} onBack={() => setSample(null)} />
   }
+  // v1.10 part 3: a real screen (History / Home / Goal) with the Three weeks sample. labSample() is set before render.
+  if (po3 === 'home') return <Home />
+  if (po3 === 'goal') return <Goal goalId="g-netflix" />
+  if (po3) return <History focus={po3 === 'historyRw' ? 'rewards' : undefined} />
+  const openPo3 = (key) => { setLabSample(threeWeeksBundle(Date.now())); setPo3(key) }
 
   return (
     <main className="screen lab">
@@ -252,6 +263,17 @@ export default function Lab() {
           {SAMPLES.map((s, i) => (
             <button type="button" key={s.id} className="btn small ghost" onClick={() => setSample(i)}>{i + 1}. {s.label}</button>
           ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Rewards in context (samples)</h2>
+        <p className="small">v1.10 part 3: History, Home and a goal screen with the Three weeks sample. Lab-only, in memory.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          <button type="button" className="btn small ghost" onClick={() => openPo3('history')}>History (All)</button>
+          <button type="button" className="btn small ghost" onClick={() => openPo3('historyRw')}>History (Rewards)</button>
+          <button type="button" className="btn small ghost" onClick={() => openPo3('home')}>Home</button>
+          <button type="button" className="btn small ghost" onClick={() => openPo3('goal')}>Goal</button>
         </div>
       </section>
 

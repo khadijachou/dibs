@@ -543,3 +543,19 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-visit-date { font-size: var(--fs-meta); }
 .po-visit-amt { font-size: var(--fs-meta); font-weight: 600; color: var(--teal); white-space: nowrap; }
 .po-more { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--teal); font-size: var(--fs-meta); font-weight: 600; cursor: pointer; }
+
+/* v1.10 "Your rewards" (part 3): History filter chips, the reward gap row, the Home line, the goal line. */
+.po-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.po-chips::-webkit-scrollbar { display: none; }
+.po-filter-empty { padding: 20px 2px; color: var(--muted); }
+.po-rw-gap { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 13px 2px; cursor: pointer; font: inherit; text-align: left; color: var(--muted); font-size: var(--fs-meta); }
+.po-rw-gap-ic { color: var(--teal); display: inline-flex; flex-shrink: 0; }
+.po-rw-gap-tx { flex: 1; min-width: 0; }
+.po-rw-gap-tx b { color: var(--teal); font-weight: 600; }
+.po-rw-gap .chev { color: var(--muted); font-size: 20px; }
+.po-home { display: flex; align-items: center; gap: 10px; width: 100%; background: rgba(21, 137, 106, .1); border: 1px solid rgba(21, 137, 106, .22); border-radius: 14px; padding: 12px 14px; cursor: pointer; font: inherit; text-align: left; color: var(--teal); }
+.po-home-ic { color: var(--teal); display: inline-flex; flex-shrink: 0; }
+.po-home-tx { flex: 1; min-width: 0; font-size: var(--fs-meta); font-weight: 600; }
+.po-home .chev { color: var(--teal); font-size: 20px; line-height: 1; }
+.po-goal-line { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--teal); }
+.po-goal-ic { display: inline-flex; flex-shrink: 0; }

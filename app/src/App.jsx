@@ -633,7 +633,7 @@ export default function App() {
       {backSheet && !isLab && <ProfileBackSheet onClose={() => setBackSheet(false)} />}
       {revealGift && !isLab && <GiftReveal gift={revealGift} onClose={closeReveal} />}
       {rankSheet && !isLab && <RankSheet level={rankSheet.level} rank={rankSheet.rank} onChoose={() => { closeRank(); go('myLook') }} onClose={closeRank} />}
-      {bigSheet && !isLab && route.name === 'home' && <WhatsNewSheet release={bigSheet.release} entry={bigSheet.entry} since={bigSheet.since} onClose={() => endBig()} onGo={(r) => endBig(() => go(r))} onSheet={(s) => endBig(() => openAppSheet(s))} onSeeAll={() => endBig(() => go('legal', { page: 'news' }))} />}
+      {bigSheet && !isLab && route.name === 'home' && <WhatsNewSheet release={bigSheet.release} entry={bigSheet.entry} since={bigSheet.since} onClose={() => endBig()} onGo={(r, focus) => endBig(() => go(r, focus ? { focus } : {}))} onSheet={(s) => endBig(() => openAppSheet(s))} onSeeAll={() => endBig(() => go('legal', { page: 'news' }))} />}
       {joinSheet && !isLab && <JoinBoardsSheet onClose={() => setJoinSheet(false)} />}
     </AppCtx.Provider>
   )

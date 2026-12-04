@@ -52,6 +52,28 @@ function dropPoints(now) {
   ]
 }
 
+// A full bundle for the real History / Home / Goal screens (lib/labSample.js): the three-weeks log, the earned summary
+// (byGoal), and sample goals with deposits and a bought card, so the reward rows, the Home line and the goal line all
+// show. Lab only.
+export function threeWeeksBundle(now) {
+  const iso = (d, h = 9) => new Date(startOfDay(now) - d * DAY + h * HOUR).toISOString()
+  const since = startOfDay(now) - 40 * DAY
+  const log = { since, points: ramp(now, 21, 800, 2400, 'Garuda Pool', [17, 11, 5]) }
+  const mk = (id, brandKey, brandName, itemName, itemDetail, usd, target, deposits, extra = {}) => ({
+    id, itemId: id, itemName, itemDetail, usd, faceValue: usd, region: null, currency: null, worksWith: null,
+    targetNim: target, deadline: new Date(now + 45 * DAY).toISOString(), brandKey, brandName, logo: null,
+    nimUsdAtCreate: 0.0003, deposits, unlockSteps: [], status: 'saving', payment: null, createdAt: iso(21), updatedAt: iso(21), ...extra,
+  })
+  const goals = [
+    mk('g-netflix', 'netflix', 'Netflix', 'Netflix', 'Netflix 1M', 30, 12000, [{ at: iso(20, 9), nim: 7000, tx: 'sampletxn1' }, { at: iso(4, 19), nim: 3000, tx: 'sampletxn2' }]),
+    mk('g-steam', 'steam', 'Steam', 'Steam', 'Steam 50 USD', 50, 8000, [{ at: iso(18, 10), nim: 6600, tx: 'sampletxs1' }]),
+    mk('g-ps', 'playstation', 'PlayStation', 'PlayStation', 'PlayStation 25 USD', 25, 4000, [{ at: iso(2, 11), nim: 3400, tx: 'sampletxp1' }]),
+    mk('g-apple', 'apple', 'Apple', 'Apple', 'Apple 50 USD', 50, 5000, [{ at: iso(10, 8), nim: 5000, tx: 'sampletxa1' }], { status: 'redeemed', payment: { hash: 'samplepayhash', at: iso(1, 15), orderId: 'SAMPLE1' } }),
+  ]
+  const earned = { earned: 2400, byGoal: { 'g-netflix': 1200, 'g-steam': 792, 'g-ps': 408, 'g-apple': 0 }, state: 'earning', gap: null, inGoals: 20000, since }
+  return { log, earned, goals, goalId: 'g-netflix' }
+}
+
 export const SAMPLES = [
   {
     id: 'three-weeks', label: 'Three weeks (in 7 days)',

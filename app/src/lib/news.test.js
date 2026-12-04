@@ -450,6 +450,23 @@ test('v1.2.11 (news_38) comes right after 1.3, then 1.2.10, dated 2026-11-15, no
   }
 })
 
+test('v1.10 (news_86) is the newest block, dated 2026-12-04, newer than 1.9.7, a three-row sheet, one item in en, fr and es', () => {
+  const b = entry('news_86')
+  assert.ok(vNum('1.10') > vNum('1.9.7'))
+  assert.equal(NEWS[0].key, 'news_86') // the first/newest entry
+  assert.equal(b.v, '1.10')
+  assert.equal(b.date, '2026-12-04')
+  assert.ok(Array.isArray(b.sheet) && b.sheet.length === 3, 'the 1.10 big-update sheet, three rows')
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['sparkle', 'tabHistory', 'chart'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['poolRewards', 'history', null])
+  assert.equal(b.sheet[1].focus, 'rewards') // row 2 opens History on the Rewards filter
+  for (const l of ['en', 'fr', 'es']) {
+    const list = items(T[l]('news_86'))
+    assert.equal(list.length, 1, `news_86 ${l}`)
+    for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_86 ${l}`)
+  }
+})
+
 test('v1.9.7 (news_85) is the newest block, dated 2026-12-03, newer than 1.9.6 (numeric), not big, no sum, no sheet, one item in en, fr and es', () => {
   const b = entry('news_85')
   assert.ok(vNum('1.9.7') > vNum('1.9.6')) // the seventh 1.9 patch sorts after the sixth
@@ -1211,9 +1228,9 @@ test('v1.3 (news_39) comes right after 1.3.1, then 1.2.11, dated 2026-11-20, big
 
 // The big-update sheet (components/WhatsNewSheet.jsx) is driven by a release's optional `sheet` field (lib/news.js).
 // This is the one place that counts them, so it is position-independent: it lists which releases carry a sheet, by version.
-test('exactly thirteen releases carry a sheet: 1.9.2, 1.9, 1.8.4, 1.8, 1.7.7, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7, 1.6, 1.4 and 1.3', () => {
+test('exactly fourteen releases carry a sheet: 1.10, 1.9.2, 1.9, 1.8.4, 1.8, 1.7.7, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7, 1.6, 1.4 and 1.3', () => {
   const withSheet = NEWS.filter((b) => 'sheet' in b)
-  assert.deepEqual(withSheet.map((b) => b.v), ['1.9.2', '1.9', '1.8.4', '1.8', '1.7.7', '1.7.4', '1.7.3', '1.7.2', '1.7.1', '1.7', '1.6', '1.4', '1.3'])
+  assert.deepEqual(withSheet.map((b) => b.v), ['1.10', '1.9.2', '1.9', '1.8.4', '1.8', '1.7.7', '1.7.4', '1.7.3', '1.7.2', '1.7.1', '1.7', '1.6', '1.4', '1.3'])
   const s192 = withSheet.find((b) => b.v === '1.9.2')
   assert.equal(s192.sheet.length, 1)
   assert.deepEqual(s192.sheet.map((r) => r.icon), ['tabStake'])

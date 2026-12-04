@@ -80,14 +80,17 @@ export function segments(points = []) {
   return out
 }
 
-// Steps folded into local days (several steps in a day make one row), newest first, only days that grew.
+// Steps folded into local days (several steps in a day make one row), newest first, only days that grew. `at` is the
+// local midnight (for sorting and the date); `noteAt` is the time of the day's latest note and `pool` is that note's
+// pool, so a History reward row shows the time and the pool kept with the note (old rows keep the old name).
 export function stepsByDay(stepList = []) {
   const by = new Map()
   for (const s of stepList) {
     const k = dayKey(s.at)
-    const e = by.get(k) || { day: k, at: dayStart(s.at), nim: 0, count: 0 }
+    const e = by.get(k) || { day: k, at: dayStart(s.at), noteAt: s.at, nim: 0, count: 0, pool: s.pool ?? null }
     e.nim += s.nim
     e.count += 1
+    if (s.at >= e.noteAt) { e.noteAt = s.at; e.pool = s.pool ?? null } // the day's latest note sets the time and pool
     by.set(k, e)
   }
   return [...by.values()].filter((e) => e.nim >= STEP_MIN).sort((a, b) => b.at - a.at)

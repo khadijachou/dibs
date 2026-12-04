@@ -1740,6 +1740,25 @@ const en = {
   po_partial: 'Part of your NIM is leaving staking. The rest keeps earning.',
   po_stopped: 'Nothing is staked right now, so no new rewards. What you earned stays.',
   po_as_of: 'as of {when}',
+  // v1.10 "Your rewards" (part 3): History reward rows, the Home line, the goal line, the update sheet, the FAQ.
+  po_row: 'Rewards',
+  po_gap: 'Rewards on {n} other days',
+  po_away: '{nim} NIM earned since your last visit',
+  po_goal: 'Rewards added about {nim} NIM to this goal.',
+  po_chip_all: 'All',
+  po_chip_dep: 'Deposits',
+  po_chip_rw: 'Rewards',
+  po_chip_cards: 'Cards',
+  po_filter_empty: 'Nothing here yet.',
+  bigup_110_1: 'See what your pool added',
+  bigup_110_1b: 'A Rewards page with your total adding up.',
+  bigup_110_2: 'Rewards in History',
+  bigup_110_2b: 'What your pool added, next to your deposits and cards.',
+  bigup_110_3: 'Your rewards by goal',
+  bigup_110_3b: 'About how much each goal has earned.',
+  news_86: 'Your rewards: a new Rewards page shows your total adding up and the share of each goal. History and Home show what your pool added since your last visit.',
+  faq_16q: 'Where do I see my rewards?',
+  faq_16a: "On Savings, tap Earned so far. The Rewards page shows your total adding up, and History shows what your pool added between your visits. Dibs shows growth between your visits, not each payout, because the Nimiq chain does not file a pool's payouts under your wallet. A reward covers all your staked NIM at once, so the figure on a goal is Dibs's share for that goal and says about.",
 }
 
 const fr = {
@@ -3480,6 +3499,25 @@ const fr = {
   po_partial: 'Une partie de vos NIM quitte le staking. Le reste continue de rapporter.',
   po_stopped: 'Rien n’est en staking en ce moment, donc pas de nouveaux gains. Ce que vous avez gagné reste.',
   po_as_of: 'en date du {when}',
+  // v1.10 « Vos gains » (partie 3).
+  po_row: 'Gains',
+  po_gap: 'Gains sur {n} autres jours',
+  po_away: '{nim} NIM gagnés depuis votre dernière visite',
+  po_goal: 'Les gains ont ajouté environ {nim} NIM à cet objectif.',
+  po_chip_all: 'Tout',
+  po_chip_dep: 'Dépôts',
+  po_chip_rw: 'Gains',
+  po_chip_cards: 'Cartes',
+  po_filter_empty: 'Rien ici pour l’instant.',
+  bigup_110_1: 'Voyez ce que votre pool a ajouté',
+  bigup_110_1b: 'Une page Gains où votre total s’additionne.',
+  bigup_110_2: 'Les gains dans l’historique',
+  bigup_110_2b: 'Ce que votre pool a ajouté, à côté de vos dépôts et de vos cartes.',
+  bigup_110_3: 'Vos gains par objectif',
+  bigup_110_3b: 'Environ combien chaque objectif a rapporté.',
+  news_86: 'Vos gains : une nouvelle page Gains montre votre total qui s’additionne et la part de chaque objectif. L’historique et l’accueil montrent ce que votre pool a ajouté depuis votre dernière visite.',
+  faq_16q: 'Où voir mes gains?',
+  faq_16a: 'Dans Épargne, touchez Gagné jusqu’ici. La page Gains montre votre total qui s’additionne, et l’historique montre ce que votre pool a ajouté entre vos visites. Dibs affiche la croissance entre vos visites, et non chaque versement, parce que la chaîne Nimiq ne classe pas les versements d’un pool sous votre portefeuille. Un gain couvre tous vos NIM en staking à la fois; le montant indiqué sur un objectif est donc la part calculée par Dibs pour cet objectif, d’où le mot environ.',
 }
 
 const es = {
@@ -5220,6 +5258,25 @@ const es = {
   po_partial: 'Parte de tus NIM sale del staking. El resto sigue ganando.',
   po_stopped: 'Ahora no hay nada en staking, así que no hay nuevas recompensas. Lo que ganaste se queda.',
   po_as_of: 'a fecha de {when}',
+  // v1.10 «Recompensas» (parte 3).
+  po_row: 'Recompensas',
+  po_gap: 'Recompensas en otros {n} días',
+  po_away: '{nim} NIM ganados desde tu última visita',
+  po_goal: 'Las recompensas sumaron unos {nim} NIM a esta meta.',
+  po_chip_all: 'Todo',
+  po_chip_dep: 'Depósitos',
+  po_chip_rw: 'Recompensas',
+  po_chip_cards: 'Tarjetas',
+  po_filter_empty: 'Nada aquí por ahora.',
+  bigup_110_1: 'Mira lo que añadió tu pool',
+  bigup_110_1b: 'Una página de Recompensas donde tu total va sumando.',
+  bigup_110_2: 'Recompensas en el historial',
+  bigup_110_2b: 'Lo que añadió tu pool, junto a tus depósitos y tarjetas.',
+  bigup_110_3: 'Tus recompensas por meta',
+  bigup_110_3b: 'Aproximadamente cuánto ganó cada meta.',
+  news_86: 'Tus recompensas: una nueva página Recompensas muestra cómo va sumando tu total y la parte de cada meta. El historial e Inicio muestran lo que añadió tu pool desde tu última visita.',
+  faq_16q: '¿Dónde veo mis recompensas?',
+  faq_16a: 'En Ahorros, toca Ganado hasta ahora. La página Recompensas muestra cómo va sumando tu total, y el historial muestra lo que añadió tu pool entre tus visitas. Dibs muestra el crecimiento entre tus visitas, y no cada pago, porque la cadena de Nimiq no registra los pagos de un pool bajo tu cartera. Una recompensa cubre todos tus NIM en staking a la vez, así que la cifra de una meta es la parte que Dibs calcula para esa meta, y por eso dice unos.',
 }
 
 export const DICTS = { en, fr, es }

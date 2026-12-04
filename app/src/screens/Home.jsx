@@ -11,9 +11,12 @@ import { giftOf } from '../lib/gifts.js'
 import { BRANDS, catalogBrands, brandOf } from '../lib/brands.js'
 import { findItem } from '../lib/catalog.js'
 import { planOf } from '../lib/pace.js'
-import { fmtDate, fmtNim } from '../lib/format.js'
+import { fmtDate, fmtEarned, fmtNim } from '../lib/format.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { useEarned } from '../lib/earned.js'
+import { steps, useEarnLog } from '../lib/earnLog.js'
+import { showEarned } from '../lib/greeting.js'
+import { labSample } from '../lib/labSample.js'
 import { getName } from '../lib/name.js'
 import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDot, GoalDotLabel, GoalStatus, goalPace } from '../components/GoalStatus.jsx'
@@ -78,8 +81,27 @@ export function goalBrand(goal) {
 
 export default function Home() {
   const { address } = useApp()
-  const goals = listGoals(address)
+  const goals = labSample()?.goals ?? listGoals(address)
   return goals.length === 0 ? <Welcome /> : <Hub goals={goals} />
+}
+
+// v1.10 "Your rewards": a quiet mint row under the goal cards, above the weekly recap. Opens the Rewards page. Shown
+// this launch when the step since the previous note is 0.01 NIM or more (same rule as showEarned). Hidden during a pool
+// switch, on a first visit, on hold, or when earned is unknown. No count, no pressure.
+function HomeRewardLine({ earned, switching }) {
+  const { t, lang, address, go } = useApp()
+  const sample = labSample()
+  const realLog = useEarnLog(address)
+  const log = sample?.log ?? realLog
+  const delta = steps(log?.points || []).at(-1)?.nim ?? 0
+  if (switching || earned?.earned == null || earned?.gap != null || earned?.state === 'first' || !showEarned(delta)) return null
+  return (
+    <button type="button" className="po-home" onClick={() => go('poolRewards')}>
+      <span className="po-home-ic" aria-hidden="true"><Icon name="sparkle" size={18} /></span>
+      <span className="po-home-tx">{t('po_away', { nim: fmtEarned(delta, lang) })}</span>
+      <span className="chev" aria-hidden="true">›</span>
+    </button>
+  )
 }
 
 // First run: the brand moment, then the same photo banner as the hub (a slide opens the brand sheet).
@@ -160,7 +182,8 @@ function BoardsOfferCard() {
 // Returning user: the goals label and the active goal(s), the photo banner, then New goal.
 function Hub({ goals }) {
   const { t, address, go } = useApp()
-  const earned = useEarned(address)
+  const realEarned = useEarned(address)
+  const earned = labSample()?.earned ?? realEarned
   const switching = useSwitchGate(address).paused // "Moving pools" status on the goal cards, incl. recovery
   const isPast = (g) => g.status === 'redeemed' || g.status === 'withdrawn'
   const live = goals.filter((g) => !isPast(g))
@@ -177,6 +200,7 @@ function Hub({ goals }) {
         {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
         {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} switching={switching} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} switching={switching} />}</>}
+        <HomeRewardLine earned={earned} switching={switching} />
         <BoardsOfferCard />
         <RecapCard goals={goals} />
         {/* v1.9.4: the one-tap open button, demo mode only, under the goal cards and above the promo banner. */}

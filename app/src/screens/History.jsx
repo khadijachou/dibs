@@ -6,29 +6,41 @@ import { listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { boughtGoals } from '../lib/profileStats.js'
 import { buildTimeline, shortHash } from '../lib/history.js'
-import { fmtDate, fmtNim } from '../lib/format.js'
+import { fmtDate, fmtEarned, fmtNim } from '../lib/format.js'
 import { goalBrand } from './Home.jsx'
 import { dayKey } from '../lib/xp.js'
-import { BADGE, UNLOCK_TITLE, dayDeposits, fmtTime } from './historyView.js'
+import { BADGE, UNLOCK_TITLE, dayDeposits, fmtTime, foldHistoryRewards } from './historyView.js'
+import { steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
+import { labSample } from '../lib/labSample.js'
 
 const EXPLORER = 'https://nimiq.watch/#'
+const CHIPS = [['all', 'po_chip_all'], ['dep', 'po_chip_dep'], ['rw', 'po_chip_rw'], ['cards', 'po_chip_cards']]
+const RW_PAGE = 10, RW_MORE = 20 // Rewards filter: 10 days, then 20 more each time
 
 export default function History({ focus }) {
   const { t, lang, address, toast, go } = useApp()
-  // Home's "See all" opens History on Your cards.
+  const sample = labSample() // Lab-only sample for the reward rows (null in every normal run)
+  // Home's "See all" opens History on Your cards; the update sheet opens it on the Rewards filter.
   const cardsRef = useRef(null)
   useEffect(() => { if (focus === 'cards') cardsRef.current?.scrollIntoView({ block: 'start' }) }, [focus])
   useEffect(() => { markDailyOpen({ k: 'history' }, listGoals(address)) }, [address]) // daily quest: Look at your History
-  const goals = listGoals(address)
+  const [filter, setFilter] = useState(focus === 'rewards' ? 'rw' : 'all')
+  const [openId, setOpenId] = useState(null) // one action row open at a time; a second tap closes it
+  const [shownRw, setShownRw] = useState(RW_PAGE)
+
+  const goals = sample?.goals ?? listGoals(address)
+  const realLog = useEarnLog(address)
+  const log = sample?.log ?? realLog
   const goalById = new Map(goals.map((g) => [g.id, g]))
-  // One row open at a time; a second tap on it closes it.
-  const [openId, setOpenId] = useState(null)
-  // Newest purchase first, like the timeline.
   const cards = boughtGoals(goals).sort((a, b) => String(b.payment?.at || b.createdAt).localeCompare(String(a.payment?.at || a.createdAt)))
-  // Each row names the card in effect at its time; a card change row names both cards with their version.
   const cardName = (c) => `${itemLabel(t, c)}${c.region ? ` · ${t(`region_${c.region}`)}` : ''}`
   const events = buildTimeline(goals, (g) => itemLabel(t, g), (s) => localName(t, s, { title: true }), cardName)
-  // Grouped by local day (the timeline is newest first): Today, Yesterday, else the date as the rows showed it.
+
+  // Rewards: one row a day at most (lib/earnLog.js stepsByDay), with the day's amount, the note time and the note's pool.
+  const rewardDays = stepsByDay(steps(log?.points || []))
+  const rewardByDay = new Map(rewardDays.map((r) => [r.day, r]))
+
+  // Action events grouped by local day (newest first).
   const today = dayKey(Date.now())
   const yesterday = dayKey(new Date().setDate(new Date().getDate() - 1))
   const days = []
@@ -37,7 +49,25 @@ export default function History({ focus }) {
     if (days.at(-1)?.key !== k) days.push({ key: k, at: e.at, events: [] })
     days.at(-1).events.push(e)
   }
-  const dayLabel = (d) => (d.key === today ? t('hist_today') : d.key === yesterday ? t('hist_yesterday') : fmtDate(d.at, lang))
+  const actionByDay = new Map(days.map((d) => [d.key, d]))
+  const dayLabelFor = (key, at) => (key === today ? t('hist_today') : key === yesterday ? t('hist_yesterday') : fmtDate(at, lang))
+
+  const eventMatch = (e) => (filter === 'dep' ? e.type === 'deposit' : filter === 'cards' ? (e.type === 'purchase' || e.type === 'change') : true)
+
+  // The sections to render for the active filter.
+  let sections
+  if (filter === 'rw') {
+    sections = rewardDays.slice(0, shownRw).map((r) => ({ kind: 'day', key: r.day, at: r.at, events: [], reward: r }))
+  } else if (filter === 'all') {
+    const allKeys = [...new Set([...days.map((d) => d.key), ...rewardDays.map((r) => r.day)])].sort((a, b) => b.localeCompare(a))
+    const folded = foldHistoryRewards(allKeys.map((key) => ({ key, hasAction: actionByDay.has(key), rewardNim: rewardByDay.get(key)?.nim || 0 })), { today, yesterday })
+    sections = folded.map((it) => (it.type === 'gap'
+      ? { kind: 'gap', n: it.n, nim: it.nim }
+      : { kind: 'day', key: it.key, at: actionByDay.get(it.key)?.at ?? rewardByDay.get(it.key)?.at, events: actionByDay.get(it.key)?.events || [], reward: it.reward ? rewardByDay.get(it.key) : null }))
+  } else {
+    sections = days.map((d) => ({ kind: 'day', key: d.key, at: d.at, events: d.events.filter(eventMatch), reward: null })).filter((s) => s.events.length > 0)
+  }
+  const noHistory = events.length === 0 && rewardDays.length === 0
 
   const title = (e) => {
     if (e.type === 'deposit') return t('hist_deposit')
@@ -48,13 +78,9 @@ export default function History({ focus }) {
     if (e.type === 'change') return t('hist_card_changed')
     return t('hist_purchase')
   }
-  // Tap the short hash to copy the full one. Nimiq transactions also link to the explorer; a purchase's hash is
-  // the Lightning payment hash, not a Nimiq transaction, so it gets a label and no link.
   const copy = (h) => { navigator.clipboard?.writeText(h); toast(t('err_copied')) }
-  // Taps inside the open details never reach the row (they are siblings, this is belt and braces).
   const keep = (ev) => ev.stopPropagation()
 
-  // Closed row: logo (with the action badge), title and card, amount and time.
   const rowBody = (e) => {
     const g = goalById.get(e.goalId)
     return (
@@ -79,8 +105,6 @@ export default function History({ focus }) {
       </>
     )
   }
-  // Details under the text column: the hash chip (copies the full hash), then the explorer link. A purchase's hash is
-  // the Lightning payment hash: a label and no link. A change has no transaction: its line says so.
   const details = (e) => (
     <div className="tl-details" id={`tl-d-${e.id}`}>
       {e.type === 'change' ? <span className="tl-meta">{t('hist_card_changed_meta')}</span> : (
@@ -97,6 +121,58 @@ export default function History({ focus }) {
         </>
       )}
     </div>
+  )
+
+  // A reward row (v1.10): a mint sparkle, "Rewards", the pool kept with the note, the day's amount and the note time.
+  // It does not open; a tap goes to the Rewards page. No sentence, no hash, no explorer link.
+  const rewardRow = (r) => (
+    <li key={`rw-${r.day}`} className="tl-row reward po-rw-row">
+      <button type="button" className="tl-btn" onClick={() => go('poolRewards')}>
+        <span className="tl-logo" aria-hidden="true"><span className="tl-ic po-rw-ic"><Icon name="sparkle" size={18} /></span></span>
+        <span className="tl-main"><b>{t('po_row')}</b>{r.pool && <span className="tl-goal">{r.pool}</span>}</span>
+        <span className="tl-end"><span className="tl-amt po-rw-amt">{fmtEarned(r.nim, lang)} NIM</span><span className="tl-time">{fmtTime(r.noteAt, lang)}</span></span>
+      </button>
+    </li>
+  )
+
+  const actionRow = (e) => {
+    const openable = e.type === 'change' || !!e.tx
+    const open = openable && openId === e.id
+    return (
+      <li key={e.id} className={`tl-row ${e.type}${open ? ' open' : ''}`}>
+        {openable
+          ? <button type="button" className="tl-btn" aria-expanded={open} aria-controls={open ? `tl-d-${e.id}` : undefined} onClick={() => setOpenId(open ? null : e.id)}>{rowBody(e)}</button>
+          : <div className="tl-btn static">{rowBody(e)}</div>}
+        {open && details(e)}
+      </li>
+    )
+  }
+
+  const daySection = (s) => {
+    const added = dayDeposits(s.events)
+    // Rows for the day, newest first by time, with the reward row placed by its note time.
+    const rows = [
+      ...s.events.map((e) => ({ ms: Date.parse(e.at), node: actionRow(e) })),
+      ...(s.reward ? [{ ms: s.reward.noteAt, node: rewardRow(s.reward) }] : []),
+    ].sort((a, b) => b.ms - a.ms)
+    return (
+      <section key={s.key} className="tl-day-sec">
+        <div className="tl-day-head">
+          <h3 className="tl-day">{dayLabelFor(s.key, s.at)}</h3>
+          {added > 0 && <span className="tl-day-sum">{t('hist_day_added', { nim: fmtNim(added, lang) })}</span>}
+        </div>
+        <ol className="timeline">{rows.map((r) => r.node)}</ol>
+      </section>
+    )
+  }
+
+  // A slim folded row (All): the reward days that are not shown inline. A tap switches to the Rewards filter.
+  const gapRow = (g, i) => (
+    <button type="button" key={`gap-${i}`} className="po-rw-gap" onClick={() => setFilter('rw')}>
+      <span className="po-rw-gap-ic" aria-hidden="true"><Icon name="sparkle" size={14} /></span>
+      <span className="po-rw-gap-tx">{t('po_gap', { n: g.n })} · <b>{fmtEarned(g.nim, lang)} NIM</b></span>
+      <span className="chev" aria-hidden="true">›</span>
+    </button>
   )
 
   return (
@@ -118,43 +194,30 @@ export default function History({ focus }) {
           ))}
         </section>
 
-        {events.length === 0 ? (
+        {noHistory ? (
           <section className="hist-empty">
             <span className="hist-empty-ic" aria-hidden="true"><Icon name="tabHistory" size={28} /></span>
             <b>{t('hist_empty_title')}</b>
             <p>{t('hist_empty_body')}</p>
           </section>
         ) : (
-          <div className="tl-days">
-            {days.map((d) => {
-              const added = dayDeposits(d.events)
-              return (
-                <section key={d.key} className="tl-day-sec">
-                  <div className="tl-day-head">
-                    <h3 className="tl-day">{dayLabel(d)}</h3>
-                    {added > 0 && <span className="tl-day-sum">{t('hist_day_added', { nim: fmtNim(added, lang) })}</span>}
-                  </div>
-                  <ol className="timeline">
-                    {d.events.map((e) => {
-                      const openable = e.type === 'change' || !!e.tx
-                      const open = openable && openId === e.id
-                      return (
-                        <li key={e.id} className={`tl-row ${e.type}${open ? ' open' : ''}`}>
-                          {openable ? (
-                            <button type="button" className="tl-btn" aria-expanded={open} aria-controls={open ? `tl-d-${e.id}` : undefined}
-                              onClick={() => setOpenId(open ? null : e.id)}>
-                              {rowBody(e)}
-                            </button>
-                          ) : <div className="tl-btn static">{rowBody(e)}</div>}
-                          {open && details(e)}
-                        </li>
-                      )
-                    })}
-                  </ol>
-                </section>
-              )
-            })}
-          </div>
+          <>
+            <div className="po-chips" role="group">
+              {CHIPS.map(([key, label]) => (
+                <button type="button" key={key} className={`cat${filter === key ? ' on' : ''}`} onClick={() => setFilter(key)}>{t(label)}</button>
+              ))}
+            </div>
+            {sections.length === 0 ? (
+              <p className="small po-filter-empty">{t('po_filter_empty')}</p>
+            ) : (
+              <div className="tl-days">
+                {sections.map((s, i) => (s.kind === 'gap' ? gapRow(s, i) : daySection(s)))}
+              </div>
+            )}
+            {filter === 'rw' && rewardDays.length > shownRw && (
+              <button type="button" className="po-more" onClick={() => setShownRw((n) => n + RW_MORE)}>{t('po_more')}</button>
+            )}
+          </>
         )}
       </main>
     </>

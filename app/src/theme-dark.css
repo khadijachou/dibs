@@ -2336,3 +2336,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .bj-offer .small { margin: 0; color: var(--muted); }
 .bj-offer .bj-never { align-self: flex-start; width: auto; }
 .sc-link { display: inline-block; margin: 4px 0 0; padding: 0; background: none; border: 0; color: var(--teal); font: 500 var(--fs-meta)/var(--lh-meta) var(--font-body); text-decoration: none; cursor: pointer; }
+
+/* v1.10 "Your rewards" (part 3): the History reward row (mint sparkle and amount), reusing the timeline row. */
+.tl-row.reward .tl-ic { background: var(--teal-soft); color: var(--teal); }
+.tl-row.reward .tl-amt { color: var(--teal); }

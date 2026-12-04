@@ -99,6 +99,15 @@ test('stepsByDay folds several steps in a day into one row, newest first', () =>
   assert.deepEqual(rows.map((r) => Math.round(r.nim * 100) / 100), [1, 1.5]) // day2 +1 (newest first), day1 +1 and +0.5
 })
 
+test('stepsByDay keeps the day\'s latest note time and its pool (for the History reward row)', () => {
+  const d = (day, h) => new Date(2026, 10, day, h, 0).getTime()
+  const s = steps([pt(d(1, 9), 0, 'Garuda Pool'), pt(d(1, 18), 1, 'Mint Pool'), pt(d(2, 10), 2, 'Mint Pool')])
+  const rows = stepsByDay(s)
+  assert.equal(rows[1].noteAt, d(1, 18)) // day 1: the 18:00 note, not midnight
+  assert.equal(rows[1].pool, 'Mint Pool') // the pool kept with the latest note that day
+  assert.equal(rows[0].pool, 'Mint Pool')
+})
+
 // --- periodLine ---
 test('periodLine hidden with one point', () => {
   assert.equal(periodLine([pt(1, 5)], 5), null)

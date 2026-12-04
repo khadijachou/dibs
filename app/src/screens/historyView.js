@@ -20,3 +20,20 @@ export const UNLOCK_TITLE = { deactivate: 'hist_unlock_started', retire: 'hist_u
 // The action badge on the logo. A card change draws an SVG swap icon instead (History.jsx, v1.1.12); its glyph stays
 // here as the text fallback.
 export const BADGE = { deposit: '+', move: '⇄', unlock: '↧', withdraw: '↩', purchase: '✓', change: '⇄' }
+
+// v1.10 "Your rewards": the folding rule for the All filter. A reward row shows inline on a day the user did something,
+// plus today and yesterday; other reward days fold into ONE slim "gap" row between two shown days. Pure (tested).
+//   days  newest-first [{ key, hasAction, rewardNim }] (every day that has an action or a reward)
+//   -> newest-first [{ type:'day', key, reward: boolean } | { type:'gap', n, nim }]
+export function foldHistoryRewards(days = [], { today, yesterday } = {}) {
+  const out = []
+  let gap = null
+  const flush = () => { if (gap) { out.push({ type: 'gap', n: gap.n, nim: gap.nim }); gap = null } }
+  for (const d of days) {
+    const hasReward = Number(d.rewardNim) >= 0.01
+    if (d.hasAction || d.key === today || d.key === yesterday) { flush(); out.push({ type: 'day', key: d.key, reward: hasReward }) }
+    else if (hasReward) { gap = gap || { n: 0, nim: 0 }; gap.n += 1; gap.nim += Number(d.rewardNim) }
+  }
+  flush()
+  return out
+}
