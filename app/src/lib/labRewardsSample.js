@@ -6,6 +6,9 @@ const DAY = 864e5
 const HOUR = 36e5
 const r2 = (n) => Math.round(n * 100) / 100
 const startOfDay = (now) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+// `since` is an ISO string on a real wallet (lib/profileStats.js). Every sample passes it exactly that way, so the Lab
+// shows what a phone shows (a number used to work only by accident, and hid the empty-chart bug on a real wallet).
+const toISO = (ms) => new Date(ms).toISOString()
 
 // Sample goal objects, named through the app's own goal-name helper with the language (brand + short plan label), so
 // a By-goal row reads the same way (and in the same language) as a real goal card.
@@ -34,7 +37,7 @@ const goals3 = (total) => [
 ]
 
 const base = (now) => ({
-  earned: 0, since: startOfDay(now) - 40 * DAY, hasGap: false, inGoals: 20000, earnState: 'earning',
+  earned: 0, since: toISO(startOfDay(now) - 40 * DAY), hasGap: false, inGoals: 20000, earnState: 'earning',
   hasStaker: true, points: [], switching: false, switchPool: null, switchAt: null, nextAt: now + 5 * HOUR,
   isGaruda: true, poolHours: null, poolName: 'Garuda Pool', byGoalRows: [], byGoalCount: 0,
 })
@@ -57,7 +60,7 @@ function dropPoints(now) {
 // show. Lab only.
 export function threeWeeksBundle(now) {
   const iso = (d, h = 9) => new Date(startOfDay(now) - d * DAY + h * HOUR).toISOString()
-  const since = startOfDay(now) - 40 * DAY
+  const since = toISO(startOfDay(now) - 40 * DAY)
   const log = { since, points: ramp(now, 21, 800, 2400, 'Garuda Pool', [17, 11, 5]) }
   const mk = (id, brandKey, brandName, itemName, itemDetail, usd, target, deposits, extra = {}) => ({
     id, itemId: id, itemName, itemDetail, usd, faceValue: usd, region: null, currency: null, worksWith: null,
@@ -83,19 +86,19 @@ export const SAMPLES = [
     id: 'day-of-update', label: 'Day of the update (since)',
     // An existing user on the day of the update: the previous visit (two days earlier, seeded from dibs.lastEarned)
     // and today's read.
-    build: (now) => ({ ...base(now), earned: 2345, since: startOfDay(now) - 25 * DAY, points: [{ at: startOfDay(now) - 2 * DAY + 10 * HOUR, earned: 2300, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 2345, pool: 'Garuda Pool' }], byGoalRows: goals3(2345), byGoalCount: 3 }),
+    build: (now) => ({ ...base(now), earned: 2345, since: toISO(startOfDay(now) - 25 * DAY), points: [{ at: startOfDay(now) - 2 * DAY + 10 * HOUR, earned: 2300, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 2345, pool: 'Garuda Pool' }], byGoalRows: goals3(2345), byGoalCount: 3 }),
   },
   {
     id: 'new-saver', label: 'New saver (no dashed)',
-    build: (now) => { const s = startOfDay(now) - 5 * DAY + 10 * HOUR; return { ...base(now), earned: 3.4, inGoals: 300, since: s, points: [{ at: s, earned: 0, pool: 'Garuda Pool' }, { at: now - 2 * DAY, earned: 1.1, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 3.4, pool: 'Garuda Pool' }], byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 3.4 }], byGoalCount: 1 } },
+    build: (now) => { const s = startOfDay(now) - 5 * DAY + 10 * HOUR; return { ...base(now), earned: 3.4, inGoals: 300, since: toISO(s), points: [{ at: s, earned: 0, pool: 'Garuda Pool' }, { at: now - 2 * DAY, earned: 1.1, pool: 'Garuda Pool' }, { at: now - 60_000, earned: 3.4, pool: 'Garuda Pool' }], byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 3.4 }], byGoalCount: 1 } },
   },
   {
     id: 'with-drop', label: 'With a drop (two segments)',
-    build: (now) => ({ ...base(now), earned: 1200, since: startOfDay(now) - 20 * DAY, points: dropPoints(now), byGoalRows: goals3(1200), byGoalCount: 3 }),
+    build: (now) => ({ ...base(now), earned: 1200, since: toISO(startOfDay(now) - 20 * DAY), points: dropPoints(now), byGoalRows: goals3(1200), byGoalCount: 3 }),
   },
   {
     id: '30-days', label: '30 days and more (range control)',
-    build: (now) => ({ ...base(now), earned: 3000, since: startOfDay(now) - 45 * DAY, points: ramp(now, 35, 500, 3000, 'Garuda Pool', [30, 24, 17, 9, 3]), byGoalRows: goals3(3000), byGoalCount: 3 }),
+    build: (now) => ({ ...base(now), earned: 3000, since: toISO(startOfDay(now) - 45 * DAY), points: ramp(now, 35, 500, 3000, 'Garuda Pool', [30, 24, 17, 9, 3]), byGoalRows: goals3(3000), byGoalCount: 3 }),
   },
   {
     id: 'another-pool', label: 'Another pool (Siam, hours)',
@@ -128,5 +131,17 @@ export const SAMPLES = [
   {
     id: 'no-stake', label: 'No stake yet',
     build: (now) => ({ ...base(now), earned: 0, inGoals: 0, hasStaker: false, points: [], byGoalRows: [], byGoalCount: 0 }),
+  },
+  {
+    id: 'real-day-two', label: 'Real wallet, day two',
+    // A real wallet two days in, exactly as a phone gives it: `since` an ISO string 25 days ago (lib/profileStats.js),
+    // two points (yesterday and today), total 309, one goal (so no By goal section), pool Ritvars Staking. The chart
+    // draws a dashed line from the start date up to yesterday's point, then a mint dot at today.
+    build: (now) => ({
+      ...base(now), earned: 309, since: toISO(startOfDay(now) - 25 * DAY), nextAt: null, isGaruda: false, poolHours: 24,
+      poolName: 'Ritvars Staking', inGoals: 2000,
+      points: [{ at: now - 1 * DAY, earned: 300, pool: 'Ritvars Staking' }, { at: now - 60_000, earned: 309, pool: 'Ritvars Staking' }],
+      byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 309 }], byGoalCount: 1,
+    }),
   },
 ]

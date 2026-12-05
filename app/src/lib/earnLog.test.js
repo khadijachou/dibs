@@ -11,6 +11,7 @@ globalThis.localStorage = {
 const {
   addPoint, steps, segments, stepsByDay, periodLine, chartSeries, demoEarnLog,
   readLog, clearLog, noteVisit, CAP, STEP_MIN,
+  toMs, launchGrowth, earnedAtLaunch, _resetLaunch,
 } = await import('./earnLog.js')
 const { _resetLastVisit } = await import('./lastVisit.js')
 
@@ -20,7 +21,7 @@ const ADDR = 'NQ11 TEST ADDR 0000 0000 0000 0000 0000 0001'
 const SINCE = '2026-11-01T00:00:00.000Z'
 const pt = (at, earned, pool = 'Garuda Pool') => ({ at, earned, pool })
 
-beforeEach(() => { store.clear(); _resetLastVisit() })
+beforeEach(() => { store.clear(); _resetLastVisit(); _resetLaunch() })
 
 // --- addPoint ---
 test('addPoint day one with no previous visit makes one point', () => {
@@ -223,4 +224,101 @@ test('noteVisit seeds day one from dibs.lastEarned, then stops seeding', () => {
   assert.deepEqual(readLog(ADDR).points.map((p) => [p.at, p.earned]), [[500, 3], [10_000, 6]])
   noteVisit(ADDR, { earned: 7, since: SINCE, now: 10_000 + 2 * HOUR })
   assert.deepEqual(readLog(ADDR).points.map((p) => p.earned), [3, 6, 7]) // no second seed
+})
+
+// --- Bug 1: `since` as an ISO string (the empty chart on a real wallet) ---
+test('toMs: a number stays, an ISO string parses, anything else is null', () => {
+  assert.equal(toMs(1234), 1234)
+  assert.equal(toMs(SINCE), Date.parse(SINCE))
+  assert.equal(toMs(null), null)
+  assert.equal(toMs(undefined), null)
+  assert.equal(toMs('not a date'), null)
+  assert.equal(toMs(NaN), null)
+})
+
+test('chartSeries: an ISO since gives the same finite chart as the numeric since (the empty-chart bug)', () => {
+  const sinceMs = Date.parse(SINCE)
+  const points = [pt(sinceMs + 5 * DAY, 2), pt(sinceMs + 10 * DAY, 4)]
+  const now = sinceMs + 12 * DAY
+  const num = chartSeries(points, { since: sinceMs, total: 5, now })
+  const iso = chartSeries(points, { since: SINCE, total: 5, now })
+  assert.deepEqual(iso, num) // an ISO string draws exactly what a number draws
+  assert.ok(Number.isFinite(iso.x0) && Number.isFinite(iso.dashed.from.at)) // no NaN into the SVG
+})
+
+test('chartSeries: a null since falls back to the first point (finite x0)', () => {
+  const points = [pt(5 * DAY, 2), pt(10 * DAY, 4)]
+  const cs = chartSeries(points, { since: null, total: 5, now: 12 * DAY })
+  assert.equal(cs.x0, points[0].at)
+  assert.ok(Number.isFinite(cs.x0))
+})
+
+test('chartSeries: an unusable since string is treated as null, never NaN', () => {
+  const points = [pt(5 * DAY, 2), pt(10 * DAY, 4)]
+  const cs = chartSeries(points, { since: 'not a date', total: 5, now: 12 * DAY })
+  assert.equal(cs.x0, points[0].at)
+  assert.ok(Number.isFinite(cs.x0))
+})
+
+test('periodLine is since-free (it reads point.at): an ISO-since log still measures the period', () => {
+  const now = Date.now()
+  const points = [pt(now - 3 * DAY, 2), pt(now - 1 * DAY, 4)] // the log could carry an ISO since; periodLine never sees it
+  const r = periodLine(points, now)
+  assert.equal(r.kind, 'since')
+  assert.equal(r.nim, 2)
+  assert.ok(Number.isFinite(r.date))
+})
+
+test('addPoint: a saved ISO since and the same instant as a number do not restart the log', () => {
+  const saved = { since: SINCE, points: [pt(0, 5)] } // as written on a phone, an ISO since
+  const log = addPoint(saved, pt(3 * HOUR, 6), { since: Date.parse(SINCE) }) // same instant, different type
+  assert.deepEqual(log.points.map((p) => p.earned), [5, 6]) // kept and extended, not dropped to [6]
+})
+
+// --- Bug 2: the Home line once per launch (launchGrowth + earnedAtLaunch) ---
+test('launchGrowth: a rise is the growth; a drop, unknown or no previous is 0 (never negative)', () => {
+  assert.equal(launchGrowth(101.5, 100), 1.5)
+  assert.equal(launchGrowth(100, 100), 0)
+  assert.equal(launchGrowth(90, 100), 0) // a drop, never negative
+  assert.equal(launchGrowth(null, 100), 0)
+  assert.equal(launchGrowth(100, null), 0)
+  assert.equal(Math.round(launchGrowth(0.03, 0.02) * 100) / 100, 0.01) // 0.03 - 0.02 still counts as 0.01
+})
+
+test('Home line: a launch where the total grew reads the growth since the previous launch', () => {
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 1000 }) // previous launch
+  _resetLaunch() // a new launch
+  noteVisit(ADDR, { earned: 101.5, since: SINCE, now: 1000 + 3 * HOUR })
+  assert.equal(earnedAtLaunch(ADDR), 100) // the figure noted before this launch wrote its own
+  assert.equal(launchGrowth(101.5, earnedAtLaunch(ADDR)), 1.5)
+})
+
+test('Home line: a launch where the total did not grow shows nothing', () => {
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 1000 })
+  _resetLaunch()
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 1000 + 3 * HOUR })
+  assert.equal(launchGrowth(100, earnedAtLaunch(ADDR)), 0)
+})
+
+test('Home line: reopening within the hour (note replaced, not added) does not bring the line back', () => {
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 1000 })
+  _resetLaunch() // reopened
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 1000 + 10 * 60_000 }) // within the hour, unchanged
+  assert.equal(readLog(ADDR).points.length, 1) // the last point is replaced, not added
+  assert.equal(launchGrowth(100, earnedAtLaunch(ADDR)), 0) // still compares to the pre-launch 100
+})
+
+test('Home line: a first launch with a seeded log compares to the seed (dibs.lastEarned)', () => {
+  store.set('dibs.lastEarned', JSON.stringify({ value: 98, at: 500 }))
+  _resetLastVisit(); _resetLaunch()
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 10_000 }) // day one: seeds 98, then notes 100
+  assert.equal(earnedAtLaunch(ADDR), 98) // the seed is the previous figure
+  assert.equal(launchGrowth(100, earnedAtLaunch(ADDR)), 2)
+})
+
+test('Home line: a drop since the last launch shows nothing, never negative', () => {
+  noteVisit(ADDR, { earned: 100, since: SINCE, now: 1000 })
+  _resetLaunch()
+  noteVisit(ADDR, { earned: 90, since: SINCE, now: 1000 + 3 * HOUR })
+  assert.equal(launchGrowth(90, earnedAtLaunch(ADDR)), 0)
 })

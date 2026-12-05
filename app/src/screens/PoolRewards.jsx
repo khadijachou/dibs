@@ -212,10 +212,16 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
   const W = 300, H = 112, PAD = 8
   const sx = (at) => (cs.x1 === cs.x0 ? W : ((at - cs.x0) / (cs.x1 - cs.x0)) * W)
   const sy = (earned) => H - PAD - (earned / cs.yMax) * (H - 2 * PAD)
-  const line = (nodes) => nodes.map((p) => `${sx(p.at).toFixed(1)},${sy(p.earned).toFixed(1)}`).join(' ')
+  // Never emit NaN into the SVG: a node whose scaled coordinate is not finite is dropped, so a bad coordinate skips that
+  // part of the drawing instead of writing "NaN,NaN" (which drew nothing at all).
+  const xy = (p) => ({ x: sx(p.at), y: sy(p.earned) })
+  const finite = (c) => Number.isFinite(c.x) && Number.isFinite(c.y)
+  const line = (nodes) => nodes.map(xy).filter(finite).map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')
   const area = (nodes) => {
+    const cxy = nodes.map(xy).filter(finite)
+    if (cxy.length < 2) return ''
     const base = H - PAD
-    return `M ${sx(nodes[0].at).toFixed(1)},${base} L ${nodes.map((p) => `${sx(p.at).toFixed(1)},${sy(p.earned).toFixed(1)}`).join(' L ')} L ${sx(nodes[nodes.length - 1].at).toFixed(1)},${base} Z`
+    return `M ${cxy[0].x.toFixed(1)},${base} L ${cxy.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')} L ${cxy[cxy.length - 1].x.toFixed(1)},${base} Z`
   }
   // A solid run narrower than ~12 px (one point, or a visit the same day as the last note) draws no line and no fill,
   // only a small mint dot at its last point, so it never reads as a thin vertical sliver.
@@ -236,10 +242,10 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
         )}
       </div>
       <svg className="po-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-        {cs.dashed && <polyline className="po-svg-dash" fill="none" points={line([cs.dashed.from, cs.dashed.to])} />}
+        {cs.dashed && line([cs.dashed.from, cs.dashed.to]).includes(' ') && <polyline className="po-svg-dash" fill="none" points={line([cs.dashed.from, cs.dashed.to])} />}
         {segs.map(({ seg, thin }, i) => (thin ? null : <path key={`f${i}`} className="po-svg-fill" d={area(seg)} />))}
         {segs.map(({ seg, thin }, i) => (thin ? null : <polyline key={`l${i}`} className="po-svg-line" fill="none" pathLength="1" points={line(seg)} />))}
-        {segs.map(({ seg, thin }, i) => { const p = seg[seg.length - 1]; return thin ? <circle key={`d${i}`} className="po-svg-dot" cx={sx(p.at).toFixed(1)} cy={sy(p.earned).toFixed(1)} r="3" /> : null })}
+        {segs.map(({ seg, thin }, i) => { const c = xy(seg[seg.length - 1]); return thin && finite(c) ? <circle key={`d${i}`} className="po-svg-dot" cx={c.x.toFixed(1)} cy={c.y.toFixed(1)} r="3" /> : null })}
       </svg>
       <div className="po-chart-x">
         <span>{fmtShort(cs.x0, lang)}</span>

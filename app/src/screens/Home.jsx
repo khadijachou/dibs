@@ -14,7 +14,7 @@ import { planOf } from '../lib/pace.js'
 import { fmtDate, fmtEarned, fmtNim } from '../lib/format.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { useEarned } from '../lib/earned.js'
-import { steps, useEarnLog } from '../lib/earnLog.js'
+import { earnedAtLaunch, launchGrowth, steps, useEarnLog } from '../lib/earnLog.js'
 import { showEarned } from '../lib/greeting.js'
 import { labSample } from '../lib/labSample.js'
 import { getName } from '../lib/name.js'
@@ -86,14 +86,18 @@ export default function Home() {
 }
 
 // v1.10 "Your rewards": a quiet mint row under the goal cards, above the weekly recap. Opens the Rewards page. Shown
-// this launch when the step since the previous note is 0.01 NIM or more (same rule as showEarned). Hidden during a pool
+// only on a launch where the total grew since the previous launch (launchGrowth, 0.01 NIM or more, same threshold as
+// showEarned); it stays while the app is open and is gone next launch unless the total grew again. Hidden during a pool
 // switch, on a first visit, on hold, or when earned is unknown. No count, no pressure.
 function HomeRewardLine({ earned, switching }) {
   const { t, lang, address, go } = useApp()
   const sample = labSample()
-  const realLog = useEarnLog(address)
-  const log = sample?.log ?? realLog
-  const delta = steps(log?.points || []).at(-1)?.nim ?? 0
+  useEarnLog(address) // subscribe: re-render once this launch's visit is noted, so earnedAtLaunch is read fresh
+  // Real wallet: this launch's earned minus the figure noted before this launch wrote its note. The Lab sample has no
+  // launch capture, so it reads its sample log's last step instead (so the Lab Home sample keeps showing the line).
+  const delta = sample
+    ? (steps(sample.log?.points || []).at(-1)?.nim ?? 0)
+    : launchGrowth(earned?.earned, earnedAtLaunch(address))
   if (switching || earned?.earned == null || earned?.gap != null || earned?.state === 'first' || !showEarned(delta)) return null
   return (
     <button type="button" className="po-home" onClick={() => go('poolRewards')}>

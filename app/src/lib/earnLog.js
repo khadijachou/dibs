@@ -21,6 +21,16 @@ export const STEP_MIN = 0.01 // a step counts from 0.01 NIM
 const dayKey = (at) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const dayStart = (at) => { const d = new Date(at); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
 
+// `since` comes from lib/profileStats.js as an ISO string on a real wallet (new Date(now).toISOString()), but the Lab
+// and the tests pass a number. Turn it into milliseconds once, at the edge: a finite number stays, an ISO string is
+// parsed, anything unusable (null, NaN, an unparseable string) becomes null. The arithmetic below (and the chart) then
+// only ever works on a number, never on a string (which gave NaN and drew an empty chart).
+export function toMs(since) {
+  if (typeof since === 'number') return Number.isFinite(since) ? since : null
+  if (typeof since === 'string') { const t = Date.parse(since); return Number.isFinite(t) ? t : null }
+  return null
+}
+
 // --- Pure shaping helpers ---
 
 // Beyond the cap, thin points older than 60 days to the last one of each local day; if still over, drop the oldest.
@@ -50,7 +60,9 @@ export function addPoint(log, point, { since, prev = null, cap = CAP } = {}) {
     points.push(p)
     return { since, points }
   }
-  if (log.since !== since) return { since, points: [p] }
+  // Compare like with like: a log saved on a phone keeps its ISO `since`, so compare instants (toMs), not the raw
+  // string vs a number. The same base must not look "changed" and restart the log just because this release reads it.
+  if (toMs(log.since) !== toMs(since)) return { since, points: [p] }
   const points = log.points.slice()
   const last = points[points.length - 1]
   if (last && p.at - last.at < HOUR) points[points.length - 1] = p
@@ -116,12 +128,24 @@ export function periodLine(points = [], now = Date.now()) {
   return nim >= STEP_MIN ? { kind: 'since', nim, date: first.at } : null
 }
 
+// The Home "+X NIM earned since your last visit" growth: this launch's earned total minus the figure noted before this
+// launch wrote its own note (earnedAtLaunch). It is a real rise, so it shows once on a launch where the total grew, and
+// is gone next launch unless it grew again. Returns 0 (no line) on a first launch (no previous figure), when earned is
+// unknown, or on a drop (never negative). Pair with showEarned() (lib/greeting.js) for the 0.01 NIM threshold.
+export function launchGrowth(earned, previous) {
+  const e = Number(earned)
+  if (earned == null || !Number.isFinite(e) || previous == null || !Number.isFinite(Number(previous))) return 0
+  const g = Math.round((e - Number(previous)) * 1e6) / 1e6 // rounded so 0.03 - 0.02 still counts as 0.01
+  return g > 0 ? g : 0
+}
+
 // Data for the "Adding up" chart. Returns raw { at, earned } nodes (the component scales them with x0/x1/yMax):
 //   dashed:   { from:{at:since,earned:0}, to:first point } or null (a new user, or the 30 d range)
 //   segments: solid runs, the last ending at { at: now, earned: total }
 export function chartSeries(points = [], { since, total = 0, now = Date.now(), range = 'all' } = {}) {
   const t = Math.max(0, Number(total) || 0)
-  const x0 = range === '30d' ? now - 30 * DAY : (since ?? (points[0]?.at ?? now))
+  const s = toMs(since) // milliseconds, so x0 and the dashed origin are numbers (an ISO string gave NaN before)
+  const x0 = range === '30d' ? now - 30 * DAY : (s ?? (points[0]?.at ?? now))
   const x1 = now
   const used = range === '30d' ? points.filter((p) => p.at >= x0) : points
   const yMax = Math.max(t, ...used.map((p) => p.earned), STEP_MIN)
@@ -132,8 +156,8 @@ export function chartSeries(points = [], { since, total = 0, now = Date.now(), r
   let dashed = null
   if (range !== '30d') {
     const first = points[0]
-    const newUser = !first || (first.earned < STEP_MIN && first.at - (since ?? first.at) < HOUR)
-    if (!newUser) dashed = { from: { at: since ?? first.at, earned: 0 }, to: { at: first.at, earned: first.earned } }
+    const newUser = !first || (first.earned < STEP_MIN && first.at - (s ?? first.at) < HOUR)
+    if (!newUser) dashed = { from: { at: s ?? first.at, earned: 0 }, to: { at: first.at, earned: first.earned } }
   }
   return { x0, x1, yMax, dashed, segments: segs }
 }
@@ -173,10 +197,25 @@ export function clearLog(address) {
 
 const notify = () => { try { window.dispatchEvent(new Event('dibs:earnlog')) } catch { /* no window in tests */ } }
 
+// The earned figure last noted BEFORE this launch wrote its own note, per address, captured once per launch. The Home
+// line (launchGrowth) compares this launch's earned to it, so "+X since your last visit" shows only on a launch where
+// the total actually grew. Same idea as previousEarned (lib/lastVisit.js): when there is no log yet, fall back to
+// dibs.lastEarned, the very figure addPoint would seed day one from, so the first launch still reads a real previous.
+let launchEarned = {}
+function markLaunchEarned(address) {
+  if (!address || address in launchEarned) return // once per launch, before the first write replaces the last point
+  const pts = readLog(address)?.points || []
+  const prev = pts.length ? pts[pts.length - 1].earned : (previousEarned()?.value ?? null)
+  launchEarned[address] = Number.isFinite(Number(prev)) ? Number(prev) : null
+}
+export const earnedAtLaunch = (address) => (address && address in launchEarned ? launchEarned[address] : null)
+export function _resetLaunch() { launchEarned = {} } // test helper: a new launch
+
 // Note a visit from the same read that calls recordEarned (App.jsx). Reliable = earned is a number, no stake gap, no
 // pool switch under way, nothing settling (settling already makes earned null). Nothing is noted otherwise.
 export function noteVisit(address, { earned, since, pool = null, reliable = true, now = Date.now() } = {}) {
   if (!address || !reliable || earned == null || !Number.isFinite(Number(earned)) || !since) return readLog(address)
+  markLaunchEarned(address) // remember the previously noted earned, once per launch, before this write (Home line)
   const log = readLog(address)
   const prev = log ? null : previousEarned() // seed from dibs.lastEarned only on day one
   const next = addPoint(log, { at: now, earned: Number(earned), pool }, { since, prev })
