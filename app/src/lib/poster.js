@@ -343,41 +343,50 @@ const imgSinceDate = (since, lang) =>
 const imgAxisDate = (ms, lang) =>
   new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' }).format(new Date(ms)).replace(NNBSP, ' ')
 
-// Draws the "Adding up" curve inside a box: dashed from the start date to the first note, solid after, a dot at today.
-// No values on the axis, only the start date and po_today. Pure canvas, from chartSeries (handles an ISO `since`).
+// A darker mint for the dashed run, measured off the approved image; the solid line keeps the brighter MINT.
+const DASH = '#2b9670'
+const AXIS = '#adaab4'
+
+// Draws the "Adding up" curve inside a box, to match the approved share image: a thin baseline under the whole chart,
+// a mint dashed run from the start date to the first note, a thicker solid line with a mint gradient fill fading to
+// nothing at the bottom, and a dot at today. The axis shows only the start date and po_today, both the same light grey.
+// Pure canvas, from chartSeries (handles an ISO `since`).
 function drawRewardsCurve(ctx, { points, since, total, now }, box, t, lang) {
   const { x, y, w, h } = box
   const cs = chartSeries(points, { since, total, now })
   const PAD = 18
   const sx = (at) => (cs.x1 === cs.x0 ? x + w : x + ((at - cs.x0) / (cs.x1 - cs.x0)) * w)
   const sy = (e) => y + PAD + (1 - Math.min(1, (e || 0) / cs.yMax)) * (h - 2 * PAD)
+  const base = y + h - PAD
   const finite = (p) => Number.isFinite(sx(p.at)) && Number.isFinite(sy(p.earned))
-  // The dashed run, from the origin (earned 0) to the first note.
+  // A thin baseline under the whole chart, from the start date to today.
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2
+  ctx.beginPath(); ctx.moveTo(x, base + 1); ctx.lineTo(x + w, base + 1); ctx.stroke(); ctx.restore()
+  // The dashed run (mint), from the origin (earned 0) to the first note.
   if (cs.dashed && finite(cs.dashed.from) && finite(cs.dashed.to)) {
-    ctx.save(); ctx.setLineDash([7, 9]); ctx.strokeStyle = '#6f6b79'; ctx.lineWidth = 3
+    ctx.save(); ctx.setLineDash([5, 16]); ctx.lineCap = 'round'; ctx.strokeStyle = DASH; ctx.lineWidth = 6
     ctx.beginPath(); ctx.moveTo(sx(cs.dashed.from.at), sy(cs.dashed.from.earned)); ctx.lineTo(sx(cs.dashed.to.at), sy(cs.dashed.to.earned)); ctx.stroke(); ctx.restore()
   }
-  // The solid runs with a soft fill under them.
+  // The solid runs with a mint gradient fill (strong near the line, fading to nothing at the bottom).
+  const grad = ctx.createLinearGradient(0, y, 0, base)
+  grad.addColorStop(0, 'rgba(43,196,143,.30)'); grad.addColorStop(1, 'rgba(43,196,143,0)')
   for (const seg of cs.segments) {
     const pts = seg.filter(finite)
     if (pts.length < 2) continue
-    ctx.beginPath(); ctx.moveTo(sx(pts[0].at), y + h - PAD)
+    ctx.beginPath(); ctx.moveTo(sx(pts[0].at), base)
     for (const p of pts) ctx.lineTo(sx(p.at), sy(p.earned))
-    ctx.lineTo(sx(pts[pts.length - 1].at), y + h - PAD); ctx.closePath()
-    ctx.fillStyle = 'rgba(43, 196, 143, .14)'; ctx.fill()
+    ctx.lineTo(sx(pts[pts.length - 1].at), base); ctx.closePath()
+    ctx.fillStyle = grad; ctx.fill()
     ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(sx(p.at), sy(p.earned)) : ctx.moveTo(sx(p.at), sy(p.earned))))
-    ctx.strokeStyle = MINT; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke()
+    ctx.strokeStyle = MINT; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke()
   }
-  // The dot at today (the last point of the last solid run).
+  // The dot at today (larger, no ring).
   const last = cs.segments[cs.segments.length - 1]?.filter(finite).at(-1)
-  if (last) {
-    ctx.beginPath(); ctx.arc(sx(last.at), sy(last.earned), 11, 0, 2 * Math.PI)
-    ctx.fillStyle = MINT; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1B1920'; ctx.stroke()
-  }
-  // The axis: the start date on the left, po_today on the right. No values.
-  ctx.font = '600 30px Inter, sans-serif'; ctx.textBaseline = 'alphabetic'
-  ctx.textAlign = 'left'; ctx.fillStyle = SMALL; ctx.fillText(imgAxisDate(cs.x0, lang), x, y + h + 40)
-  ctx.textAlign = 'right'; ctx.fillStyle = MINT; ctx.fillText(t('po_today'), x + w, y + h + 40)
+  if (last) { ctx.beginPath(); ctx.arc(sx(last.at), sy(last.earned), 13, 0, 2 * Math.PI); ctx.fillStyle = MINT; ctx.fill() }
+  // The axis: the start date and po_today, both the same light grey, regular weight, at the chart edges.
+  ctx.font = '400 30px Inter, sans-serif'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = AXIS
+  ctx.textAlign = 'left'; ctx.fillText(imgAxisDate(cs.x0, lang), x, base + 52)
+  ctx.textAlign = 'right'; ctx.fillText(t('po_today'), x + w, base + 52)
   ctx.textAlign = 'center'
 }
 
@@ -390,8 +399,9 @@ export async function drawRewardsPoster({ earned, since, pool, points = [], t, l
   canvas.width = W; canvas.height = H
   const ctx = canvas.getContext('2d')
   ctx.fillStyle = '#1B1920'; ctx.fillRect(0, 0, W, H)
-  const glow = ctx.createRadialGradient(W / 2, 360, 0, W / 2, 360, 620)
-  glow.addColorStop(0, 'rgba(232,72,42,.18)'); glow.addColorStop(1, 'rgba(232,72,42,0)')
+  // A soft mint (teal) glow behind the top half, on the dark ink.
+  const glow = ctx.createRadialGradient(W / 2, 400, 0, W / 2, 400, 680)
+  glow.addColorStop(0, 'rgba(21,137,106,.26)'); glow.addColorStop(1, 'rgba(21,137,106,0)')
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
 
@@ -399,32 +409,33 @@ export async function drawRewardsPoster({ earned, since, pool, points = [], t, l
   const wmH = 70, wmW = Math.round(wmH * 360 / 139)
   ctx.drawImage(await svgImage(wordmarkSvg()), (W - wmW) / 2, 96, wmW, wmH)
 
-  // Label, then the total in mint (whole NIM with its plus sign), then the earned-since line.
+  // Label, then the big total in mint (whole NIM with its plus sign), then the earned-since line in near-white.
   ctx.fillStyle = SMALL; ctx.font = '600 38px Inter, sans-serif'
   ctx.fillText(t('po_img_label'), W / 2, 248)
   ctx.fillStyle = MINT
   const totalText = `+${fmtNim(Math.max(0, Number(earned) || 0), lang)} NIM`
-  fitText(ctx, totalText, { weight: 700, size: 104, family: 'Poppins, sans-serif', maxWidth: 940 })
-  ctx.fillText(totalText, W / 2, 372)
-  ctx.fillStyle = SECONDARY
-  fitText(ctx, t('po_img_earned', { date: imgSinceDate(since, lang) }), { weight: 400, size: 36, family: 'Inter, sans-serif', maxWidth: 980 })
-  ctx.fillText(t('po_img_earned', { date: imgSinceDate(since, lang) }), W / 2, 436)
+  fitText(ctx, totalText, { weight: 700, size: 130, family: 'Poppins, sans-serif', maxWidth: 700 })
+  ctx.fillText(totalText, W / 2, 388)
+  ctx.fillStyle = CREAM
+  fitText(ctx, t('po_img_earned', { date: imgSinceDate(since, lang) }), { weight: 400, size: 40, family: 'Inter, sans-serif', maxWidth: 980 })
+  ctx.fillText(t('po_img_earned', { date: imgSinceDate(since, lang) }), W / 2, 462)
 
-  // The curve.
-  drawRewardsCurve(ctx, { points, since, total: Math.max(0, Number(earned) || 0), now }, { x: 90, y: 500, w: W - 180, h: 420 }, t, lang)
+  // The curve (inset, x 130 to 950).
+  drawRewardsCurve(ctx, { points, since, total: Math.max(0, Number(earned) || 0), now }, { x: 130, y: 535, w: 820, h: 382 }, t, lang)
 
-  // The pool line, then the one small note.
+  // The pool line, then the one small, dim note.
   ctx.fillStyle = CREAM
   const poolText = t('po_img_pool', { pool })
-  fitText(ctx, poolText, { weight: 600, size: 44, family: 'Poppins, sans-serif', maxWidth: 940 })
-  ctx.fillText(poolText, W / 2, 1040)
-  ctx.fillStyle = SMALL
-  fitText(ctx, t('po_img_note'), { weight: 400, size: 34, family: 'Inter, sans-serif', maxWidth: 980 })
-  ctx.fillText(t('po_img_note'), W / 2, 1104)
+  fitText(ctx, poolText, { weight: 600, size: 40, family: 'Poppins, sans-serif', maxWidth: 940 })
+  ctx.fillText(poolText, W / 2, 1049)
+  ctx.fillStyle = '#86838f'
+  fitText(ctx, t('po_img_note'), { weight: 400, size: 30, family: 'Inter, sans-serif', maxWidth: 980 })
+  ctx.fillText(t('po_img_note'), W / 2, 1103)
 
-  // The one-tap link (without https://), then the tagline at the bottom.
-  ctx.fillStyle = SECONDARY; ctx.font = '600 32px Inter, sans-serif'
-  ctx.fillText(SITE.replace(/^https?:\/\//, ''), W / 2, 1184)
+  // The one-tap link (without https://), regular weight and light grey, sitting just above the tagline.
+  ctx.fillStyle = SECONDARY
+  fitText(ctx, SITE.replace(/^https?:\/\//, ''), { weight: 400, size: 30, family: 'Inter, sans-serif', maxWidth: 940 })
+  ctx.fillText(SITE.replace(/^https?:\/\//, ''), W / 2, 1218)
   drawTagline(ctx, t)
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Poster failed'))), 'image/png'))
 }
