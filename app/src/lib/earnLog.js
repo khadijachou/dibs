@@ -80,6 +80,11 @@ export function steps(points = []) {
   return out
 }
 
+// Is a solid run too thin to draw as a line and a fill (it would read as a vertical sliver or bar)? A run of one point
+// always is; otherwise it is when it spans fewer than minPx on screen. Shared by the Rewards page (SVG, ~12 px on its
+// 300-wide chart) and the share poster (~40 px on the 1080 image), so the rule lives in one place.
+export const thinSegment = (pointCount, spanPx, minPx) => pointCount < 2 || !(spanPx >= minPx)
+
 // Split the points into solid runs, a new run starting at each drop (so the chart never draws a line down).
 export function segments(points = []) {
   const out = []

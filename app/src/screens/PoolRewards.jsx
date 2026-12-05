@@ -15,7 +15,7 @@ import { timeText } from '../components/ReleaseClock.jsx'
 import { clockTime } from '../components/releaseTime.js'
 import { useSwitchGate } from '../components/SwitchPool.jsx'
 import { fmtEarned, fmtNim } from '../lib/format.js'
-import { chartSeries, demoEarnLog, nearestRead, periodLine, readablePoints, steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
+import { chartSeries, demoEarnLog, nearestRead, periodLine, readablePoints, steps, stepsByDay, thinSegment, useEarnLog } from '../lib/earnLog.js'
 import { detailText, itemName } from '../lib/itemName.js'
 import { goalBrand } from './Home.jsx'
 
@@ -250,10 +250,10 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
     return `M ${cxy[0].x.toFixed(1)},${base} L ${cxy.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')} L ${cxy[cxy.length - 1].x.toFixed(1)},${base} Z`
   }
   // A solid run narrower than ~12 px (one point, or a visit the same day as the last note) draws no line and no fill,
-  // only a small mint dot at its last point, so it never reads as a thin vertical sliver.
+  // only a small mint dot at its last point, so it never reads as a thin vertical sliver (lib/earnLog.js thinSegment).
   const segs = cs.segments.map((seg) => {
     const span = sx(seg[seg.length - 1].at) - sx(seg[0].at)
-    return { seg, thin: seg.length < 2 || span < 12 }
+    return { seg, thin: thinSegment(seg.length, span, 12) }
   })
   const threeOrFewer = points.length <= 3
 

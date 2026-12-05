@@ -12,7 +12,7 @@ const {
   addPoint, steps, segments, stepsByDay, periodLine, chartSeries, demoEarnLog,
   readLog, clearLog, noteVisit, CAP, STEP_MIN,
   toMs, launchGrowth, earnedAtLaunch, _resetLaunch,
-  readablePoints, nearestRead, weekGrowth,
+  readablePoints, nearestRead, weekGrowth, thinSegment,
 } = await import('./earnLog.js')
 const { _resetLastVisit } = await import('./lastVisit.js')
 
@@ -407,4 +407,26 @@ test('weekGrowth: fewer than two notes and no note just before gives null', () =
 test('weekGrowth: an empty log or bad bounds gives null, never a guess', () => {
   assert.equal(weekGrowth([], WS, WE), null)
   assert.equal(weekGrowth([pt(WS + DAY, 10)], null, WE), null)
+})
+
+// --- thinSegment: the shared "too thin to draw a line and fill" rule (v1.10.2) ---
+test('thinSegment: a single point (or none) is always thin', () => {
+  assert.equal(thinSegment(1, 999, 40), true)
+  assert.equal(thinSegment(0, 999, 40), true)
+})
+
+test('thinSegment: thin by width, at the page (12) and the poster (80) thresholds', () => {
+  assert.equal(thinSegment(3, 33, 80), true)  // a one-day run on the poster
+  assert.equal(thinSegment(4, 66, 80), true)  // a two-day run on the poster
+  assert.equal(thinSegment(2, 11, 12), true)  // same-day visit on the page
+})
+
+test('thinSegment: a normal-width run is not thin; the threshold itself is not thin', () => {
+  assert.equal(thinSegment(3, 123, 80), false) // the drop sample's wider second segment draws
+  assert.equal(thinSegment(2, 80, 80), false)  // exactly minPx draws
+  assert.equal(thinSegment(2, 12, 12), false)
+})
+
+test('thinSegment: a non-finite span counts as thin, never draws a bad bar', () => {
+  assert.equal(thinSegment(2, NaN, 40), true)
 })

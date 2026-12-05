@@ -200,6 +200,20 @@ const RAW = [
       byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 309 }], byGoalCount: 1,
     }),
   },
+  {
+    id: 'three-days', label: 'Three days after a long dashed part',
+    // A long dashed run (25 days), then three notes on three days in a row: the solid run spans about two days, wider
+    // than the thin-bar threshold, so it draws as a short line with the dot on it (no bar, no sliver).
+    build: (now) => ({
+      ...base(now), earned: 309, since: toISO(startOfDay(now) - 25 * DAY), inGoals: 2000,
+      points: [
+        { at: startOfDay(now) - 2 * DAY + 10 * HOUR, earned: 260, pool: 'Garuda Pool' },
+        { at: startOfDay(now) - 1 * DAY + 10 * HOUR, earned: 285, pool: 'Garuda Pool' },
+        { at: now - 60_000, earned: 309, pool: 'Garuda Pool' },
+      ],
+      byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 309 }], byGoalCount: 1,
+    }),
+  },
 ]
 
 // Each sample's build result passes through finalize(), so every full-state sample carries a grow-badge record (and

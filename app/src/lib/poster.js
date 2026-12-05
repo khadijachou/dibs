@@ -3,7 +3,7 @@ import { medalSvg } from '../components/Badge.jsx'
 import { CORAL, CREAM, IBS, MARK_RIBBON, MARK_RING } from '../components/ui.jsx'
 import { copyText } from './clipboard.js'
 import { OPEN_IN_NIMIQ_PAY } from './config.js'
-import { chartSeries } from './earnLog.js'
+import { chartSeries, thinSegment } from './earnLog.js'
 import { fmtNim } from './format.js'
 
 const W = 1080
@@ -362,17 +362,27 @@ function drawRewardsCurve(ctx, { points, since, total, now }, box, t, lang) {
   // A thin baseline under the whole chart, from the start date to today.
   ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 2
   ctx.beginPath(); ctx.moveTo(x, base + 1); ctx.lineTo(x + w, base + 1); ctx.stroke(); ctx.restore()
-  // The dashed run (mint), from the origin (earned 0) to the first note.
-  if (cs.dashed && finite(cs.dashed.from) && finite(cs.dashed.to)) {
+  // A mint dashed line between two measured points (the start-to-first-note run, and the continuation to the dot when
+  // the solid is too thin to draw). Both ends are measured, so a dashed line stays honest.
+  const drawDash = (a, b) => {
     ctx.save(); ctx.setLineDash([5, 16]); ctx.lineCap = 'round'; ctx.strokeStyle = DASH; ctx.lineWidth = 6
-    ctx.beginPath(); ctx.moveTo(sx(cs.dashed.from.at), sy(cs.dashed.from.earned)); ctx.lineTo(sx(cs.dashed.to.at), sy(cs.dashed.to.earned)); ctx.stroke(); ctx.restore()
+    ctx.beginPath(); ctx.moveTo(sx(a.at), sy(a.earned)); ctx.lineTo(sx(b.at), sy(b.earned)); ctx.stroke(); ctx.restore()
   }
-  // The solid runs with a mint gradient fill (strong near the line, fading to nothing at the bottom).
+  // The dashed run (mint), from the origin (earned 0) to the first note.
+  if (cs.dashed && finite(cs.dashed.from) && finite(cs.dashed.to)) drawDash(cs.dashed.from, cs.dashed.to)
+  // The solid runs with a mint gradient fill (strong near the line, fading to nothing at the bottom). A run only a day or
+  // two wide (about 80 px on the 1080 image), or a single point, would read as a tall mint bar at this scale, so it draws
+  // no fill and no line (the same idea as the Rewards page's thin rule). When the whole solid history is one such thin
+  // run, the dashed line is continued from the first note to the dot at today, so the line meets the dot with no gap.
   const grad = ctx.createLinearGradient(0, y, 0, base)
   grad.addColorStop(0, 'rgba(43,196,143,.30)'); grad.addColorStop(1, 'rgba(43,196,143,0)')
   for (const seg of cs.segments) {
     const pts = seg.filter(finite)
     if (pts.length < 2) continue
+    if (thinSegment(pts.length, sx(pts[pts.length - 1].at) - sx(pts[0].at), 80)) {
+      if (cs.segments.length === 1 && cs.dashed) drawDash(pts[0], pts[pts.length - 1])
+      continue
+    }
     ctx.beginPath(); ctx.moveTo(sx(pts[0].at), base)
     for (const p of pts) ctx.lineTo(sx(p.at), sy(p.earned))
     ctx.lineTo(sx(pts[pts.length - 1].at), base); ctx.closePath()
