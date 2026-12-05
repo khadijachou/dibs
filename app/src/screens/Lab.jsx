@@ -15,11 +15,22 @@ import { SAMPLES, recapBundle, threeWeeksBundle } from '../lib/labRewardsSample.
 import { setLabSample } from '../lib/labSample.js'
 import History from './History.jsx'
 import Home from './Home.jsx'
+import RewardMoment from '../components/RewardMoment.jsx'
+
+// v1.10.3 "Reward moment": sample popups, Lab-only. Each is the growth since the last visit, the pool name, and any
+// staking badge folded in. preview skips the day write, so a Lab run never touches the real once-a-day gate.
+const RM_SAMPLES = [
+  { id: 'rm-300', label: 'Reward popup: 300 NIM saver (+0.12)', props: { growth: 0.12, pool: 'Garuda Pool', badge: null } },
+  { id: 'rm-garuda', label: 'Reward popup: Garuda saver (+21)', props: { growth: 21, pool: 'Garuda Pool', badge: null } },
+  { id: 'rm-orchard', label: 'Reward popup: just earned Orchard', props: { growth: 34, pool: 'Garuda Pool', badge: 'orchard' } },
+  { id: 'rm-long', label: 'Reward popup: long pool name', props: { growth: 21, pool: 'nim.re Staking Pool', badge: null } },
+]
 
 export default function Lab() {
   const { address, walletAddress, t, lang } = useApp()
   const [sample, setSample] = useState(null) // v1.10 part 2b: a Rewards-page sample open, by index
   const [po3, setPo3] = useState(null) // v1.10 part 3: a real screen open with the Three weeks sample bundle
+  const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
   useEffect(() => () => setLabSample(null), []) // clear the in-memory sample when the Lab leaves
   const [log, setLog] = useState([])
   const [invoice, setInvoice] = useState('')
@@ -267,6 +278,16 @@ export default function Lab() {
       </section>
 
       <section className="card">
+        <h2>Reward moment (popup)</h2>
+        <p className="small">v1.10.3: the once-a-day reward popup, in each state. Lab-only; the day is not marked and nothing is read or written.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          {RM_SAMPLES.map((s) => (
+            <button type="button" key={s.id} className="btn small ghost" onClick={() => setRm(s.props)}>{s.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
         <h2>Rewards in context (samples)</h2>
         <p className="small">v1.10 part 3: History, Home and a goal screen with the Three weeks sample. Lab-only, in memory.</p>
         <div className="btns" style={{ flexWrap: 'wrap' }}>
@@ -425,6 +446,7 @@ export default function Lab() {
           <a className="btn small ghost" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href="#">Back to app</a>
         </div>
       </section>
+      {rm && <RewardMoment growth={rm.growth} pool={rm.pool} badge={rm.badge} preview onClose={() => setRm(null)} onSee={() => setRm(null)} />}
     </main>
   )
 }

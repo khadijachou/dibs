@@ -189,6 +189,15 @@
 :where(:root[data-theme="light"]) .wb { background: rgba(251, 246, 239, .62); }
 @media (prefers-reduced-motion: reduce) { :where(:root[data-theme="light"]) .wb { background: rgba(251, 246, 239, .9); } }
 :where(:root[data-theme="light"]) .wb-kept { color: #906607; }
+/* Reward moment (v1.10.3): a cream veil, the card pale mint to white, the amount #137b5f, leaves #15896A and a darker butter. */
+:where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .62); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .92); } }
+:where(:root[data-theme="light"]) .po-m-card { background: linear-gradient(#e7f5ef, #ffffff 46%); border-color: #d9e7e1; box-shadow: 0 24px 60px rgba(35, 33, 43, .18); }
+:where(:root[data-theme="light"]) .po-m-amount, :where(:root[data-theme="light"]) .po-m-amount small { color: #137b5f; }
+:where(:root[data-theme="light"]) .po-m-chip { background: rgba(21, 137, 106, .14); color: #137b5f; }
+:where(:root[data-theme="light"]) .po-m-line { color: #5c5866; }
+:where(:root[data-theme="light"]) .po-m-leaf-mint path { fill: #15896A; }
+:where(:root[data-theme="light"]) .po-m-leaf-butter path { fill: #e0a62c; }
 :where(:root[data-theme="light"]) .wb-status { color: var(--cream); }
 :where(:root[data-theme="light"]) .hiw { background: rgba(35, 33, 43, .38); }
 :where(:root[data-theme="light"]) .hiw-card { background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(35, 33, 43, .16); }

@@ -14,6 +14,8 @@ import { playTing } from '../lib/sound.js'
 const SHOW_MS = 4000
 const FIRST_LOOK_MS = 400 // a "Dibs!" stamp that is mounting right now is seen at the first check
 const dibsStampOn = () => Boolean(document.querySelector('.stamp'))
+// The reward moment (v1.10.3) comes before any badge band: wait while its popup is on screen.
+const rewardMomentOn = () => Boolean(document.querySelector('.po-m-bg'))
 const codeEntranceOn = () => Boolean(document.querySelector('.done-screen.done-enter'))
 const onCodeScreen = () => Boolean(document.querySelector('.done-screen'))
 
@@ -27,6 +29,7 @@ export default function BadgeStamp({ id, isBlocked, onDone }) {
     let timer
     const tryShow = () => {
       if (isBlocked()) { timer = setTimeout(tryShow, 1000); return }
+      if (rewardMomentOn()) { timer = setTimeout(tryShow, 250); return } // the reward popup shows first
       if (dibsStampOn()) { timer = setTimeout(tryShow, 250); return }
       if (codeEntranceOn()) { timer = setTimeout(tryShow, 250); return } // let the code screen entrance settle first
       setLow(onCodeScreen())

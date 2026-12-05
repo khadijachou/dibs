@@ -9,6 +9,8 @@ import { enabled as friendsEnabled, isOn as friendsIsOn, getVis as friendsVis, v
 
 // Sound is on unless the user turned it off: dibs.sound missing (a new user) = on, as in lib/sound.js.
 const soundOn = () => { try { return localStorage.getItem('dibs.sound') !== 'off' } catch { return true } }
+// Reward moments (v1.10.3): on unless turned off, dibs.rewardMoment missing = on, like Sound.
+const momentOn = () => { try { return localStorage.getItem('dibs.rewardMoment') !== 'off' } catch { return true } }
 
 // A half-filled circle for Auto (the Icon set has no such glyph): a plain inline SVG, like the others in ui.jsx.
 const AutoThemeIcon = () => (
@@ -28,12 +30,18 @@ export default function Preferences() {
   const showWho = friendsEnabled() && friendsIsOn()
   const whoN = visSummary(friendsVis()).n
   const [sound, setSound] = useState(soundOn)
+  const [moment, setMoment] = useState(momentOn)
   const [theme, setThemeState] = useState(getThemeChoice) // the stored choice: 'dark', 'light' or 'auto'
   const currency = useCurrencyChoice()
   const toggleSound = () => {
     const next = !sound
     try { localStorage.setItem('dibs.sound', next ? 'on' : 'off') } catch { /* private mode */ }
     setSound(next)
+  }
+  const toggleMoment = () => {
+    const next = !moment
+    try { localStorage.setItem('dibs.rewardMoment', next ? 'on' : 'off') } catch { /* private mode */ }
+    setMoment(next)
   }
   return (
     <>
@@ -67,6 +75,11 @@ export default function Preferences() {
               {sound && <button type="button" className="sound-test" aria-label={t('sound_test')} onClick={() => { audioContext(); playTing() }}><Icon name="speaker" size={18} /></button>}
               <button type="button" role="switch" aria-checked={sound} aria-label={t('more_sound')} className={`switch${sound ? ' on' : ''}`} onClick={toggleSound}><i /></button>
             </span>
+          </div>
+          {/* Reward moments (v1.10.3): the once-a-day popup when the pool added to your savings since your last visit. */}
+          <div className="set-row stats-row">
+            <span><b>{t('po_m_pref')}</b><small>{t('po_m_pref_sub')}</small></span>
+            <button type="button" role="switch" aria-checked={moment} aria-label={t('po_m_pref')} className={`switch${moment ? ' on' : ''}`} onClick={toggleMoment}><i /></button>
           </div>
           <StatsSetting />
           {showWho && (

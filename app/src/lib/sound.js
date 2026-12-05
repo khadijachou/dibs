@@ -375,6 +375,16 @@ export const SOUNDS = {
       note(ctx, out, t0 + 0.08, { f: 2637, peak: 0.06, attack: 0.006, decay: 0.6 }),
     )
   },
+  // Reward moment (v1.10.3): a soft rising C major triad C5 E5 G5, with a quiet C6 under the last note. Three sine
+  // notes 8 ms attack, ~280 ms decay, peak 0.14; about 0.85 s total. No repeat, no loop. Synced with the count-up.
+  reward(ctx, out, t0) {
+    let end = t0
+    ;[[523.25, 0.12], [659.25, 0.34], [783.99, 0.56]].forEach(([f, dt]) => {
+      end = Math.max(end, note(ctx, out, t0 + dt, { f, peak: 0.14, attack: 0.008, decay: 0.28 }))
+    })
+    end = Math.max(end, note(ctx, out, t0 + 0.56, { f: 1046.5, peak: 0.05, attack: 0.008, decay: 0.28 })) // quiet C6
+    return end
+  },
 }
 
 function playIfUnlocked(build) {
@@ -395,6 +405,37 @@ export const playClink = () => playIfUnlocked(SOUNDS.clink)
 export const playMilestone = () => playIfUnlocked(SOUNDS.milestone)
 export const playGoalDone = () => playIfUnlocked(SOUNDS.goalDone)
 export const playTing = () => playIfUnlocked(SOUNDS.ting)
+
+// The reward-moment chime (components/RewardMoment.jsx). The popup is not started by a tap, so it may only play when an
+// earlier tap already unlocked audio (the playIfUnlocked path). Returns true when the page allows sound now (a tap has
+// unlocked it and Sound is on), so the popup can tell whether the chime played with the count-up or it appeared silent.
+// Nothing is queued for later when it stays silent.
+export function playRewardChime() {
+  try {
+    if (soundOff()) return false
+    ambient()
+    if (soundPlan(shared?.state || null, hasTapped()) === 'silent') return false
+    playIfUnlocked(SOUNDS.reward)
+    return true
+  } catch { return false }
+}
+
+// One soft note (G5, ~250 ms) for a reward popup that appeared silent (no tap had unlocked audio): played from the tap
+// on either button, so audioContext() may create or resume the context here, inside the tap. The popup plays it once and
+// never both this and the chime. Silent when dibs.sound === 'off'. Never throws.
+export function playRewardLastNote() {
+  try {
+    if (soundOff()) return
+    ambient()
+    const ctx = audioContext()
+    if (!ctx) return
+    const out = ctx.createGain()
+    out.gain.value = 0.9
+    out.connect(ctx.destination)
+    const end = note(ctx, out, ctx.currentTime + 0.01, { f: 783.99, peak: 0.12, attack: 0.008, decay: 0.25 })
+    setTimeout(() => { try { out.disconnect() } catch { /* already gone */ } }, Math.ceil((end - ctx.currentTime) * 1000) + 200)
+  } catch { /* no audio: stay silent */ }
+}
 
 // One sound per deposit, from the goal's progress (0..1) before and after it: 100 % > a 25/50/75 % mark > the clink.
 export function depositSound(before, after) {
