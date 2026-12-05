@@ -1,19 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
+import { Medal } from '../components/Badge.jsx'
+import BadgeSheet from '../components/BadgeSheet.jsx'
 import { listGoals, savedNim } from '../lib/goals.js'
 import { getBlockNumber, readStaker } from '../lib/nimiq.js'
 import { stakeSummary } from '../lib/earned.js'
+import { BADGES, getBadges } from '../lib/badges.js'
 import { nextRewardAt } from '../lib/nextReward.js'
 import { checkedPool, currentPool, DEFAULT_POOL, sameAddress } from '../lib/pools.js'
 import { poolName } from '../lib/pace.js'
 import { timeText } from '../components/ReleaseClock.jsx'
 import { clockTime } from '../components/releaseTime.js'
 import { useSwitchGate } from '../components/SwitchPool.jsx'
-import { fmtEarned } from '../lib/format.js'
-import { chartSeries, demoEarnLog, periodLine, steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
+import { fmtEarned, fmtNim } from '../lib/format.js'
+import { chartSeries, demoEarnLog, nearestRead, periodLine, readablePoints, steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
 import { detailText, itemName } from '../lib/itemName.js'
 import { goalBrand } from './Home.jsx'
+
+// The four "Earned from staking" medals (grow group), in order: sprout 10, orchard 100, forest 1,000, canopy 10,000.
+const GROW = BADGES.filter((b) => b.group === 'grow')
+// Garuda pays about every 12 hours (lib/pools.js); another checked pool carries its own hours in view.poolHours.
+const GARUDA_HOURS = 12
 
 const DAY = 864e5
 const SENTINEL = String.fromCharCode(1) // unique marker for {nim}, so only the amount is drawn in mint
@@ -88,6 +96,9 @@ export default function PoolRewards() {
     hasStaker: !!st, points: log?.points || [], switching, switchPool: gate.pool, switchAt: gate.releaseAt,
     nextAt: isGaruda ? nextRewardAt(state.block, now) : null, isGaruda, poolHours: upc && !isGaruda ? upc.hours : null,
     poolName: poolName(), byGoalRows, byGoalCount: staked.length,
+    // The reward badges on the page come from the app's own record (getBadges), so the page and Profile always agree.
+    // The full goal list is for the badge sheet a tapped medal opens (the "With" fact and the claim program).
+    badges: getBadges(), goals: listGoals(address),
   }
   return <RewardsScreen view={view} t={t} lang={lang} onBack={back} />
 }
@@ -96,6 +107,7 @@ export default function PoolRewards() {
 export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
   const [range, setRange] = useState('all')
   const [shown, setShown] = useState(5)
+  const [sheet, setSheet] = useState(null) // the grow badge whose sheet is open, or null
 
   const earned = view.earned
   const earnedKnown = earned != null && Number.isFinite(earned)
@@ -107,7 +119,9 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
   const points = view.points || []
   const showChart = (mode === 'full' || mode === 'hold') && points.length >= 1 && earnedKnown
   const showByGoal = mode === 'full' && view.byGoalCount > 1 && (view.byGoalRows || []).length >= 1
+  const showBadges = mode === 'full'
   const showVisits = mode === 'full' || mode === 'hold'
+  const showHow = mode !== 'none'
 
   return (
     <Shell t={t} onBack={onBack}>
@@ -133,7 +147,10 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
 
       {showChart && <AddingUp t={t} lang={lang} points={points} since={view.since} total={earned} now={now} range={range} setRange={setRange} showTotal={mode !== 'hold'} />}
       {showByGoal && <ByGoal t={t} lang={lang} rows={view.byGoalRows} total={earned} />}
+      {showBadges && <RewardBadges t={t} lang={lang} badges={view.badges || {}} total={earned} onOpen={setSheet} />}
       {showVisits && <Visits t={t} lang={lang} points={points} shown={shown} setShown={setShown} />}
+      {showHow && <HowRewardsWork t={t} view={view} />}
+      {sheet && <BadgeSheet id={sheet} badges={view.badges || {}} goals={view.goals || []} onClose={() => setSheet(null)} />}
     </Shell>
   )
 }
@@ -230,6 +247,48 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
     return { seg, thin: seg.length < 2 || span < 12 }
   })
   const threeOrFewer = points.length <= 3
+
+  // --- Touch reading (v1.10.2): an HTML overlay over the SVG, so the dot stays round although the SVG stretches. ---
+  const readable = readablePoints(cs)
+  const [read, setRead] = useState(null)
+  const plotRef = useRef(null)
+  const downRef = useRef(false)
+  // Reading a point by the x of a touch: x maps linearly to time, then snaps to the nearest readable point (no interpolation).
+  const readClientX = useCallback((clientX) => {
+    const el = plotRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    if (!rect.width) return
+    const xf = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+    const r = nearestRead(readable, cs.x0 + xf * (cs.x1 - cs.x0))
+    if (r) setRead(r)
+  }, [readable, cs.x0, cs.x1])
+  // Changing the range closes the reading (the x axis has moved).
+  useEffect(() => { setRead(null) }, [range])
+  // A tap anywhere outside the chart closes it.
+  useEffect(() => {
+    if (!read) return undefined
+    const onDown = (e) => { if (plotRef.current && !plotRef.current.contains(e.target)) setRead(null) }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [read])
+  const onDown = (e) => { downRef.current = true; readClientX(e.clientX) }
+  const onMove = (e) => { if (downRef.current) readClientX(e.clientX) }
+  const endDrag = () => { downRef.current = false }
+  // The left and right keys move the reading from point to point.
+  const onKey = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    if (!readable.length) return
+    e.preventDefault()
+    const dir = e.key === 'ArrowRight' ? 1 : -1
+    let i = read ? readable.findIndex((r) => r.at === read.at && r.earned === read.earned) : (dir > 0 ? -1 : readable.length)
+    i = Math.min(readable.length - 1, Math.max(0, i + dir))
+    setRead(readable[i])
+  }
+  const px = read ? (sx(read.at) / W) * 100 : 0
+  const py = read ? (sy(read.earned) / H) * 100 : 0
+  const pillLeft = Math.min(82, Math.max(18, px))
+
   return (
     <section className="card po-chart">
       <div className="po-chart-head">
@@ -241,18 +300,80 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
           </div>
         )}
       </div>
-      <svg className="po-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-        {cs.dashed && line([cs.dashed.from, cs.dashed.to]).includes(' ') && <polyline className="po-svg-dash" fill="none" points={line([cs.dashed.from, cs.dashed.to])} />}
-        {segs.map(({ seg, thin }, i) => (thin ? null : <path key={`f${i}`} className="po-svg-fill" d={area(seg)} />))}
-        {segs.map(({ seg, thin }, i) => (thin ? null : <polyline key={`l${i}`} className="po-svg-line" fill="none" pathLength="1" points={line(seg)} />))}
-        {segs.map(({ seg, thin }, i) => { const c = xy(seg[seg.length - 1]); return thin && finite(c) ? <circle key={`d${i}`} className="po-svg-dot" cx={c.x.toFixed(1)} cy={c.y.toFixed(1)} r="3" /> : null })}
-      </svg>
+      <div className="po-plot">
+        <div className="po-pill-row">
+          {read && <span className="po-pill" role="status" style={{ left: `${pillLeft}%` }}>{t('po_read', { date: fmtShort(read.at, lang), nim: fmtEarned(read.earned, lang) })}</span>}
+        </div>
+        <div
+          className="po-svgwrap" ref={plotRef} tabIndex={0} role="img" aria-label={t('po_run')}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={endDrag} onPointerCancel={endDrag} onPointerLeave={endDrag} onKeyDown={onKey}
+        >
+          <svg className="po-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+            {cs.dashed && line([cs.dashed.from, cs.dashed.to]).includes(' ') && <polyline className="po-svg-dash" fill="none" points={line([cs.dashed.from, cs.dashed.to])} />}
+            {segs.map(({ seg, thin }, i) => (thin ? null : <path key={`f${i}`} className="po-svg-fill" d={area(seg)} />))}
+            {segs.map(({ seg, thin }, i) => (thin ? null : <polyline key={`l${i}`} className="po-svg-line" fill="none" pathLength="1" points={line(seg)} />))}
+            {segs.map(({ seg, thin }, i) => { const c = xy(seg[seg.length - 1]); return thin && finite(c) ? <circle key={`d${i}`} className="po-svg-dot" cx={c.x.toFixed(1)} cy={c.y.toFixed(1)} r="3" /> : null })}
+          </svg>
+          {read && <i className="po-guide" aria-hidden="true" style={{ left: `${px}%` }} />}
+          {read && <i className="po-dot" aria-hidden="true" style={{ left: `${px}%`, top: `${py}%` }} />}
+        </div>
+      </div>
       <div className="po-chart-x">
         <span>{fmtShort(cs.x0, lang)}</span>
         <span className="po-today">{t('po_today')}{showTotal ? ` · ${fmtEarned(total, lang)} NIM` : ''}</span>
       </div>
       {cs.dashed && <p className="po-cap">{t('po_dash', { date: fmtShort(points[0].at, lang) })}</p>}
       {threeOrFewer && <p className="po-cap">{t('po_fill')}</p>}
+    </section>
+  )
+}
+
+// The reward badges card (v1.10.2): the four "Earned from staking" medals in a row, each with its name and threshold.
+// Earned/locked comes from the app's own badge record (view.badges = getBadges), so the page and Profile always agree.
+// Top right, one quiet fact: how far to the next tier (po_badge_next), or po_badge_all when all four are earned.
+function RewardBadges({ t, lang, badges, total, onOpen }) {
+  const next = GROW.find((b) => !badges[b.id])
+  const remaining = next ? Math.max(0, Math.ceil(next.nim - (Number(total) || 0))) : 0
+  return (
+    <section className="card po-badges">
+      <div className="po-sec-head">
+        <h3>{t('po_badges')}</h3>
+        <span className="po-badge-next">{next ? t('po_badge_next', { nim: fmtNim(remaining, lang), badge: t(`badge_${next.id}`) }) : t('po_badge_all')}</span>
+      </div>
+      <ul className="po-medals">
+        {GROW.map((b) => (
+          <li key={b.id}>
+            <button type="button" className="po-medal" onClick={() => onOpen(b.id)}>
+              <Medal id={b.id} earned={Boolean(badges[b.id])} size={56} />
+              <span className="po-medal-name">{t(`badge_${b.id}`)}</span>
+              <span className="po-medal-th">{fmtNim(b.nim, lang)} NIM</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// "How rewards work" (v1.10.2): a quiet block at the bottom, always visible. Three short lines with small icons and a
+// link into the FAQ. Line 1 carries the pool's payout rhythm (Garuda 12 h, another checked pool its own hours) and is
+// left out for a pool with no known rhythm. The link opens the FAQ on faq_16 (Faq already opens on one entry).
+function HowRewardsWork({ t, view }) {
+  const { go } = useApp()
+  const hours = view.isGaruda ? GARUDA_HOURS : view.poolHours
+  return (
+    <section className="po-how">
+      <h3>{t('po_how')}</h3>
+      <ul className="po-how-list">
+        {hours != null && (
+          <li><span className="po-how-ic" aria-hidden="true"><Icon name="bell" size={18} /></span><span>{t('po_how_1', { n: hours })}</span></li>
+        )}
+        <li><span className="po-how-ic" aria-hidden="true"><Icon name="wallet" size={18} /></span><span>{t('po_how_2')}</span></li>
+        <li><span className="po-how-ic" aria-hidden="true"><Icon name="chart" size={18} /></span><span>{t('po_how_3')}</span></li>
+      </ul>
+      <button type="button" className="po-how-faq" onClick={() => go('faq', { open: 16 })}>
+        {t('po_how_faq')}<span className="chev" aria-hidden="true">›</span>
+      </button>
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { Header, Icon, Sheet, useFiat } from '../components/ui.jsx'
 import QuestCard from '../components/QuestCard.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { Medal } from '../components/Badge.jsx'
+import BadgeSheet from '../components/BadgeSheet.jsx'
 import { listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { profileStats } from '../lib/profileStats.js'
@@ -11,9 +12,7 @@ import { getName } from '../lib/name.js'
 import { fmtDate, fmtNim } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { BADGES, GROUPS, getBadges } from '../lib/badges.js'
-import { CLAIM_EMAIL, PROGRAM_END, REWARDS, REWARD_IDS, active as rewardsActive, claimDetails, state as rewardState } from '../lib/rewards.js'
-import { itemLabel } from '../lib/itemName.js'
-import { copyText } from '../lib/clipboard.js'
+import { PROGRAM_END, REWARDS, REWARD_IDS, active as rewardsActive, state as rewardState } from '../lib/rewards.js'
 import { STREAK_BARS, streakView } from './profileView.js'
 import { RANKS, XP } from '../lib/xp.js'
 import { useXp } from '../lib/useXp.js'
@@ -27,7 +26,6 @@ import { accentChoice } from '../lib/looks.js'
 import { AsFriendPreview } from './FriendProfile.jsx'
 
 const TOTAL = BADGES.length
-const longDate = (d, lang) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d)).replace(/ /g, ' ')
 // Short date for the stats row ("Nov 3", "3 nov."), with the year when it is not this year.
 const shortDate = (d, lang) => {
   const date = new Date(d)
@@ -325,71 +323,6 @@ function RewardsCard({ badges, goals, onOpen }) {
   )
 }
 
-function BadgeSheet({ id, badges, goals, onClose }) {
-  const { t, lang, shareBadge } = useApp()
-  const [claim, setClaim] = useState(false)
-  const b = BADGES.find((x) => x.id === id)
-  const rec = badges[id]
-  const earned = Boolean(rec)
-  const name = t(`badge_${id}`)
-  const reward = REWARDS[id] && rewardsActive() ? REWARDS[id] : null
-  const amount = reward ? fmtNim(reward.nim, lang) : ''
-  const st = reward ? rewardState(id, { badges, goals }) : null
-  const goal = rec?.goalId ? goals.find((g) => g.id === rec.goalId) : null
-  const next = BADGES.find((x) => x.group === b.group && !badges[x.id])
-
-  if (claim) return <ClaimSheet id={id} amount={amount} goals={goals} onClose={() => setClaim(false)} />
-
-  const shareBtn = (cls) => <button type="button" className={cls} onClick={() => shareBadge(id)}>{t('badge_share')}</button>
-  const hint = <p className="small">{t('share_hint')}</p>
-  const closeBtn = <button type="button" className="btn ghost" onClick={onClose}>{t('ob_close')}</button>
-  return (
-    <Sheet label={name} onClose={onClose}>
-      <div className="bsheet-head">
-        <Medal id={id} earned={earned} size={104} />
-        <h3>{name}</h3>
-        <p>{t(`badge_${id}_how`)}</p>
-        {!earned && <span className="bsheet-locked">{t('badge_locked')}</span>}
-      </div>
-      <dl className="facts">
-        {earned && <div><dt>{t('badge_earned_on')}</dt><dd>{longDate(rec.at, lang)}</dd></div>}
-        {earned && goal && <div><dt>{t('badge_with')}</dt><dd>{itemLabel(t, goal)}</dd></div>}
-        <div><dt>{t('badge_reward')}</dt><dd>{t('badge_reward_xp')}</dd></div>
-        {earned && next && <div><dt>{t('badge_next')}</dt><dd>{t(`badge_${next.id}`)}</dd></div>}
-        {reward && <div className="rw"><dt>{t('rw_row')}</dt><dd>{t('rw_row_value', { amount })}</dd></div>}
-      </dl>
-      {earned && reward ? (
-        <>
-          <button type="button" className="btn" disabled={st.state === 'wait'} onClick={() => setClaim(true)}>
-            {st.state === 'wait' ? t('rw_state_wait', { date: fmtDate(st.date, lang) }) : t('rw_claim_btn')}
-          </button>
-          <div className="bsheet-pair">{shareBtn('btn ghost')}{closeBtn}</div>
-          {hint}
-        </>
-      ) : earned ? (
-        <>{shareBtn('btn')}{hint}{closeBtn}</>
-      ) : closeBtn}
-    </Sheet>
-  )
-}
-
-function ClaimSheet({ id, amount, goals, onClose }) {
-  const { t, go, toast, walletAddress } = useApp()
-  const lines = claimDetails(id, { goals, walletAddress, t })
-  const copy = async () => { if (await copyText(lines.join('\n'))) toast(t('rw_copied')) }
-  return (
-    <Sheet title={t('rw_claim_title', { amount })} onClose={onClose}>
-      <ol className="rw-steps">
-        <li>{t('rw_step1', { badge: t(`badge_${id}`) })}</li>
-        <li>{t('rw_step2', { email: CLAIM_EMAIL })}</li>
-        <li>{t(`rw_step3_${id}`)}</li>
-      </ol>
-      <pre className="rw-box">{lines.join('\n')}</pre>
-      <button type="button" className="btn" onClick={copy}>{t('rw_copy')}</button>
-      <p className="small">{t('rw_address_note')} <button type="button" className="txt-link" onClick={() => go('legal', { page: 'rewards' })}>{t('rw_rules')}</button></p>
-    </Sheet>
-  )
-}
 
 // Level up on the Level card, once per level (lib/seen.js dibs.seen.level): the bar fills to 100 % (400 ms), the hexagon
 // flips to the new number (400 ms, 12 % scale bump), the bar empties and fills to the new progress (500 ms), the XP

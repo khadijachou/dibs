@@ -28,6 +28,7 @@ export const BADGES = [
   { id: 'sprout', group: 'grow', glyph: 'leaf1', nim: 10 },
   { id: 'orchard', group: 'grow', glyph: 'leaf2', nim: 100 },
   { id: 'forest', group: 'grow', glyph: 'leaf3', nim: 1000 },
+  { id: 'canopy', group: 'grow', glyph: 'leaf4', nim: 10000 },
   { id: 'dayone', group: 'quest', glyph: 'calcheck' },
   { id: 'days7', group: 'quest', glyph: 'seven' },
   { id: 'quests50', group: 'quest', glyph: 'fifty' },

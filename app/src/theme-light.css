@@ -504,3 +504,9 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-home-ic, :where(:root[data-theme="light"]) .po-home .chev { color: #137b5f; }
 :where(:root[data-theme="light"]) .po-rw-gap-tx b, :where(:root[data-theme="light"]) .po-rw-gap-ic { color: #15896a; }
 :where(:root[data-theme="light"]) .tl-row.reward .tl-amt { color: #15896a; }
+
+/* v1.10.2 "Rewards, part two", light mode: the pill is ink with cream text, the guide a dark hairline; mint lines. */
+:where(:root[data-theme="light"]) .po-pill { background: #23212b; color: #fff6ec; box-shadow: 0 1px 5px rgba(35, 33, 43, .22); }
+:where(:root[data-theme="light"]) .po-guide { background: rgba(35, 33, 43, .4); }
+:where(:root[data-theme="light"]) .po-dot { background: #137b5f; border-color: #fff; }
+:where(:root[data-theme="light"]) .po-how-ic, :where(:root[data-theme="light"]) .po-how-faq { color: #137b5f; }

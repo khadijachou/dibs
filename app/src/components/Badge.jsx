@@ -37,6 +37,7 @@ const GLYPHS = {
   leaf1: '<path d="M12 21v-7"/><path d="M12 14c-4 0-6-3-6-7 4 0 6 3 6 7z"/>',
   leaf2: '<path d="M8 21v-6M16 21v-6"/><path d="M8 15c-3 0-4.5-2.5-4.5-5.5C6.5 9.5 8 12 8 15zM16 15c3 0 4.5-2.5 4.5-5.5-3 0-4.5 2.5-4.5 5.5z"/>',
   leaf3: '<path d="M12 21V9M6 21v-5M18 21v-5"/><path d="M12 9l-4 5h8zM12 4l-3.5 5h7zM6 16l-2.5 3h5zM18 16l-2.5 3h5z"/>',
+  leaf4: '<path d="M12 21V8M6 21v-3M18 21v-3"/><path d="M12 3l-3.5 4.5h7zM12 6.5l-4 4.5h8zM12 10.5l-4.5 4.5h9zM6 13l-2.5 5h5zM18 13l-2.5 5h5z"/>',
   iii: '<text x="12" y="16.5" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="11" fill="currentColor" stroke="none">III</text>',
   calcheck: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M8 3v3M16 3v3"/><path d="M9 14l2 2 4-4"/>',
   seven: '<text x="12" y="17" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="13" fill="currentColor" stroke="none">7</text>',

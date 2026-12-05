@@ -42,6 +42,19 @@ const base = (now) => ({
   isGaruda: true, poolHours: null, poolName: 'Garuda Pool', byGoalRows: [], byGoalCount: 0,
 })
 
+// The grow-badge record a wallet with this earned total would hold (sprout 10, orchard 100, forest 1,000, canopy
+// 10,000), so the Reward badges card and the badge sheet show the same earned/locked state the hero's total implies.
+// A sample may set its own `badges` to override; finalize() fills the rest and defaults goals to none.
+function growBadges(earned, now) {
+  const at = toISO(startOfDay(now) - DAY)
+  const rec = {}
+  for (const [id, nim] of [['sprout', 10], ['orchard', 100], ['forest', 1000], ['canopy', 10000]]) {
+    if (Number(earned) >= nim) rec[id] = { at, goalId: null }
+  }
+  return rec
+}
+const finalize = (v, now) => ({ goals: [], ...v, badges: v.badges ?? growBadges(v.earned, now) })
+
 // A drop series: up to 1500, down to 900, back up to 1200 (two solid segments).
 function dropPoints(now) {
   const base0 = startOfDay(now)
@@ -77,10 +90,14 @@ export function threeWeeksBundle(now) {
   return { log, earned, goals }
 }
 
-export const SAMPLES = [
+const RAW = [
   {
     id: 'three-weeks', label: 'Three weeks (in 7 days)',
     build: (now) => ({ ...base(now), earned: 2400, points: ramp(now, 21, 800, 2400, 'Garuda Pool', [17, 11, 5]), byGoalRows: goals3(2400), byGoalCount: 3 }),
+  },
+  {
+    id: 'all-four', label: 'All four earned (over 10,000)',
+    build: (now) => ({ ...base(now), earned: 12500, since: toISO(startOfDay(now) - 60 * DAY), points: ramp(now, 45, 4000, 12500, 'Garuda Pool', [40, 33, 25, 17, 9, 3]), byGoalRows: goals3(12500), byGoalCount: 3 }),
   },
   {
     id: 'day-of-update', label: 'Day of the update (since)',
@@ -145,3 +162,7 @@ export const SAMPLES = [
     }),
   },
 ]
+
+// Each sample's build result passes through finalize(), so every full-state sample carries a grow-badge record (and
+// goals) consistent with its earned total, without repeating it in every entry.
+export const SAMPLES = RAW.map((s) => ({ ...s, build: (now) => finalize(s.build(now), now) }))

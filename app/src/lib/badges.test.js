@@ -26,9 +26,9 @@ const has = (args, id) => evaluate({ now: AFTER, ...args }).some((x) => x.id ===
 
 beforeEach(() => store.clear())
 
-test('26 badges in five groups', () => {
-  assert.equal(BADGES.length, 26)
-  assert.equal(new Set(BADGES.map((b) => b.id)).size, 26)
+test('27 badges in five groups', () => {
+  assert.equal(BADGES.length, 27)
+  assert.equal(new Set(BADGES.map((b) => b.id)).size, 27)
 })
 
 // v1.3.0: the two Insights badges sit in the On the way group, right after rebalancer.
@@ -66,6 +66,7 @@ test('growing, sprout, orchard, forest from earned NIM; null counts as 0', () =>
   assert.ok(has({ earnedNim: 10 }, 'sprout'))
   assert.ok(has({ earnedNim: 100 }, 'orchard') && !has({ earnedNim: 99 }, 'orchard'))
   assert.ok(has({ earnedNim: 1000 }, 'forest') && !has({ earnedNim: 999 }, 'forest'))
+  assert.ok(has({ earnedNim: 10000 }, 'canopy') && !has({ earnedNim: 9999 }, 'canopy'))
 })
 
 test('halfway at 50 %', () => {
@@ -177,7 +178,7 @@ test('Quests badges: dayone and days7 from full days, quests50 from daily plus w
   assert.ok(has({ dailyDays: seven }, 'days7'))
   assert.ok(!has({ dailyDays: seven, weeklyDone: 35 }, 'quests50')) // 14 daily + 35 weekly = 49
   assert.ok(has({ dailyDays: seven, weeklyDone: 36 }, 'quests50'))  // 14 + 36 = 50
-  assert.equal(BADGES.length, 26)
+  assert.equal(BADGES.length, 27)
 })
 
 // v1.3.0: the two new rules (lib/insights.js) earn best_week and weeks8, and change nothing else for the same inputs.

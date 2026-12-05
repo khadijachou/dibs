@@ -162,6 +162,26 @@ export function chartSeries(points = [], { since, total = 0, now = Date.now(), r
   return { x0, x1, yMax, dashed, segments: segs }
 }
 
+// The points the "Adding up" chart can answer when touched (v1.10.2): the dashed origin (earned 0, no plus sign), every
+// noted point in range, and today's end (the lib/earned.js total, which chartSeries already appended to the last
+// segment). On the dashed part only its two ends are in this set, so a touch between them snaps to the nearer end and
+// nothing is interpolated. After a drop both segments' points are here (the gap between them has nothing of its own to
+// read). Pure: derived from a chartSeries() result, oldest first.
+export function readablePoints(cs) {
+  const out = []
+  if (cs && cs.dashed) out.push({ at: cs.dashed.from.at, earned: cs.dashed.from.earned, origin: true })
+  for (const seg of (cs && cs.segments) || []) for (const p of seg) out.push({ at: p.at, earned: p.earned })
+  return out.sort((a, b) => a.at - b.at)
+}
+
+// The readable point nearest a target instant. x maps linearly to time on the chart (sx is linear in `at`), so nearest
+// in time is nearest in x. Ties keep the earlier point. Returns null when there is nothing to read.
+export function nearestRead(readable = [], atTarget) {
+  let best = null
+  for (const r of readable) if (best === null || Math.abs(r.at - atTarget) < Math.abs(best.at - atTarget)) best = r
+  return best
+}
+
 // --- Demo: a sample log derived from the live earned total, so it is always consistent with the hero (total is ALWAYS
 // lib/earned.js) and demo shows the same screens as a real wallet. About three weeks, a visit most days, one drop-free
 // line, pool Garuda Pool. With no earnings yet, a single zero point (the page then shows its first/no-stake state). ---

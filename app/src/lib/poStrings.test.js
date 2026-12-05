@@ -13,6 +13,8 @@ const KEYS = [
   'po_partial', 'po_stopped', 'po_as_of',
   // v1.10 part 3 / 3b
   'po_row', 'po_gap', 'po_gap_one', 'po_away', 'po_chip_all', 'po_chip_dep', 'po_chip_rw', 'po_chip_cards', 'po_filter_empty',
+  // v1.10.2 part two
+  'po_read', 'po_badges', 'po_badge_next', 'po_badge_all', 'po_how', 'po_how_1', 'po_how_2', 'po_how_3', 'po_how_faq',
 ]
 
 test('every po_ key is in en, fr and es with the same placeholders, no em dash, no "!"', () => {

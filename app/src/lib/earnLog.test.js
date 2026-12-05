@@ -12,6 +12,7 @@ const {
   addPoint, steps, segments, stepsByDay, periodLine, chartSeries, demoEarnLog,
   readLog, clearLog, noteVisit, CAP, STEP_MIN,
   toMs, launchGrowth, earnedAtLaunch, _resetLaunch,
+  readablePoints, nearestRead,
 } = await import('./earnLog.js')
 const { _resetLastVisit } = await import('./lastVisit.js')
 
@@ -321,4 +322,56 @@ test('Home line: a drop since the last launch shows nothing, never negative', ()
   _resetLaunch()
   noteVisit(ADDR, { earned: 90, since: SINCE, now: 1000 + 3 * HOUR })
   assert.equal(launchGrowth(90, earnedAtLaunch(ADDR)), 0)
+})
+
+// --- readablePoints / nearestRead: the chart's touch reading (v1.10.2) ---
+const S = Date.parse('2026-11-01T00:00:00.000Z')
+const NOW2 = S + 20 * DAY
+
+test('readablePoints: a solid line answers every noted point and today; nearest snaps by time', () => {
+  const points = [pt(S, 0), pt(S + 5 * DAY, 100), pt(S + 10 * DAY, 300)]
+  const cs = chartSeries(points, { since: S, total: 420, now: NOW2 })
+  const rp = readablePoints(cs)
+  // first point sits at `since` with earned 0, so there is no dashed part: 3 noted points + today's end
+  assert.deepEqual(rp.map((r) => Math.round(r.earned)), [0, 100, 300, 420])
+  assert.equal(rp[rp.length - 1].earned, 420) // today's end is the lib/earned.js total
+  assert.equal(nearestRead(rp, S + 5 * DAY + HOUR).earned, 100) // a touch near day 5 reads that point
+})
+
+test('readablePoints: on the dashed part only its two ends answer, a touch between snaps to the nearer', () => {
+  const points = [pt(S + 2 * DAY, 100), pt(S + 6 * DAY, 240)]
+  const cs = chartSeries(points, { since: S, total: 300, now: NOW2 })
+  assert.ok(cs.dashed, 'has a dashed part')
+  const rp = readablePoints(cs)
+  assert.equal(rp[0].earned, 0) // the origin
+  assert.equal(rp[0].origin, true)
+  assert.equal(nearestRead(rp, S + (2 * DAY) / 3).earned, 0) // nearer the origin: reads 0, not interpolated
+  assert.equal(nearestRead(rp, S + 2 * DAY * 0.75).earned, 100) // nearer the first point: reads 100
+})
+
+test('readablePoints: after a drop, every point of both segments answers', () => {
+  const points = [pt(S, 0), pt(S + 4 * DAY, 500), pt(S + 6 * DAY, 200), pt(S + 9 * DAY, 350)]
+  const cs = chartSeries(points, { since: S, total: 400, now: NOW2 })
+  assert.equal(cs.segments.length, 2) // split at the drop
+  const earns = readablePoints(cs).map((r) => Math.round(r.earned))
+  for (const e of [0, 500, 200, 350, 400]) assert.ok(earns.includes(e), 'answers ' + e)
+})
+
+test('readablePoints: one point reads that point, the dashed origin and today', () => {
+  const cs = chartSeries([pt(S + 3 * DAY, 50)], { since: S, total: 80, now: NOW2 })
+  const rp = readablePoints(cs)
+  assert.ok(rp.some((r) => r.origin && r.earned === 0))
+  assert.ok(rp.some((r) => r.earned === 50))
+  assert.ok(rp.some((r) => r.earned === 80))
+})
+
+test('readablePoints: an ISO since gives a finite origin at the parsed instant, never NaN', () => {
+  const cs = chartSeries([pt(S + 2 * DAY, 100)], { since: new Date(S).toISOString(), total: 150, now: NOW2 })
+  const origin = readablePoints(cs).find((r) => r.origin)
+  assert.ok(origin && Number.isFinite(origin.at))
+  assert.equal(origin.at, S)
+})
+
+test('nearestRead: nothing to read gives null', () => {
+  assert.equal(nearestRead([], 1000), null)
 })
