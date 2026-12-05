@@ -3,6 +3,8 @@ import { medalSvg } from '../components/Badge.jsx'
 import { CORAL, CREAM, IBS, MARK_RIBBON, MARK_RING } from '../components/ui.jsx'
 import { copyText } from './clipboard.js'
 import { OPEN_IN_NIMIQ_PAY } from './config.js'
+import { chartSeries } from './earnLog.js'
+import { fmtNim } from './format.js'
 
 const W = 1080
 const H = 1350
@@ -321,6 +323,130 @@ export async function shareBadge(badgeId, { t, name, toast, chips = [] }) {
     }
     await copied
     try { download(await drawPoster({ name, badgeId, t, chips }), filename) } catch { /* the text is still copied */ }
+    try { window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener') } catch { /* blocked */ }
+    toast?.(t('share_badge_saved'))
+    return 'fallback'
+  } catch {
+    return 'failed'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Share your rewards (v1.10.2): a 1080 x 1350 image of the Rewards page's total and curve. Fixed dark colours in both
+// themes, the same frame as the month image (wordmark on top, tagline at the bottom). Totals and the shape only: never a
+// name, an address, a goal name, a brand or pool logo, a rate or a fiat value. The total is ALWAYS lib/earned.js.
+const NNBSP = new RegExp(String.fromCharCode(0x202f), 'g')
+// "Oct 26, 2026": the since date in the app's short month with the year (po_img_earned).
+const imgSinceDate = (since, lang) =>
+  new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(since)).replace(NNBSP, ' ')
+// "Oct 26": the chart's start-date axis label, the same short date the Rewards page uses, no year.
+const imgAxisDate = (ms, lang) =>
+  new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric' }).format(new Date(ms)).replace(NNBSP, ' ')
+
+// Draws the "Adding up" curve inside a box: dashed from the start date to the first note, solid after, a dot at today.
+// No values on the axis, only the start date and po_today. Pure canvas, from chartSeries (handles an ISO `since`).
+function drawRewardsCurve(ctx, { points, since, total, now }, box, t, lang) {
+  const { x, y, w, h } = box
+  const cs = chartSeries(points, { since, total, now })
+  const PAD = 18
+  const sx = (at) => (cs.x1 === cs.x0 ? x + w : x + ((at - cs.x0) / (cs.x1 - cs.x0)) * w)
+  const sy = (e) => y + PAD + (1 - Math.min(1, (e || 0) / cs.yMax)) * (h - 2 * PAD)
+  const finite = (p) => Number.isFinite(sx(p.at)) && Number.isFinite(sy(p.earned))
+  // The dashed run, from the origin (earned 0) to the first note.
+  if (cs.dashed && finite(cs.dashed.from) && finite(cs.dashed.to)) {
+    ctx.save(); ctx.setLineDash([7, 9]); ctx.strokeStyle = '#6f6b79'; ctx.lineWidth = 3
+    ctx.beginPath(); ctx.moveTo(sx(cs.dashed.from.at), sy(cs.dashed.from.earned)); ctx.lineTo(sx(cs.dashed.to.at), sy(cs.dashed.to.earned)); ctx.stroke(); ctx.restore()
+  }
+  // The solid runs with a soft fill under them.
+  for (const seg of cs.segments) {
+    const pts = seg.filter(finite)
+    if (pts.length < 2) continue
+    ctx.beginPath(); ctx.moveTo(sx(pts[0].at), y + h - PAD)
+    for (const p of pts) ctx.lineTo(sx(p.at), sy(p.earned))
+    ctx.lineTo(sx(pts[pts.length - 1].at), y + h - PAD); ctx.closePath()
+    ctx.fillStyle = 'rgba(43, 196, 143, .14)'; ctx.fill()
+    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(sx(p.at), sy(p.earned)) : ctx.moveTo(sx(p.at), sy(p.earned))))
+    ctx.strokeStyle = MINT; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke()
+  }
+  // The dot at today (the last point of the last solid run).
+  const last = cs.segments[cs.segments.length - 1]?.filter(finite).at(-1)
+  if (last) {
+    ctx.beginPath(); ctx.arc(sx(last.at), sy(last.earned), 11, 0, 2 * Math.PI)
+    ctx.fillStyle = MINT; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1B1920'; ctx.stroke()
+  }
+  // The axis: the start date on the left, po_today on the right. No values.
+  ctx.font = '600 30px Inter, sans-serif'; ctx.textBaseline = 'alphabetic'
+  ctx.textAlign = 'left'; ctx.fillStyle = SMALL; ctx.fillText(imgAxisDate(cs.x0, lang), x, y + h + 40)
+  ctx.textAlign = 'right'; ctx.fillStyle = MINT; ctx.fillText(t('po_today'), x + w, y + h + 40)
+  ctx.textAlign = 'center'
+}
+
+export async function drawRewardsPoster({ earned, since, pool, points = [], t, lang, now = Date.now() }) {
+  try {
+    await Promise.all(['700 92px Poppins', '600 44px Poppins', '600 40px Inter', '400 36px Inter'].map((f) => document.fonts.load(f)))
+    await document.fonts.ready
+  } catch { /* system fonts then */ }
+  const canvas = document.createElement('canvas')
+  canvas.width = W; canvas.height = H
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = '#1B1920'; ctx.fillRect(0, 0, W, H)
+  const glow = ctx.createRadialGradient(W / 2, 360, 0, W / 2, 360, 620)
+  glow.addColorStop(0, 'rgba(232,72,42,.18)'); glow.addColorStop(1, 'rgba(232,72,42,0)')
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H)
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+
+  // Wordmark at the top.
+  const wmH = 70, wmW = Math.round(wmH * 360 / 139)
+  ctx.drawImage(await svgImage(wordmarkSvg()), (W - wmW) / 2, 96, wmW, wmH)
+
+  // Label, then the total in mint (whole NIM with its plus sign), then the earned-since line.
+  ctx.fillStyle = SMALL; ctx.font = '600 38px Inter, sans-serif'
+  ctx.fillText(t('po_img_label'), W / 2, 248)
+  ctx.fillStyle = MINT
+  const totalText = `+${fmtNim(Math.max(0, Number(earned) || 0), lang)} NIM`
+  fitText(ctx, totalText, { weight: 700, size: 104, family: 'Poppins, sans-serif', maxWidth: 940 })
+  ctx.fillText(totalText, W / 2, 372)
+  ctx.fillStyle = SECONDARY
+  fitText(ctx, t('po_img_earned', { date: imgSinceDate(since, lang) }), { weight: 400, size: 36, family: 'Inter, sans-serif', maxWidth: 980 })
+  ctx.fillText(t('po_img_earned', { date: imgSinceDate(since, lang) }), W / 2, 436)
+
+  // The curve.
+  drawRewardsCurve(ctx, { points, since, total: Math.max(0, Number(earned) || 0), now }, { x: 90, y: 500, w: W - 180, h: 420 }, t, lang)
+
+  // The pool line, then the one small note.
+  ctx.fillStyle = CREAM
+  const poolText = t('po_img_pool', { pool })
+  fitText(ctx, poolText, { weight: 600, size: 44, family: 'Poppins, sans-serif', maxWidth: 940 })
+  ctx.fillText(poolText, W / 2, 1040)
+  ctx.fillStyle = SMALL
+  fitText(ctx, t('po_img_note'), { weight: 400, size: 34, family: 'Inter, sans-serif', maxWidth: 980 })
+  ctx.fillText(t('po_img_note'), W / 2, 1104)
+
+  // The one-tap link (without https://), then the tagline at the bottom.
+  ctx.fillStyle = SECONDARY; ctx.font = '600 32px Inter, sans-serif'
+  ctx.fillText(SITE.replace(/^https?:\/\//, ''), W / 2, 1184)
+  drawTagline(ctx, t)
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Poster failed'))), 'image/png'))
+}
+
+export const rewardsShareText = (t) => `${t('po_share_text')}\n${SITE}`
+
+// The same share path as the month image (system share sheet with the file, else save + the X page), then the same
+// confirm step. The post text carries no number. A confirmed share counts toward Spread the word, with no XP of its own.
+export async function shareRewards({ earned, since, pool, points, t, lang, toast }) {
+  try {
+    const text = rewardsShareText(t)
+    const copied = copyText(text)
+    const filename = 'dibs-rewards.png'
+    if (canShareFiles()) {
+      const blob = await drawRewardsPoster({ earned, since, pool, points, t, lang })
+      const file = new File([blob], filename, { type: 'image/png' })
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text }); return 'shared' } catch (e) { if (e?.name === 'AbortError') return 'cancelled' }
+      }
+    }
+    await copied
+    try { download(await drawRewardsPoster({ earned, since, pool, points, t, lang }), filename) } catch { /* the text is still copied */ }
     try { window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener') } catch { /* blocked */ }
     toast?.(t('share_badge_saved'))
     return 'fallback'

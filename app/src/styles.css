@@ -494,7 +494,8 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-total.po-stale { color: var(--muted); }
 .po-total.po-hold { color: var(--butter); } /* "On hold": same colour as the on-hold figure on Savings, not mint */
 .po-asof { font-size: var(--fs-meta); color: var(--muted); }
-.po-from { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-from { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-from-since { white-space: nowrap; } /* keep "since {date}" on one line; a long line breaks after the dot, not inside the date */
 .po-from .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
 .po-from .dot.sw-off { background: var(--muted); }
 .po-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin-top: 10px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .09); font-size: var(--fs-meta); line-height: var(--lh-meta); }
@@ -586,3 +587,8 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-how-ic { color: var(--teal); display: inline-flex; flex-shrink: 0; margin-top: 1px; }
 .po-how-faq { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 2px 0; color: var(--teal); font-size: var(--fs-meta); font-weight: 600; cursor: pointer; }
 .po-how-faq .chev { font-size: 20px; line-height: 1; }
+
+/* The Share pill on the Rewards title row (full state only). */
+.po-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.po-share-pill { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 6px 12px; border: 1px solid rgba(21, 137, 106, .32); border-radius: 999px; background: rgba(21, 137, 106, .12); color: var(--teal); font: 600 var(--fs-label)/1 var(--font-body); cursor: pointer; }
+.po-share-pill svg { color: var(--teal); }

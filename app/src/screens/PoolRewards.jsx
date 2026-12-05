@@ -3,6 +3,7 @@ import { useApp } from '../App.jsx'
 import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
 import { Medal } from '../components/Badge.jsx'
 import BadgeSheet from '../components/BadgeSheet.jsx'
+import ShareRewards from '../components/ShareRewards.jsx'
 import { listGoals, savedNim } from '../lib/goals.js'
 import { getBlockNumber, readStaker } from '../lib/nimiq.js'
 import { stakeSummary } from '../lib/earned.js'
@@ -108,6 +109,7 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
   const [range, setRange] = useState('all')
   const [shown, setShown] = useState(5)
   const [sheet, setSheet] = useState(null) // the grow badge whose sheet is open, or null
+  const [shareOpen, setShareOpen] = useState(false) // the share-image sheet
 
   const earned = view.earned
   const earnedKnown = earned != null && Number.isFinite(earned)
@@ -123,8 +125,13 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
   const showVisits = mode === 'full' || mode === 'hold'
   const showHow = mode !== 'none'
 
+  // The Share pill on the title row: full state only (a measured total and curve to show).
+  const shareAction = mode === 'full'
+    ? <button type="button" className="po-share-pill" onClick={() => setShareOpen(true)}><Icon name="share" size={15} />{t('po_share')}</button>
+    : null
+
   return (
-    <Shell t={t} onBack={onBack}>
+    <Shell t={t} onBack={onBack} action={shareAction}>
       {mode !== 'none' && view.switching && view.switchPool && (
         <p className="po-note">{t('po_sw', { pool: view.switchPool, time: view.switchAt != null ? timeText(view.switchAt, lang) : '' })}</p>
       )}
@@ -151,16 +158,17 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
       {showVisits && <Visits t={t} lang={lang} points={points} shown={shown} setShown={setShown} />}
       {showHow && <HowRewardsWork t={t} view={view} />}
       {sheet && <BadgeSheet id={sheet} badges={view.badges || {}} goals={view.goals || []} onClose={() => setSheet(null)} />}
+      {shareOpen && <ShareRewards earned={earned} since={view.since} pool={view.poolName} points={points} onClose={() => setShareOpen(false)} />}
     </Shell>
   )
 }
 
-function Shell({ t, onBack, children }) {
+function Shell({ t, onBack, children, action = null }) {
   return (
     <>
       <Header onBack={onBack} />
       <main className="screen po-screen">
-        <h2 className="title">{t('po_title')}</h2>
+        <div className="po-title-row"><h2 className="title">{t('po_title')}</h2>{action}</div>
         {children}
       </main>
     </>
@@ -206,7 +214,8 @@ function Hero({ t, lang, view, mode, points, now }) {
     <section className="hero po-hero">
       <span className="po-label">{t('po_total')}</span>
       {figure}
-      <span className="po-from"><i className={`dot${greyDot ? ' sw-off' : ''}`} aria-hidden="true" />{t('po_from', { pool: view.poolName })} · {t('stake_since', { date: fmtShort(view.since, lang) })}</span>
+      {/* "since {date}" is kept together (po-from-since nowrap), so a long line breaks after the dot, never inside the date. */}
+      <span className="po-from"><i className={`dot${greyDot ? ' sw-off' : ''}`} aria-hidden="true" />{t('po_from', { pool: view.poolName })} ·{' '}<span className="po-from-since">{t('stake_since', { date: fmtShort(view.since, lang) })}</span></span>
       {mode !== 'hold' && showPeriod && (
         <div className="po-line">
           <span className="po-line-l">{period.kind === 'in7'

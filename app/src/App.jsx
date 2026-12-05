@@ -63,7 +63,7 @@ import ShareConfirmSheet from './components/ShareConfirmSheet.jsx'
 import { check as checkBadges, getBadges, setShared, shareEarns } from './lib/badges.js'
 import { addSharedId, getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
-import { shareBadge as sharePoster, shareMonth as sharePosterMonth } from './lib/poster.js'
+import { shareBadge as sharePoster, shareMonth as sharePosterMonth, shareRewards as sharePosterRewards } from './lib/poster.js'
 import { getName } from './lib/name.js'
 import { bigSheetFor, catchUp14 } from './lib/bigUpdate.js'
 import { NEWS } from './lib/news.js'
@@ -422,9 +422,11 @@ export default function App() {
   // Share on X (lib/poster.js). After a share that ran (shared or fallback) the confirm sheet asks whether the post is up;
   // only its Yes records Spread the word and the +30 XP. Cancelled, failed, Not yet or a closed sheet: nothing is recorded.
   // Badges already earned stay. Then the badge check runs.
-  const [shareAsk, setShareAsk] = useState(null) // badge id waiting for the user's confirmation
+  const [shareAsk, setShareAsk] = useState(null) // { id, xp } waiting for the user's confirmation, or null
   const confirmShare = useCallback(() => {
-    if (shareAsk) { setShared(); addSharedId(shareAsk) }
+    // Yes always counts toward Spread the word (setShared). Its +30 XP (addSharedId) only when the share earns XP: a
+    // badge or a month. The Rewards-page image counts toward the badge but grants no XP of its own ({ xp: false }).
+    if (shareAsk) { setShared(); if (shareAsk.xp) addSharedId(shareAsk.id) }
     setShareAsk(null)
     runBadgeCheck()
   }, [shareAsk, runBadgeCheck])
@@ -437,7 +439,7 @@ export default function App() {
       chips = [t('level_n', { n: level }), t(`rank_${rankOf(level).id}`)]
     } catch { /* poster without chips */ }
     try { result = await sharePoster(badgeId, { t, name: getName(), toast, chips }) } finally {
-      if (shareEarns(result)) setShareAsk(badgeId)
+      if (shareEarns(result)) setShareAsk({ id: badgeId, xp: true })
       runBadgeCheck()
     }
     return result
@@ -448,7 +450,17 @@ export default function App() {
   const shareMonth = useCallback(async ({ stats, monthLabel, logos }) => {
     let result = 'failed'
     try { result = await sharePosterMonth({ stats, monthLabel, logos, t, lang, toast }) } finally {
-      if (shareEarns(result)) setShareAsk(`month:${stats.monthKey}`)
+      if (shareEarns(result)) setShareAsk({ id: `month:${stats.monthKey}`, xp: true })
+      runBadgeCheck()
+    }
+    return result
+  }, [t, lang, toast, runBadgeCheck])
+  // Share your rewards (components/ShareRewards.jsx): the same share path and the same confirm step. A confirmed share
+  // counts toward Spread the word (setShared) like any other share, but grants no XP of its own ({ xp: false }).
+  const shareRewards = useCallback(async ({ earned, since, pool, points }) => {
+    let result = 'failed'
+    try { result = await sharePosterRewards({ earned, since, pool, points, t, lang, toast }) } finally {
+      if (shareEarns(result)) setShareAsk({ id: 'rewards', xp: false })
       runBadgeCheck()
     }
     return result
@@ -593,7 +605,7 @@ export default function App() {
 
   toastRef.current = toast
   tRef.current = t
-  const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth }
+  const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth, shareRewards }
 
   // The launch splash leaves (ring completes, then fades) once the next screen is ready to show.
   const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab))

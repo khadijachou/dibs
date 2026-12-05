@@ -12,7 +12,7 @@ const {
   addPoint, steps, segments, stepsByDay, periodLine, chartSeries, demoEarnLog,
   readLog, clearLog, noteVisit, CAP, STEP_MIN,
   toMs, launchGrowth, earnedAtLaunch, _resetLaunch,
-  readablePoints, nearestRead,
+  readablePoints, nearestRead, weekGrowth,
 } = await import('./earnLog.js')
 const { _resetLastVisit } = await import('./lastVisit.js')
 
@@ -374,4 +374,37 @@ test('readablePoints: an ISO since gives a finite origin at the parsed instant, 
 
 test('nearestRead: nothing to read gives null', () => {
   assert.equal(nearestRead([], 1000), null)
+})
+
+// --- weekGrowth: the weekly recap's pool line (v1.10.2 part 2) ---
+const WS = Date.parse('2026-11-23T00:00:00.000Z')
+const WE = WS + 7 * DAY
+
+test('weekGrowth covered: a note within 24h before the week, last-in-week minus that note', () => {
+  const points = [pt(WS - 12 * HOUR, 100), pt(WS + 2 * DAY, 150), pt(WS + 5 * DAY, 200)]
+  assert.deepEqual(weekGrowth(points, WS, WE), { nim: 100, sinceAt: null })
+})
+
+test('weekGrowth part: no note just before, two+ notes inside, last minus first with the first note time', () => {
+  const points = [pt(WS - 3 * DAY, 90), pt(WS + 3 * DAY, 120), pt(WS + 6 * DAY, 160)]
+  assert.deepEqual(weekGrowth(points, WS, WE), { nim: 40, sinceAt: WS + 3 * DAY })
+})
+
+test('weekGrowth: a drop inside the measured span hides the line', () => {
+  const points = [pt(WS - 12 * HOUR, 100), pt(WS + 2 * DAY, 150), pt(WS + 4 * DAY, 120), pt(WS + 6 * DAY, 170)]
+  assert.equal(weekGrowth(points, WS, WE), null)
+})
+
+test('weekGrowth: growth under 0.01 NIM hides the line', () => {
+  assert.equal(weekGrowth([pt(WS - 12 * HOUR, 100), pt(WS + 3 * DAY, 100.005)], WS, WE), null)
+})
+
+test('weekGrowth: fewer than two notes and no note just before gives null', () => {
+  assert.equal(weekGrowth([pt(WS + 3 * DAY, 100)], WS, WE), null)
+  assert.equal(weekGrowth([pt(WS - 30 * HOUR, 100), pt(WS + 3 * DAY, 150)], WS, WE), null) // baseline older than 24h, one in week
+})
+
+test('weekGrowth: an empty log or bad bounds gives null, never a guess', () => {
+  assert.equal(weekGrowth([], WS, WE), null)
+  assert.equal(weekGrowth([pt(WS + DAY, 10)], null, WE), null)
 })

@@ -6,12 +6,17 @@ import { useApp } from '../App.jsx'
 import { BrandLogo, Icon, Ring } from './ui.jsx'
 import { Medal } from './Badge.jsx'
 import { getBadges } from '../lib/badges.js'
-import { fmtNim } from '../lib/format.js'
+import { fmtEarned, fmtNim } from '../lib/format.js'
 import { itemLabel } from '../lib/itemName.js'
 import { progress } from '../lib/goals.js'
 import { goalBrand } from '../screens/Home.jsx'
-import { compactNim, goalWeekly, insights, longestRunWeeks, monthShareStats, recap, weekKey, weeks8Progress } from '../lib/insights.js'
+import { compactNim, goalWeekly, insights, longestRunWeeks, monthShareStats, recap, weekKey, weekStart, weeks8Progress } from '../lib/insights.js'
+import { useEarnLog, weekGrowth } from '../lib/earnLog.js'
+import { labSample } from '../lib/labSample.js'
 import ShareMonth, { monthName } from './ShareMonth.jsx'
+
+// The weekday of a timestamp in the app's language ("Thursday", fr "jeudi", es "jueves"): the {day} of po_recap_since.
+const weekdayName = (ms, lang) => new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(ms)).replace(NNBSP, ' ')
 
 // Short date for a bar label: day + short month in the user's language (Intl's narrow space swapped for a plain
 // no-break space, as lib/format.js does, so Inter renders it).
@@ -161,11 +166,17 @@ const readSeen = () => { try { return localStorage.getItem(SEEN) } catch { retur
 const writeSeen = (k) => { try { localStorage.setItem(SEEN, k) } catch { /* storage blocked */ } }
 
 export function RecapCard({ goals }) {
-  const { t, lang, go } = useApp()
+  const { t, lang, go, address } = useApp()
   const [closed, setClosed] = useState(false)
   const now = Date.now()
   const data = recap(goals, now)
   const key = weekKey(now)
+  // The pool line: the growth the log can vouch for across last week (lib/earnLog.js weekGrowth). The Lab sample's log
+  // when a sample is open, else the stored log. Hidden (no line) when it cannot be measured.
+  const stored = useEarnLog(address)
+  const points = (labSample()?.log ?? stored)?.points || []
+  // Last week is [data.start, this week's Monday): both are local-midnight Mondays, so the span is DST-safe.
+  const pool = data ? weekGrowth(points, data.start, weekStart(now)) : null
   if (!data || closed || readSeen() === key) return null
   const close = () => { writeSeen(key); setClosed(true) }
   const letters = t('recap_letters').split(' ')
@@ -177,6 +188,14 @@ export function RecapCard({ goals }) {
       </div>
       <div className="recap-amt">+{fmtNim(data.nim, lang)} NIM</div>
       <div className="recap-added">{t(data.daysWithDeposit === 1 ? 'recap_days_one' : 'recap_days_other', { d: data.daysWithDeposit })}</div>
+      {pool && (
+        <div className="recap-pool">
+          <i className="recap-pool-dot" aria-hidden="true" />
+          <span>{pool.sinceAt == null
+            ? t('po_recap', { nim: fmtEarned(pool.nim, lang) })
+            : t('po_recap_since', { nim: fmtEarned(pool.nim, lang), day: weekdayName(pool.sinceAt, lang) })}</span>
+        </div>
+      )}
       <div className="recap-strip" aria-hidden="true">
         {data.perDay.map((on, i) => <span key={i} className={`recap-day${on ? ' on' : ''}`}>{letters[i]}</span>)}
       </div>

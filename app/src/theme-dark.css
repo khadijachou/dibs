@@ -1773,6 +1773,9 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .recap-x { background: none; border: 0; padding: 0 2px; cursor: pointer; color: var(--muted); line-height: 1; }
 .recap-amt { font: 600 22px/1.1 var(--font-display); color: var(--cream); white-space: nowrap; }
 .recap-added { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); margin-top: -4px; }
+/* v1.10.2 part 2: the pool line under "added, on N days". A small mint dot and the measured growth. */
+.recap-pool { display: flex; align-items: center; gap: 7px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--teal); margin-top: -2px; }
+.recap-pool-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
 .recap-strip { display: flex; gap: 5px; margin-top: 2px; }
 .recap-day { flex: 1 1 0; min-width: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; background: rgba(255, 255, 255, .08); font-size: var(--fs-label); line-height: 1; font-weight: 600; color: var(--muted); }
 .recap-day.on { background: #15896a; color: #fff; }

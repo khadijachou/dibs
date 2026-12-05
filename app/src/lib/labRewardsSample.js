@@ -2,10 +2,14 @@
 // screens/PoolRewards.jsx RewardsScreen, so the page can be seen in every state without a wallet that has earned
 // anything. Reachable only from the Lab (screens/Lab.jsx), which is itself gated to demo / VITE_LAB=1. Nothing here
 // touches storage or the chain, and nothing a real or demo wallet shows outside the Lab changes.
+import { CHECKED } from './pools.js'
 const DAY = 864e5
 const HOUR = 36e5
 const r2 = (n) => Math.round(n * 100) / 100
 const startOfDay = (now) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() }
+// A pool's payout hours, taken from lib/pools.js by name, exactly as the real page reads them from the chosen pool's
+// entry (never a made-up number). Garuda is the default and uses its next-reward clock instead, so poolHours stays null.
+const poolHoursOf = (name) => CHECKED.find((p) => p.name === name)?.hours ?? null
 // `since` is an ISO string on a real wallet (lib/profileStats.js). Every sample passes it exactly that way, so the Lab
 // shows what a phone shows (a number used to work only by accident, and hid the empty-chart bug on a real wallet).
 const toISO = (ms) => new Date(ms).toISOString()
@@ -90,6 +94,36 @@ export function threeWeeksBundle(now) {
   return { log, earned, goals }
 }
 
+// A bundle for the Home weekly recap's pool line (v1.10.2 part 2). Last week is [lastMon, thisMon). kind:
+//   'covered': a note 12 h before the week, notes inside -> po_recap ("Your pool added +176 NIM").
+//   'since':   no note just before, two notes inside from Thursday -> po_recap_since ("... since Thursday").
+//   'drop':    a drop inside the span -> no pool line (the recap card still shows its deposit figure).
+// Each has a counted deposit inside last week, so recap() returns data and the card shows. Lab only.
+const weekStartMs = (ms) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime() }
+export function recapBundle(now, kind = 'covered') {
+  const thisMon = weekStartMs(now)
+  const lastMon = weekStartMs(now - 7 * DAY)
+  const since = toISO(lastMon - 30 * DAY)
+  const pt = (ms, earned) => ({ at: ms, earned, pool: 'Garuda Pool' })
+  let points
+  if (kind === 'since') {
+    points = [pt(lastMon + 3 * DAY + 10 * HOUR, 2000), pt(lastMon + 6 * DAY + 10 * HOUR, 2088), pt(Math.min(now - 60_000, thisMon + 2 * DAY), 2130)]
+  } else if (kind === 'drop') {
+    points = [pt(lastMon - 12 * HOUR, 1500), pt(lastMon + 2 * DAY + 10 * HOUR, 1600), pt(lastMon + 4 * DAY + 10 * HOUR, 1200), pt(lastMon + 6 * DAY + 10 * HOUR, 1300)]
+  } else {
+    points = [pt(lastMon - 12 * HOUR, 1000), pt(lastMon + 2 * DAY + 10 * HOUR, 1088), pt(lastMon + 5 * DAY + 10 * HOUR, 1176), pt(Math.min(now - 60_000, thisMon + 2 * DAY), 1210)]
+  }
+  const goal = {
+    id: 'g-recap', itemId: 'netflix', itemName: 'Netflix', itemDetail: 'Netflix 1M', usd: 30, faceValue: 30,
+    region: null, currency: null, worksWith: null, targetNim: 12000, deadline: toISO(now + 45 * DAY), brandKey: 'netflix',
+    brandName: 'Netflix', logo: null, nimUsdAtCreate: 0.0003, status: 'saving', payment: null,
+    createdAt: toISO(lastMon - 20 * DAY), updatedAt: toISO(now),
+    deposits: [{ at: toISO(lastMon + 3 * DAY + 9 * HOUR), nim: 5000, tx: 'recaptx1' }],
+  }
+  const lastEarned = points[points.length - 1].earned
+  return { log: { since, points }, earned: { earned: lastEarned, byGoal: { 'g-recap': lastEarned }, state: 'earning', gap: null, inGoals: 12000, since }, goals: [goal] }
+}
+
 const RAW = [
   {
     id: 'three-weeks', label: 'Three weeks (in 7 days)',
@@ -98,6 +132,11 @@ const RAW = [
   {
     id: 'all-four', label: 'All four earned (over 10,000)',
     build: (now) => ({ ...base(now), earned: 12500, since: toISO(startOfDay(now) - 60 * DAY), points: ramp(now, 45, 4000, 12500, 'Garuda Pool', [40, 33, 25, 17, 9, 3]), byGoalRows: goals3(12500), byGoalCount: 3 }),
+  },
+  {
+    id: 'big-total', label: 'Big total, long pool name (share image)',
+    // A seven-figure total with the longest checked pool name, to prove the share image fits both.
+    build: (now) => ({ ...base(now), earned: 1234567, since: toISO(startOfDay(now) - 60 * DAY), nextAt: null, isGaruda: false, poolHours: poolHoursOf('nim.re Staking Pool'), poolName: 'nim.re Staking Pool', points: ramp(now, 45, 400000, 1234567, 'nim.re Staking Pool', [40, 33, 25, 17, 9, 3]), byGoalRows: goals3(1234567), byGoalCount: 3 }),
   },
   {
     id: 'day-of-update', label: 'Day of the update (since)',
@@ -119,7 +158,7 @@ const RAW = [
   },
   {
     id: 'another-pool', label: 'Another pool (Siam, hours)',
-    build: (now) => ({ ...base(now), earned: 2400, nextAt: null, isGaruda: false, poolHours: 3, poolName: 'Siam Pool', points: ramp(now, 21, 800, 2400, 'Siam Pool', [17, 11, 5]), byGoalRows: goals3(2400), byGoalCount: 3 }),
+    build: (now) => ({ ...base(now), earned: 2400, nextAt: null, isGaruda: false, poolHours: poolHoursOf('Siam Pool'), poolName: 'Siam Pool', points: ramp(now, 21, 800, 2400, 'Siam Pool', [17, 11, 5]), byGoalRows: goals3(2400), byGoalCount: 3 }),
   },
   {
     id: 'switching', label: 'Switching',
@@ -155,7 +194,7 @@ const RAW = [
     // two points (yesterday and today), total 309, one goal (so no By goal section), pool Ritvars Staking. The chart
     // draws a dashed line from the start date up to yesterday's point, then a mint dot at today.
     build: (now) => ({
-      ...base(now), earned: 309, since: toISO(startOfDay(now) - 25 * DAY), nextAt: null, isGaruda: false, poolHours: 24,
+      ...base(now), earned: 309, since: toISO(startOfDay(now) - 25 * DAY), nextAt: null, isGaruda: false, poolHours: poolHoursOf('Ritvars Staking'),
       poolName: 'Ritvars Staking', inGoals: 2000,
       points: [{ at: now - 1 * DAY, earned: 300, pool: 'Ritvars Staking' }, { at: now - 60_000, earned: 309, pool: 'Ritvars Staking' }],
       byGoalRows: [{ id: 'netflix', g: G.netflix, nim: 309 }], byGoalCount: 1,

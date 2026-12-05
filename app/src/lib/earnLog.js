@@ -182,6 +182,31 @@ export function nearestRead(readable = [], atTarget) {
   return best
 }
 
+// The weekly recap's pool line (v1.10.2 part 2): the growth the log can vouch for across a calendar week
+// [weekStart, weekEnd). Pure, no storage. Two ways to measure it, else null:
+//   covered: a note sits no more than 24 h before the week began AND at least one note is inside the week. The figure is
+//            the last note of the week minus that note just before it. -> { nim, sinceAt: null } (po_recap).
+//   part:    no such note just before, but two or more notes inside the week. The figure is the last note of the week
+//            minus the first note of the week. -> { nim, sinceAt: firstNote.at } (po_recap_since, weekday of sinceAt).
+// Null (no line) when: neither way has enough notes; a drop (a decrease) falls inside the measured span (unstaking, not
+// a reward); or the figure is under 0.01 NIM. A week on hold or under a pool switch writes no reliable note, so it has
+// nothing to measure and lands here naturally. Never a full-week figure Dibs did not measure.
+export function weekGrowth(points = [], weekStart, weekEnd) {
+  if (!Array.isArray(points) || weekStart == null || weekEnd == null) return null
+  const inWeek = points.filter((p) => p.at >= weekStart && p.at < weekEnd)
+  const before = points.filter((p) => p.at < weekStart)
+  const baseline = before.length ? before[before.length - 1] : null
+  let span, fromEarned, sinceAt
+  if (baseline && baseline.at >= weekStart - 24 * HOUR && inWeek.length >= 1) {
+    span = [baseline, ...inWeek]; fromEarned = baseline.earned; sinceAt = null
+  } else if (inWeek.length >= 2) {
+    span = inWeek; fromEarned = inWeek[0].earned; sinceAt = inWeek[0].at
+  } else return null
+  for (let i = 1; i < span.length; i++) if (span[i].earned < span[i - 1].earned - 1e-9) return null // a drop in the span
+  const nim = Math.round((span[span.length - 1].earned - fromEarned) * 1e6) / 1e6
+  return nim >= STEP_MIN ? { nim, sinceAt } : null
+}
+
 // --- Demo: a sample log derived from the live earned total, so it is always consistent with the hero (total is ALWAYS
 // lib/earned.js) and demo shows the same screens as a real wallet. About three weeks, a visit most days, one drop-free
 // line, pool Garuda Pool. With no earnings yet, a single zero point (the page then shows its first/no-stake state). ---

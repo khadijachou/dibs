@@ -11,7 +11,7 @@ import { releaseAtMs, releaseBlockOf } from '../lib/release.js'
 import { CHECKED, checkedPool, sameAddress } from '../lib/pools.js'
 import { catalogPreview, refreshCatalog } from '../lib/catalog.js'
 import { RewardsScreen } from './PoolRewards.jsx'
-import { SAMPLES, threeWeeksBundle } from '../lib/labRewardsSample.js'
+import { SAMPLES, recapBundle, threeWeeksBundle } from '../lib/labRewardsSample.js'
 import { setLabSample } from '../lib/labSample.js'
 import History from './History.jsx'
 import Home from './Home.jsx'
@@ -248,6 +248,8 @@ export default function Lab() {
   if (po3 === 'home') return <Home />
   if (po3) return <History focus={po3 === 'historyRw' ? 'rewards' : undefined} />
   const openPo3 = (key) => { setLabSample(threeWeeksBundle(Date.now())); setPo3(key) }
+  // v1.10.2 part 2: the weekly recap's pool line, on the real Home, with a controlled last-week log. Lab-only, in memory.
+  const openRecap = (kind) => { setLabSample(recapBundle(Date.now(), kind)); setPo3('home') }
 
   return (
     <main className="screen lab">
@@ -271,6 +273,16 @@ export default function Lab() {
           <button type="button" className="btn small ghost" onClick={() => openPo3('history')}>History (All)</button>
           <button type="button" className="btn small ghost" onClick={() => openPo3('historyRw')}>History (Rewards)</button>
           <button type="button" className="btn small ghost" onClick={() => openPo3('home')}>Home</button>
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Weekly recap pool line (samples)</h2>
+        <p className="small">v1.10.2 part 2: the Home recap with a controlled last-week log. Lab-only, in memory.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          <button type="button" className="btn small ghost" onClick={() => openRecap('covered')}>Recap: covered</button>
+          <button type="button" className="btn small ghost" onClick={() => openRecap('since')}>Recap: since Thursday</button>
+          <button type="button" className="btn small ghost" onClick={() => openRecap('drop')}>Recap: with a drop</button>
         </div>
       </section>
 

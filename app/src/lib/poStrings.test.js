@@ -15,6 +15,9 @@ const KEYS = [
   'po_row', 'po_gap', 'po_gap_one', 'po_away', 'po_chip_all', 'po_chip_dep', 'po_chip_rw', 'po_chip_cards', 'po_filter_empty',
   // v1.10.2 part two
   'po_read', 'po_badges', 'po_badge_next', 'po_badge_all', 'po_how', 'po_how_1', 'po_how_2', 'po_how_3', 'po_how_faq',
+  // v1.10.2 part two (part 2): recap pool line and share image
+  'po_share', 'po_share_title', 'po_share_go', 'po_share_note', 'po_share_text',
+  'po_recap', 'po_recap_since', 'po_img_label', 'po_img_earned', 'po_img_pool', 'po_img_note',
 ]
 
 test('every po_ key is in en, fr and es with the same placeholders, no em dash, no "!"', () => {
