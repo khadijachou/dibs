@@ -1130,6 +1130,11 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .po-m-badge-tx small { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .po-m-acts { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 4px; animation: po-m-fade .27s ease-out .585s both; }
 .po-m-acts .btn { width: 100%; }
+/* Focus lands on the primary button when the popup opens (screen readers and keyboards need it), but the ring would
+   look like a bug on a phone opened without a keyboard: show it only for keyboard focus, never for focus set by code
+   or by a tap. */
+.po-m-acts .btn:focus { outline: none; }
+.po-m-acts .btn:focus-visible { outline: 2px solid #fff6ec; outline-offset: 2px; }
 @keyframes po-m-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .po-m-bg, .po-m-card, .po-m-line, .po-m-badge-row, .po-m-acts, .po-m-leaf { animation: none; }

@@ -39,7 +39,9 @@ export default function RewardMoment({ growth, pool, badge, onClose, onSee, prev
   useEffect(() => {
     if (!preview) { try { localStorage.setItem(DAY_KEY, localDay()) } catch { /* private mode */ } } // Lab previews write nothing
     played.current = playRewardChime()
-    okRef.current?.focus()
+    // Keep focus on the primary button (screen readers and keyboards need it), but not the focus ring: focusVisible:false
+    // tells the engine this is not keyboard focus, so the ring (.po-m- :focus-visible) shows only when someone tabs.
+    okRef.current?.focus({ focusVisible: false })
     const onKey = (e) => { if (e.key === 'Escape') close() }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

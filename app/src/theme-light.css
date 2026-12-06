@@ -198,6 +198,7 @@
 :where(:root[data-theme="light"]) .po-m-line { color: #5c5866; }
 :where(:root[data-theme="light"]) .po-m-leaf-mint path { fill: #15896A; }
 :where(:root[data-theme="light"]) .po-m-leaf-butter path { fill: #e0a62c; }
+:where(:root[data-theme="light"]) .po-m-acts .btn:focus-visible { outline-color: #23212b; }
 :where(:root[data-theme="light"]) .wb-status { color: var(--cream); }
 :where(:root[data-theme="light"]) .hiw { background: rgba(35, 33, 43, .38); }
 :where(:root[data-theme="light"]) .hiw-card { background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(35, 33, 43, .16); }
