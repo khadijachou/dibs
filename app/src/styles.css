@@ -204,9 +204,45 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .hero .acts { display: flex; gap: 8px; }
 .hero .acts .btn { flex: 1; height: 46px; font-size: 14px; }
 .hero .acts .btn.outline { flex: 0 0 auto; background: transparent; border: 1.5px solid #4a4756; color: var(--ground); font-family: var(--font-body); }
-.acct { display: flex; align-items: center; gap: 6px; padding-top: 10px; border-top: 1px solid #3a3744; color: #b9b6c2; font-size: var(--fs-label); line-height: var(--lh-label); }
+/* v1.11: two columns, "Saving from" + address on the left, "Pool" + pool name on the right. */
+.acct { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 10px; border-top: 1px solid #3a3744; color: #b9b6c2; font-size: var(--fs-label); line-height: var(--lh-label); }
+.acct-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.acct-pool { align-items: flex-end; text-align: right; }
+.acct-lab { color: var(--muted); }
 .acct b { color: var(--ground); font: 600 12px ui-monospace, Menlo, monospace; }
-.acct .pool { margin-left: auto; color: #9fe0c4; }
+.acct .pool { color: #9fe0c4; white-space: nowrap; }
+
+/* v1.11 Weekly plan card (components/WeeklyPlan.jsx). Local vars hold the dark look; theme-light.css overrides them.
+   Mint and coral come from --teal and --gold (already theme-aware). No red anywhere in this card. */
+.wp { --wp-empty: #4A4756; --wp-mint: #2BC48F; --wp-last: #FFC94D; --wp-catch-fg: #FFC94D; --wp-catch-dot: #FFC94D; --wp-check: #1B1920; --wp-div: #3A3744; }
+.wp .wp-week { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 500; }
+.wp-facts { display: flex; align-items: stretch; }
+.wp-fact { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 0 10px; }
+.wp-fact:first-child { padding-left: 0; }
+.wp-fact:last-child { padding-right: 0; }
+.wp-fact:not(:first-child) { border-left: 1px solid var(--wp-div); }
+.wp-ic { color: var(--muted); display: inline-flex; margin-bottom: 1px; }
+.wp-fact b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 700; white-space: nowrap; }
+.wp-fact b.wp-flagval { white-space: normal; } /* the pace word may wrap (fr "Dans les temps") instead of clipping */
+.wp-cap, .wp-fiat { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+.wp-tone-mint { color: var(--wp-mint); }
+.wp-tone-butter { color: var(--wp-catch-fg); }
+.wp-dots { display: flex; align-items: flex-start; }
+.wp-week { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 auto; }
+.wp-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--wp-empty); display: grid; place-items: center; box-sizing: border-box; }
+.wp-dot.covered { background: var(--wp-mint); color: var(--wp-check); }
+.wp-dot.current { background: transparent; box-shadow: inset 0 0 0 2px var(--gold); }
+.wp-dot.last { background: transparent; box-shadow: inset 0 0 0 2px var(--wp-last); }
+.wp-conn { flex: 1 1 auto; height: 2px; margin-top: 7px; border-radius: 2px; background: var(--wp-empty); }
+.wp-conn.on { background: var(--wp-mint); }
+.wp-num { color: var(--muted); font-size: var(--fs-meta); line-height: 1; }
+.wp-num.now { color: var(--cream); font-weight: 700; }
+.wp-line { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); }
+.wp-sdot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.wp-sdot.mint { background: var(--wp-mint); }
+.wp-sdot.butter { background: var(--wp-catch-dot); }
+.wp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.wp-note { margin: 0; padding-top: 12px; border-top: 1px solid var(--wp-div); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
 
 /* Week dots */
 .weeks .dots { display: flex; align-items: center; }

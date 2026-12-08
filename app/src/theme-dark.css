@@ -736,7 +736,8 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .goal-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; box-sizing: content-box;
   border: 2px solid var(--card); background: var(--teal); flex-shrink: 0; }
 .goal-dot.behind { background: #FFC94D; }
-.goal-dot.late { background: var(--red); }
+/* v1.11: two or more weeks reads "to catch up" in butter, like one week (no red on the pace dot). */
+.goal-dot.late { background: #FFC94D; }
 .hero > .goal-dot.pin { position: absolute; top: 14px; right: 14px; z-index: 1; }
 .hero.has-dot > .top { padding-right: 18px; }
 .goal-dot.inline { margin-top: 3px; }
@@ -765,7 +766,7 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .t2-label { font-weight: 600; }
 .t2-label.on { color: var(--teal); }
 .t2-label.behind { color: var(--butter); }
-.t2-label.late { color: var(--red); }
+.t2-label.late { color: var(--butter); }
 /* The Add button's caption (lib/addCaption.js): a second line inside the same 46 px button. Home's AddButton adds
    cap-off when the caption does not fit on one line or the amount needs two lines: the button is then as before. */
 .hero .acts .btn.cap:not(.cap-off) { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; padding: 0 12px; }
@@ -1642,7 +1643,8 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .goal-dot, .goal-status::before, .stake-facts .dot, .pt-dot, .numbers-card .nc-live i {
   --pulse: rgba(43, 196, 143, .55); animation: dot-live 2.4s ease-out infinite; }
 .goal-dot.behind { --pulse: rgba(255, 201, 77, .6); }
-.goal-dot.late { --pulse: rgba(232, 72, 42, .6); animation-duration: 1.6s; }
+/* v1.11: the late dot pulses butter at the one-week speed (the 2.4s default), no faster red pulse. */
+.goal-dot.late { --pulse: rgba(255, 201, 77, .6); }
 .goal-status.rs::before { --pulse: var(--rs-soft); }
 .goal-status.withdrawn::before, .goal-status.bought::before, .pt-dot.off { animation: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -1868,7 +1870,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .ring-tap { display: block; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .ring-tap:active { transform: scale(.97); }
 /* Goal details: tap the staking address to copy the full one. Same look as the old bold text. */
-.acct-addr { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #d9d6e0; cursor: pointer; }
+.acct-addr { background: none; border: 0; padding: 0; font-family: ui-monospace, Menlo, monospace; font-weight: 600; color: #d9d6e0; cursor: pointer; }
 .acct-addr:active { opacity: .6; }
 /* Toasts close with a tap or the small ×; the text keeps its place, the toast keeps its height. */
 .toast { cursor: pointer; }

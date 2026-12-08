@@ -16,6 +16,36 @@ import { setLabSample } from '../lib/labSample.js'
 import History from './History.jsx'
 import Home from './Home.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
+import WeeklyPlan from '../components/WeeklyPlan.jsx'
+
+// v1.11 Weekly plan card samples (Lab-only, in memory, no storage, no chain). Each builds a synthetic saving goal whose
+// planOf() lands on the wanted state. start = now minus weekIdx weeks (mid-week), deadline = start + weeks; the deposits
+// sum to covered weeks of the weekly amount (or the full target at 100 %).
+const WP_WEEK = 7 * 864e5
+function wpGoal({ weeks, weekIdx = 0, covered = 0, full = false, weeklyNim = 9440, deposits = 1 }) {
+  const now = Date.now()
+  const start = now - weekIdx * WP_WEEK - WP_WEEK / 2
+  const targetNim = weeklyNim * weeks
+  const saved = full ? targetNim : covered * weeklyNim
+  const n = full ? Math.max(1, deposits) : (saved > 0 ? Math.max(1, deposits) : 0)
+  const deps = []
+  let left = saved
+  for (let i = 0; i < n; i++) { const nim = i === n - 1 ? left : Math.round(saved / n); deps.push({ id: `wp${i}`, nim, at: new Date(start + i * WP_WEEK).toISOString() }); left -= nim }
+  return { id: 'wp-lab', status: 'saving', targetNim, createdAt: new Date(start).toISOString(), deadline: new Date(start + weeks * WP_WEEK).toISOString(), deposits: deps, itemName: 'Steam gift card', itemDetail: '20 USD', region: 'USA' }
+}
+const WP_SAMPLES = [
+  { label: '0 NIM (week 1, on track)', goal: wpGoal({ weeks: 10, weekIdx: 0, covered: 0 }) },
+  { label: 'On track, 10 weeks', goal: wpGoal({ weeks: 10, weekIdx: 4, covered: 4, deposits: 4 }) },
+  { label: 'Ahead', goal: wpGoal({ weeks: 10, weekIdx: 2, covered: 5, deposits: 3 }) },
+  { label: '1 week to catch up', goal: wpGoal({ weeks: 10, weekIdx: 2, covered: 1 }) },
+  { label: '3 weeks to catch up', goal: wpGoal({ weeks: 10, weekIdx: 4, covered: 1 }), canManage: true },
+  { label: '100 %', goal: wpGoal({ weeks: 10, full: true, deposits: 10, weekIdx: 9 }) },
+  { label: '1 week plan', goal: wpGoal({ weeks: 1, weekIdx: 0, covered: 0 }) },
+  { label: '12 weeks (numbered)', goal: wpGoal({ weeks: 12, weekIdx: 5, covered: 5, deposits: 5 }) },
+  { label: '13 weeks (bar)', goal: wpGoal({ weeks: 13, weekIdx: 5, covered: 5, deposits: 5 }) },
+  { label: '26 weeks', goal: wpGoal({ weeks: 26, weekIdx: 10, covered: 10, deposits: 6 }) },
+  { label: '6-digit weekly (123,456 NIM)', goal: wpGoal({ weeks: 10, weekIdx: 4, covered: 4, weeklyNim: 123456, deposits: 4 }) },
+]
 
 // v1.10.3 "Reward moment": sample popups, Lab-only. Each is the growth since the last visit, the pool name, and any
 // staking badge folded in. preview skips the day write, so a Lab run never touches the real once-a-day gate.
@@ -266,6 +296,17 @@ export default function Lab() {
     <main className="screen lab">
       <h2 className="title">Lab</h2>
       <p className="small">Checks 1 to 3 from the build plan. Use small amounts. Network: {host.network()}</p>
+
+      <section className="card">
+        <h2>Weekly plan card (samples)</h2>
+        <p className="small">v1.11: the Weekly plan card on Goal details, in every state. Lab-only, in memory; nothing is read or written.</p>
+      </section>
+      {WP_SAMPLES.map((s) => (
+        <div key={s.label} className="wp-sample">
+          <p className="small" style={{ marginBottom: 8 }}>{s.label}</p>
+          <WeeklyPlan goal={s.goal} canManage={Boolean(s.canManage)} onMove={() => {}} onWithdraw={() => {}} onDelete={() => {}} />
+        </div>
+      ))}
 
       <section className="card">
         <h2>Rewards page (samples)</h2>

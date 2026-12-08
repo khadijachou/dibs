@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp, useBlockBack } from '../App.jsx'
 import { detailText, itemLabel, itemName, keepTail, localName } from '../lib/itemName.js'
-import { BrandLogo, FieldError, Header, Icon, Notice, Stamp, useFiat, WeekDots } from '../components/ui.jsx'
+import { BrandLogo, FieldError, Header, Icon, Notice, Stamp, useFiat } from '../components/ui.jsx'
+import WeeklyPlan from '../components/WeeklyPlan.jsx'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { classify, lastLogText } from '../lib/errors.js'
 import { canManageGoal } from '../lib/manage.js'
@@ -223,8 +224,6 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const brand = goalBrand(goal)
   const giftTag = giftOf(goal.id) // a gift goal shows a "For {name}" pill on its date line (display only)
   const brandName = (goal.brandName || brand.name || '').replace(/ gift card$/i, '')
-  // Week n of total: hidden once the goal is at 100 % or past saving (unlocking, ready, bought, withdrawn).
-  const done100 = reached || goal.status !== 'saving'
   const pool = poolName()
   const tooMuch = balance != null && amountNim > balance
   // Which field message to show (lib/depositField.js, pure and tested). emptyWallet: a staker is open but the wallet
@@ -483,27 +482,27 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
             </div>
           </div>
           {rs && rs.kind !== 'covered' && <ReadyBox rs={rs} compact={goal.status !== 'ready'} /> /* unlocking: the short lines (the NIM is not back yet). Covered: no box (v1.1.12) */}
-          {!rs && (
-            <WeekDots total={p.totalWeeks} done={done100 && reached ? p.totalWeeks : p.weeksDone} now={p.weekIdx}
-              left={done100 ? null : t('week_of', { n: Math.min(p.totalWeeks, p.weekIdx + 1), total: p.totalWeeks })}
-              right={done100 ? null : t('goal_this_week', { amount: fmtNim(Math.min(remaining, p.pace.amount || p.weekly), lang) })} />
-          )}
           <MilestoneLine milestone={milestone} />
           {goal.status === 'unlocking' && unlockSt?.state === 'waiting' && unlockSt.releaseAt != null && <DidYouKnow list="U" />}
-          {saved > 0 && stakerAddress && <div className="acct">{t('goal_account', { address: '' }).trim()} <button type="button" className="acct-addr" aria-label={t('addr_copy')} onClick={async () => { if (await copyText(stakerAddress)) toast(t('addr_copied')) }}>{shortAddress(stakerAddress)}</button><span className="pool">● {pool}</span></div>}
+          {/* v1.11: the account row is two columns, "Saving from" + address on the left, "Pool" + pool on the right. */}
+          {saved > 0 && stakerAddress && (
+            <div className="acct">
+              <div className="acct-col">
+                <span className="acct-lab">{t('goal_account', { address: '' }).trim()}</span>
+                <button type="button" className="acct-addr" aria-label={t('addr_copy')} onClick={async () => { if (await copyText(stakerAddress)) toast(t('addr_copied')) }}>{shortAddress(stakerAddress)}</button>
+              </div>
+              <div className="acct-col acct-pool">
+                <span className="acct-lab">{t('stake_pool')}</span>
+                <span className="pool">● {pool}</span>
+              </div>
+            </div>
+          )}
         </section>
         </CardFlip>
-        {goal.status === 'saving' && !reached && (
-          <PaceLine pace={p.pace} lagWeeks={p.lagWeeks} dot={<GoalDot goal={goal} inline />}>
-            {p.pace.kind === 'late' && canManage && (
-              <div className="band-acts">
-                <button type="button" className="btn-sm" disabled={saved <= 0} onClick={() => setSheet('move')}>{t('late_move')}</button>
-                {saved > 0
-                  ? <button type="button" className="btn-sm" onClick={withdraw}>{t('manage_back')}</button>
-                  : <button type="button" className="btn-sm" onClick={() => setSheet('delete')}>{t('manage_delete')}</button>}
-              </div>
-            )}
-          </PaceLine>
+        {/* v1.11 Weekly plan card: the week dots, the pace state and (at 2+ weeks to catch up) Move / Get my NIM back. */}
+        {goal.status === 'saving' && (
+          <WeeklyPlan goal={goal} canManage={canManage}
+            onMove={() => setSheet('move')} onWithdraw={withdraw} onDelete={() => setSheet('delete')} />
         )}
         {goal.status === 'saving' && <CardTodayBlock goal={goal} onAdd={(gap) => go('goal', { goalId: goal.id, mode: 'add', amount: gap, topUp: true })} />}
         <GoalWeekCard goal={goal} />

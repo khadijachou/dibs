@@ -4,9 +4,9 @@
 // existing PNG files in public/logos (kept for brands simple-icons does not have).
 import {
   siAdidas, siAirbnb, siBattledotnet, siBurgerking, siCrunchyroll, siDeezer, siDeliveroo, siDiscord, siDoordash, siEa,
-  siEtsy, siFandango, siGoogleplay, siHandm, siHotelsdotcom, siIkea, siInstacart, siJusteat, siKfc, siLyft, siNetflix,
-  siNike, siParamountplus, siPlaystation, siPubg, siRiotgames, siRoblox, siStarbucks, siSurfshark, siTarget, siTwitch,
-  siUbereats, siValorant, siZalando,
+  siEtsy, siExpedia, siFandango, siGoogleplay, siHandm, siHotelsdotcom, siIkea, siInstacart, siJusteat, siKfc, siLyft,
+  siMeta, siNetflix, siNike, siParamountplus, siPlaystation, siPubg, siRiotgames, siRoblox, siStarbucks, siSurfshark,
+  siTarget, siTwitch, siUbereats, siValorant, siZalando,
 } from 'simple-icons'
 
 // Brand key (lib/brands.js) → simple-icons entry.
@@ -45,7 +45,7 @@ export const BRAND_ICONS = {
   // the white plate, like Surfshark. Xbox Game Pass, Meta Quest, Subway, LEGO, Eurostar, Global Hotel Card and GAME are
   // not in simple-icons, so they keep their letter tile until a logo file lands in public/logos.
   battlenet: siBattledotnet,
-  pubg: siPubg,
+  pubg: siPubg, // v1.11: drawn on a dark plate (DARK_TILES) so the gold glyph reads on the card
   paramount: siParamountplus,
   deezer: siDeezer,
   fandango: siFandango,
@@ -54,6 +54,10 @@ export const BRAND_ICONS = {
   justeat: siJusteat,
   target: siTarget,
   etsy: siEtsy,
+  // v1.11 part 2: Meta Quest uses Meta's glyph (as Riot Access uses Riot's); the Global Hotel Card is Expedia's card,
+  // so it uses the Expedia glyph. Both keep their own card colour (lib/brands.js).
+  metaquest: siMeta,
+  globalhotel: siExpedia,
 }
 
 export const brandIcon = (key) => BRAND_ICONS[key] || null
@@ -63,7 +67,10 @@ export const brandIcon = (key) => BRAND_ICONS[key] || null
 //   Steam, Apple, Uber left in v1.1.7 (official logo files on the white plate).
 //   Roblox stays black on white (its app icon is the dark tilted square on a light ground).
 //   Google Play stays on white (#414141 glyph; the real icon is multicolour, never dark).
-export const DARK_TILES = {}
+export const DARK_TILES = {
+  // v1.11 part 2: PUBG's glyph is gold (#F4B942) and vanishes on the white plate, so it is drawn gold on a dark plate.
+  pubg: { bg: '#1B1920', fg: '#F4B942' },
+}
 
 // Tint for the tile and the press glow. Brands whose official colour is black or near-black would vanish on
 // the dark card: Steam uses its official light blue, the others a neutral silver.

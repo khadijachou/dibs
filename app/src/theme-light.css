@@ -37,11 +37,12 @@
 :where(:root[data-theme="light"]) .goal-dot,
 :where(:root[data-theme="light"]) .numbers-card .nc-live i, :where(:root[data-theme="light"]) .bs-how > i { background: #15896a; }
 :where(:root[data-theme="light"]) .pill.fix, :where(:root[data-theme="light"]) .wbar .end.done { border-color: #15896a; }
-:where(:root[data-theme="light"]) .ferr::before, :where(:root[data-theme="light"]) .fact b.dot.red::before,
-:where(:root[data-theme="light"]) .goal-dot.late { background: #d8432f; }
+:where(:root[data-theme="light"]) .ferr::before, :where(:root[data-theme="light"]) .fact b.dot.red::before { background: #d8432f; }
 :where(:root[data-theme="light"]) .amount.bad { border-bottom-color: #d8432f; }
 :where(:root[data-theme="light"]) .email.bad { border-color: #d8432f; }
 :where(:root[data-theme="light"]) .goal-dot.behind { background: #d99a0b; }
+/* v1.11: two or more weeks reads "to catch up" in butter, like one week (no red on the pace dot). */
+:where(:root[data-theme="light"]) .goal-dot.late { background: #d99a0b; }
 /* Pay screen (v1.2.2): the butter "from your wallet" text and the small coral step number need the
    readable light shades (butter -> #906607, coral -> #cc3316); the large coral title keeps #E8482A. */
 :where(:root[data-theme="light"]) .pay-row.extra > b, :where(:root[data-theme="light"]) .pay-moved { color: #906607; }
@@ -73,6 +74,9 @@
 :where(:root[data-theme="light"]) .hero.reached::before { background: radial-gradient(circle, rgba(21, 137, 106, .18), transparent 65%); }
 :where(:root[data-theme="light"]) .acct b { color: var(--cream); }
 :where(:root[data-theme="light"]) .acct { border-top-color: var(--line); }
+/* v1.11 Weekly plan card: the light look. Empty dots/connectors, catch-up butter text #906607 and dot #D99A0B,
+   mint fills #15896A, a white check on covered dots, var(--line) dividers. No red. */
+:where(:root[data-theme="light"]) .wp { --wp-empty: #E9E1D6; --wp-mint: #15896A; --wp-last: #D99A0B; --wp-catch-fg: #906607; --wp-catch-dot: #D99A0B; --wp-check: #fff; --wp-div: var(--line); }
 :where(:root[data-theme="light"]) .hero .acts .btn.outline { border-color: #d9d0c3; color: var(--cream); }
 :where(:root[data-theme="light"]) .hero .weeks .d, :where(:root[data-theme="light"]) .hero .weeks .ln,
 :where(:root[data-theme="light"]) .weeks .d, :where(:root[data-theme="light"]) .weeks .ln,
@@ -94,6 +98,8 @@
 :where(:root[data-theme="light"]) .btn.newgoal small { color: #6B6575; }
 /* Home goal card date-line label: the yellow text shade (mint and red already come from --teal and --red). */
 :where(:root[data-theme="light"]) .t2-label.behind { color: #906607; }
+/* v1.11: two or more weeks is butter text too, like one week (was red). */
+:where(:root[data-theme="light"]) .t2-label.late { color: #906607; }
 :where(:root[data-theme="light"]) .btn.mint { box-shadow: 0 10px 24px rgba(21, 137, 106, .22); }
 :where(:root[data-theme="light"]) .pill { border-color: var(--line); }
 :where(:root[data-theme="light"]) .pill.on { background: #fff1ea; }
