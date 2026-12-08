@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { weekDots, weeksToGo, paceTone, isComplete, isCatchUp } from './weeklyPlan.js'
+import { weekDots, weeksLeftFact, paceTone, isComplete, isCatchUp } from './weeklyPlan.js'
 
 test('weekDots: states, current flag and connectors from planOf numbers', () => {
   // 10-week plan, 4 weeks covered, currently in week 5 (weekIdx 4).
@@ -48,10 +48,26 @@ test('weekDots: current week already covered (ahead) — no current ring, last s
   assert.equal(d[5].state, 'last')
 })
 
-test('weeksToGo = empty dots = totalWeeks - weeksDone, never negative', () => {
-  assert.equal(weeksToGo({ totalWeeks: 10, weeksDone: 4 }), 6)
-  assert.equal(weeksToGo({ totalWeeks: 10, weeksDone: 10 }), 0)
-  assert.equal(weeksToGo({ totalWeeks: 3, weeksDone: 5 }), 0)
+test('weeksLeftFact = weeks left until the date (planOf.weeksLeft), the same count the catch-up sentence uses', () => {
+  const emptyDots = (p) => p.totalWeeks - p.weeksDone
+  // On track: week 5 of 10, 4 covered, 6 weeks to the date -> 6 (here it equals the empty dots).
+  const onTrack = { totalWeeks: 10, weeksDone: 4, weeksLeft: 6 }
+  assert.equal(weeksLeftFact(onTrack), 6)
+  assert.equal(emptyDots(onTrack), 6)
+  // Ahead: 5 weeks covered but 8 weeks still on the calendar -> 8, and the dots (5 empty) differ.
+  const ahead = { totalWeeks: 10, weeksDone: 5, weeksLeft: 8 }
+  assert.equal(weeksLeftFact(ahead), 8)
+  assert.notEqual(weeksLeftFact(ahead), emptyDots(ahead)) // 8 vs 5
+  // 3 weeks to catch up (wp-02): week 5 of 10, 1 covered, date 6 weeks away -> 6, not the 9 empty dots.
+  const behind = { totalWeeks: 10, weeksDone: 1, weeksLeft: 6 }
+  assert.equal(weeksLeftFact(behind), 6)
+  assert.equal(emptyDots(behind), 9)
+  assert.notEqual(weeksLeftFact(behind), emptyDots(behind)) // 6 vs 9
+  // Last week: one week left on the calendar -> "1 week".
+  assert.equal(weeksLeftFact({ totalWeeks: 10, weeksDone: 9, weeksLeft: 1 }), 1)
+  // 0 or less (100 % or past the date): the fact hides.
+  assert.equal(weeksLeftFact({ weeksLeft: 0 }), null)
+  assert.equal(weeksLeftFact({ weeksLeft: -2 }), null)
 })
 
 test('paceTone: never red — mint for on track/ahead/done, butter for behind/late', () => {

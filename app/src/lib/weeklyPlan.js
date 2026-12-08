@@ -21,8 +21,11 @@ export function weekDots({ totalWeeks, weeksDone, weekIdx }) {
   return out
 }
 
-// Weeks still to save to reach the full price = the number of empty dots. Matches the dots exactly.
-export const weeksToGo = ({ totalWeeks, weeksDone }) => Math.max(0, totalWeeks - weeksDone)
+// The "weeks to the full price" fact: the weeks left until the goal's date (planOf.weeksLeft), the same count the
+// catch-up sentence divides the remaining NIM by (pace.amount = remaining / weeksLeft). NOT the number of empty dots:
+// when the plan is behind, fewer weeks remain on the calendar than there are weeks still to cover, so the dots and this
+// number differ. null at 0 or less (100 % or past the date), so the fact hides and the card shows its own state.
+export const weeksLeftFact = ({ weeksLeft }) => (weeksLeft > 0 ? weeksLeft : null)
 
 // Colour of the flag fact and the sentence dot from planOf's pace kind. Never red: on track / ahead / done are mint,
 // one or more weeks behind (behind / late) is butter.

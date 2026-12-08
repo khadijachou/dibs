@@ -3,7 +3,7 @@ import { Icon, WeekDots, useFiat } from './ui.jsx'
 import { fmtNim, fmtDate } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { planOf } from '../lib/pace.js'
-import { weekDots, weeksToGo, paceTone, isComplete, isCatchUp } from '../lib/weeklyPlan.js'
+import { weekDots, weeksLeftFact, paceTone, isComplete, isCatchUp } from '../lib/weeklyPlan.js'
 
 // v1.11 Weekly plan card, right after the hero on Goal details. Display only: planOf(goal) gives every number, no SDK,
 // no storage. The Goal screen renders this only for a saving goal (hidden for unlocking, ready, bought, withdrawn).
@@ -25,7 +25,7 @@ export default function WeeklyPlan({ goal, canManage = false, onMove, onWithdraw
   const curWeek = Math.min(totalWeeks, weekIdx + 1)
 
   const headRight = complete ? t('wp_all_weeks', { n: totalWeeks }) : t('week_of', { n: curWeek, total: totalWeeks })
-  const left = weeksToGo(p)
+  const left = weeksLeftFact(p) // weeks left until the date, same count as the catch-up sentence; null hides the fact
   const fiatStr = fmtFiatValue(weekly, fiat, lang)
 
   const flagVal = catchUp ? t(lagWeeks === 1 ? 'wp_weeks_one' : 'wp_weeks_other', { n: lagWeeks })
@@ -48,11 +48,13 @@ export default function WeeklyPlan({ goal, canManage = false, onMove, onWithdraw
 
       {!complete && (
         <div className="wp-facts">
-          <div className="wp-fact">
-            <span className="wp-ic"><Icon name="calendar" size={16} stroke={2} /></span>
-            <b>{t(left === 1 ? 'wp_weeks_one' : 'wp_weeks_other', { n: left })}</b>
-            <span className="wp-cap">{t('wp_to_price')}</span>
-          </div>
+          {left != null && (
+            <div className="wp-fact">
+              <span className="wp-ic"><Icon name="calendar" size={16} stroke={2} /></span>
+              <b>{t(left === 1 ? 'wp_weeks_one' : 'wp_weeks_other', { n: left })}</b>
+              <span className="wp-cap">{t('wp_to_price')}</span>
+            </div>
+          )}
           <div className="wp-fact">
             <span className="wp-ic"><Icon name="coins" size={16} stroke={2} /></span>
             <b>{fmtNim(weekly, lang)}{NBSP}NIM</b>
