@@ -84,6 +84,22 @@ test('v1.8.4 plan labels: Minecraft, Mobile Legends and Crunchyroll read cleanly
   assert.equal(plain(detailText(en, { brandName: 'Crunchyroll', detail: 'Crunchyroll UK 3M', usd: 22.12 })), '3 Months · 22.12 USD')
 })
 
+test('v1.11 plan labels: PUBG UC and Deezer Premium read cleanly, numbers per language', () => {
+  const en = makeT('en'); const fr = makeT('fr'); const es = makeT('es')
+  // PUBG Mobile UC packs are "PUBG 60 UC": the "PUBG" prefix is dropped, the number grouped per language.
+  assert.equal(detailText(en, { brandName: 'PUBG Mobile', detail: 'PUBG 60 UC' }), '60 UC')
+  assert.equal(plain(detailText(en, { brandName: 'PUBG Mobile', detail: 'PUBG 8100 UC' })), '8,100 UC')
+  assert.equal(plain(detailText(fr, { brandName: 'PUBG Mobile', detail: 'PUBG 8100 UC' })), '8 100 UC')
+  // Catalogue-item path: the brand is resolved from the item's shopUrl (brandOf).
+  assert.equal(detailText(en, { shopUrl: 'https://www.bitrefill.com/pubg-mobile/', detail: 'PUBG 325 UC' }), '325 UC')
+  // Deezer Premium packs are "Deezer Premium 1 Month US": drop the brand, the "Premium" word and the trailing US token,
+  // then the month rule gives a duration.
+  assert.equal(plain(detailText(en, { brandName: 'Deezer', detail: 'Deezer Premium 1 Month US' }, { short: true })), '1 Month')
+  assert.equal(plain(detailText(en, { brandName: 'Deezer', detail: 'Deezer Premium 3 Month US' }, { short: true })), '3 Months')
+  assert.equal(plain(detailText(fr, { brandName: 'Deezer', detail: 'Deezer Premium 3 Month US' }, { short: true })), '3 mois')
+  assert.equal(plain(detailText(en, { brandName: 'Deezer', detail: 'Deezer Premium 3 Month US', usd: 32.49 })), '3 Months · 32.49 USD')
+})
+
 test('stored labels keep number and currency together', () => {
   const s = localName(makeT('fr'), 'Netflix · 25 EUR')
   assert.equal(s, `Netflix · 25${NBSP}EUR`)

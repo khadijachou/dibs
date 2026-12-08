@@ -41,9 +41,10 @@ export const isAmountDetail = (x) => AMOUNT.test(String(x?.detail ?? x?.itemDeta
 // ("365 Personal", Discord's "Basic", "1 Year" already a duration) is returned unchanged, so detailText then
 // falls back to the raw text exactly as today.
 function planDuration(raw) {
-  // Crunchyroll's packs read "Crunchyroll UK 3M": after the brand prefix is dropped a lone country token (UK/US) is
-  // left before the duration, so drop it too, then the "3M" rule gives "3 Months".
-  const s = raw.replace(/\s+(?:subscription|plan)$/i, '').replace(/^(?:uk|us)\s+/i, '')
+  // Crunchyroll's packs read "Crunchyroll UK 3M" and Deezer's "Deezer Premium 1 Month US": after the brand prefix is
+  // dropped, a "Premium" word and/or a lone country token (UK/US) are left around the duration, so drop them too, then
+  // the "3M" / "1 Month" rules give the duration.
+  const s = raw.replace(/\s+(?:subscription|plan)$/i, '').replace(/^(?:premium|uk|us)\s+/i, '').replace(/\s+(?:us|uk)$/i, '')
   let m = /^(\d+)\s*M$/i.exec(s)
   if (m) return `${m[1]} Month`
   m = /^(\d+)\s*Y$/i.exec(s)
@@ -77,6 +78,10 @@ export function detailText(t, x, { short = false } = {}) {
   // Minecraft Minecoins: the shop names the packs "1720 Coins"; show them as Minecoins, the number per language.
   const coins = /^(\d+)\s+Coins$/i.exec(raw)
   if (coins) return `${fmtAmount(coins[1], lang)} Minecoins`
+  // PUBG Mobile UC packs read "PUBG 60 UC": the value prefix is just "PUBG" (not the full "PUBG Mobile" brand name), so
+  // drop it here and show the UC amount, the number grouped per language.
+  const uc = /^(?:PUBG\s+)?(\d+)\s+UC$/i.exec(raw)
+  if (uc) return `${fmtAmount(uc[1], lang)} UC`
   m = DURATION.exec(planDuration(raw))
   if (!m) return raw
   const n = Number(m[1])

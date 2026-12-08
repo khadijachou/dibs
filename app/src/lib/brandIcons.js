@@ -3,8 +3,9 @@
 // The shop's catalogue data has no product image, so this is the only logo source besides the
 // existing PNG files in public/logos (kept for brands simple-icons does not have).
 import {
-  siAdidas, siAirbnb, siBurgerking, siCrunchyroll, siDiscord, siDoordash, siEa, siGoogleplay, siHandm, siHotelsdotcom,
-  siIkea, siKfc, siLyft, siNetflix, siNike, siPlaystation, siRiotgames, siRoblox, siStarbucks, siSurfshark, siTwitch,
+  siAdidas, siAirbnb, siBattledotnet, siBurgerking, siCrunchyroll, siDeezer, siDeliveroo, siDiscord, siDoordash, siEa,
+  siEtsy, siFandango, siGoogleplay, siHandm, siHotelsdotcom, siIkea, siInstacart, siJusteat, siKfc, siLyft, siNetflix,
+  siNike, siParamountplus, siPlaystation, siPubg, siRiotgames, siRoblox, siStarbucks, siSurfshark, siTarget, siTwitch,
   siUbereats, siValorant, siZalando,
 } from 'simple-icons'
 
@@ -40,6 +41,19 @@ export const BRAND_ICONS = {
   zalando: siZalando,
   ikea: siIkea,
   lyft: siLyft,
+  // v1.11 part 1: the ten brands simple-icons 16.36 carries. PUBG (#F4B942) and Deliveroo (#00CCBC) are light glyphs on
+  // the white plate, like Surfshark. Xbox Game Pass, Meta Quest, Subway, LEGO, Eurostar, Global Hotel Card and GAME are
+  // not in simple-icons, so they keep their letter tile until a logo file lands in public/logos.
+  battlenet: siBattledotnet,
+  pubg: siPubg,
+  paramount: siParamountplus,
+  deezer: siDeezer,
+  fandango: siFandango,
+  instacart: siInstacart,
+  deliveroo: siDeliveroo,
+  justeat: siJusteat,
+  target: siTarget,
+  etsy: siEtsy,
 }
 
 export const brandIcon = (key) => BRAND_ICONS[key] || null
