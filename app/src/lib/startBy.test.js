@@ -126,6 +126,64 @@ for (const tz of ['America/Toronto', 'Europe/Paris']) {
   })
 }
 
+// v1.11.1 part 1b: a goal's deadline is a full UTC ISO timestamp (Plan stores addDays(days), the time of day kept).
+// localDate must read its LOCAL day, the same day fmtDate shows, not the sliced UTC day. Build the deadline exactly
+// as lib/format.js addDays does, so these are the real stored strings.
+const isoDeadline = (now, days) => { const d = new Date(now); d.setDate(d.getDate() + days); return d.toISOString() }
+function goalIso(now, days, patch = {}) {
+  const g = createGoal(ADDR, { item: ITEM, targetNim: 10000, deadline: isoDeadline(now, days) })
+  return Object.keys(patch).length ? updateGoal(ADDR, g.id, patch) : g
+}
+
+test('full ISO deadline near local midnight: Tunis UTC+1, goal made at 00:30', () => {
+  process.env.TZ = 'Africa/Tunis'
+  const now = new Date(2026, 11, 9, 0, 30, 0).getTime() // 9 Dec 00:30 local (8 Dec 23:30 UTC, sliced it would be a day early)
+  const g = goalIso(now, 14)
+  const r = startUnlockBy(g, now)
+  assert.equal(r.goalDate.getMonth(), 11)
+  assert.equal(r.goalDate.getDate(), 23) // 23 Dec, the date fmtDate shows
+  assert.equal(r.date.getDate(), 21) // start day 21 Dec
+  assert.equal(r.goalDate.getDate(), new Date(g.deadline).getDate()) // matches the local date fmtDate renders
+  process.env.TZ = 'America/Toronto'
+})
+
+test('full ISO deadline near local midnight: Toronto UTC-5, goal made at 20:00', () => {
+  process.env.TZ = 'America/Toronto'
+  const now = new Date(2026, 11, 9, 20, 0, 0).getTime() // 9 Dec 20:00 local (10 Dec 01:00 UTC, sliced it would be a day late)
+  const g = goalIso(now, 14)
+  const r = startUnlockBy(g, now)
+  assert.equal(r.goalDate.getMonth(), 11)
+  assert.equal(r.goalDate.getDate(), 23) // 23 Dec, the date fmtDate shows
+  assert.equal(r.date.getDate(), 21) // start day 21 Dec
+  assert.equal(r.goalDate.getDate(), new Date(g.deadline).getDate())
+})
+
+test('startDayForDays equals startDay of the matching goal, both zones and several days', () => {
+  for (const tz of ['Africa/Tunis', 'America/Toronto']) {
+    process.env.TZ = tz
+    for (const [h, m] of [[0, 30], [20, 0], [12, 0]]) {
+      const now = new Date(2026, 11, 9, h, m, 0).getTime()
+      for (const days of [7, 14, 30]) {
+        const a = startDayForDays(days, now)
+        const b = startDay(goalIso(now, days))
+        assert.equal(a.getTime(), b.getTime(), `${tz} ${h}:${m} days ${days}`)
+      }
+    }
+  }
+  process.env.TZ = 'America/Toronto'
+})
+
+test("bare 'YYYY-MM-DD' is still read as a local day", () => {
+  for (const tz of ['Africa/Tunis', 'America/Toronto']) {
+    process.env.TZ = tz
+    const d = localDate('2026-12-23')
+    assert.equal(d.getDate(), 23, tz)
+    assert.equal(d.getMonth(), 11, tz)
+    assert.equal(d.getHours(), 0, tz)
+  }
+  process.env.TZ = 'America/Toronto'
+})
+
 function pick(r) {
   return { state: r.state, daysToBy: r.daysToBy }
 }
