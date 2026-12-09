@@ -12,7 +12,7 @@ import { poolName } from '../lib/pace.js'
 import { playPop } from '../lib/sound.js'
 import Num from '../components/Num.jsx'
 import { addDays, fmtDate, fmtNim, fmtUsd } from '../lib/format.js'
-import { startDayForDays, SHOW_DAYS } from '../lib/startBy.js'
+import { startDayForDays, localDate, SHOW_DAYS } from '../lib/startBy.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { track } from '../lib/stats.js'
@@ -22,6 +22,8 @@ import { useDuplicateText } from '../components/useDuplicateText.js'
 import { readyTimeText } from '../components/ReleaseClock.jsx'
 import { fmtCompact, minsSince, pickPlanItem, planWeeks, timelineDots, walletPct } from './planView.js'
 import { claim as claimWish, setGift } from '../lib/gifts.js'
+import { OCCASIONS, holidaysDate, occasionDays, setTag } from '../lib/occasions.js'
+import OccasionArt from '../components/OccasionArt.jsx'
 
 // The two rows of the facts card (v1.0.9): a rising line with an arrow (earning) and a clock (the wait).
 const GrowIcon = () => (
@@ -69,11 +71,42 @@ function PlanTimeline({ days, left, right }) {
   )
 }
 
+// v1.11.1 part 2 "Occasions": the date row that replaces the three pills for a holidays or birthday goal. holidays shows
+// the fixed date and an "Other dates" button back to the pills; birthday shows a native date picker until a date is set
+// (min tomorrow, max one year ahead, local dates), then the date with a "Change" button. Reuses the per-week string.
+const p2 = (n) => String(n).padStart(2, '0')
+const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+function OccasionDateRow({ occ, date, weekly, bday, onBday, onOther }) {
+  const { t } = useApp()
+  const now = new Date()
+  const min = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) // tomorrow, local
+  const max = ymd(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())) // one year ahead, local
+  if (occ === 'birthday' && !bday) {
+    return (
+      <label className="occ-datepick">
+        <span className="occ-art-wrap" aria-hidden="true"><OccasionArt kind="birthday" size="small" /></span>
+        <span className="occ-datepick-tx">{t('occ_date_pick')}</span>
+        <input type="date" min={min} max={max} value={bday} onChange={(e) => onBday(e.target.value)} />
+      </label>
+    )
+  }
+  const name = occ === 'holidays' ? t('occ_hol') : t('occ_bday')
+  return (
+    <div className="occ-daterow">
+      <span className="occ-art-wrap" aria-hidden="true"><OccasionArt kind={occ} size="small" /></span>
+      <span className="occ-daterow-tx">{date} · {name} · {weekly}</span>
+      <button type="button" className="occ-daterow-btn" onClick={occ === 'holidays' ? onOther : () => onBday('')}>
+        {t(occ === 'holidays' ? 'occ_other' : 'occ_change')}
+      </button>
+    </div>
+  )
+}
+
 // Accepts { brandKey, region, itemId } (region and value picked on the brand sheet), { brandKey, region } (first value)
 // or the old { itemId }. The value is not picked here any more: Back goes to the sheet's catalogue.
 // changeFor: swap this goal's card instead of creating a goal (its card is no longer available). The goal keeps its
 // deposits, saved NIM, deadline and history; only the card and the target (today's price) change. No transaction.
-export default function Plan({ brandKey, region = null, itemId, moveFrom = null, changeFor = null, giftFor = null }) {
+export default function Plan({ brandKey, region = null, itemId, moveFrom = null, changeFor = null, giftFor = null, occasion = null }) {
   const { t, lang, address, balance, prices, back, reset, toast, go } = useApp()
   const fiat = useFiat()
   const [claiming, setClaiming] = useState(false) // waiting on the gift claim before the goal is made
@@ -93,6 +126,14 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(id) }, [])
   useEffect(() => { if (!found) console.warn('[plan] itemId not in this version, first value used', itemId) }, [found, itemId])
 
+  // v1.11.1 part 2 "Occasions": a holidays or birthday preset replaces the three pills with a date row; gift adds a
+  // line above them. Never for a Change or a Friends gift (those keep their own behaviour and label). The occasion
+  // only presets the date and tags the goal; the card and the amount are chosen exactly as today.
+  const occActive = OCCASIONS.includes(occasion) && !changing && !giftFor
+  const [occ] = useState(occActive ? occasion : null)
+  const [preset, setPreset] = useState(occActive && (occasion === 'holidays' || occasion === 'birthday'))
+  const [bday, setBday] = useState('') // birthday: the picked 'YYYY-MM-DD', '' until the user chooses a date
+
   // One open goal per card: Change card never moves a goal onto a card another open goal already has.
   const taken = changing && item ? cardTakenBy(listGoals(address), item.id, changing.id) : null
   const takenText = useDuplicateText('change', taken)
@@ -105,8 +146,18 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
 
   const estimated = item.live === false
   const targetNim = usdToNim(targetUsdOf(item), prices.nimUsd)
-  const deadline = addDays(days)
-  const weeks = planWeeks(days)
+  // The effective days: a holidays preset uses the days to the holidays date, a birthday preset the days to the picked
+  // date (null until one is chosen), gift/none the pills. deadline, weeks and weekly come from it exactly as for the
+  // pills, so createGoal is called with the same arguments as a pill goal with those days.
+  const holDate = occ === 'holidays' ? holidaysDate(now) : null
+  const usePreset = Boolean(occ) && preset && (occ === 'holidays' ? Boolean(holDate) : true)
+  const needDate = usePreset && occ === 'birthday' && !bday // Create disabled, no timeline until a date is picked
+  const effDays = usePreset
+    ? (occ === 'holidays' ? occasionDays('holidays', { pillDays: days, now }) : (bday ? occasionDays('birthday', { picked: bday, now }) : null))
+    : days
+  const dDays = effDays == null ? days : effDays
+  const deadline = addDays(dDays)
+  const weeks = planWeeks(dDays)
   const weekly = Math.ceil(targetNim / weeks)
   const mins = minsSince(prices.at, now)
   const ago = mins == null ? null : mins < 1 ? t('ago_now') : t('ago_min', { n: mins })
@@ -130,6 +181,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
     const goal = createGoal(address, { item, targetNim, deadline, brand: b, nimUsd: prices.nimUsd })
     track('goal_created', { goalId: goal.id, brand: b?.key || undefined, itemId: item.id, usd: item.usd, weeks })
     if (giftFor) setGift(goal.id, { friendId: giftFor.id, name: giftFor.name, brandKey: key, state: 'claimed' })
+    else if (occ) setTag(goal.id, occ) // v1.11.1 part 2: tag the goal with its occasion (never for a Friends gift)
     reset('goal', { goalId: goal.id, created: true, moveFrom })
   }
 
@@ -159,10 +211,10 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
 
   // v1.11.1 "Start unlocking by {date}" line under the timeline, when the goal date is SHOW_DAYS away or less.
   // showStartBy is the one switch part 2 flips to force it for an occasion. The start day never shows before today.
-  const showStartBy = days <= SHOW_DAYS
+  const showStartBy = dDays <= SHOW_DAYS || Boolean(occ)
   const nowD = new Date(now)
   const todayMid = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
-  const sbDay = startDayForDays(days, now)
+  const sbDay = startDayForDays(dDays, now)
   const sbShown = sbDay < todayMid ? todayMid : sbDay
   // {date} is the start day, shown in butter; the line is rendered with a marker in its place, then split so only
   // that part gets the span. goalDate is filled in normally. The marker never appears in the copy.
@@ -207,22 +259,35 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
           <div className="hint">{t('change_summary', { saved: fmtNim(savedNim(changing), lang), target: fmtNim(targetNim, lang) })}</div>
         ) : (
           <section className="card">
-            <span className="plan-label">{t('plan_by')}</span>
-            <div className="pills plan-opts" role="group" aria-label={t('plan_by')}>
-              {OPTIONS.map((o) => {
-                const w = Math.ceil(targetNim / planWeeks(o.days))
-                return (
-                  <button type="button" key={o.key} className={`pill tall${o.days === days ? ' on' : ''}`} aria-pressed={o.days === days} onClick={() => setDays(o.days)}>
-                    {t(o.key)}<small>{t('plan_opt_week', { amount: fmtCompact(w, lang) })}</small>
-                  </button>
-                )
-              })}
-            </div>
-            <PlanTimeline days={days} left={t('plan_today')} right={fmtDate(deadline, lang)} />
-            {showStartBy && (
-              <p className="plan-startby">{sbParts[0]}<span className="sb-day">{fmtDate(sbShown, lang)}</span>{sbParts[1]}</p>
+            {occ === 'gift' && <p className="occ-gift-line">{t('occ_gift_line')}</p>}
+            {usePreset ? (
+              <OccasionDateRow occ={occ} bday={bday} onBday={setBday} onOther={() => setPreset(false)}
+                date={occ === 'holidays' ? fmtDate(holDate, lang) : bday ? fmtDate(localDate(bday), lang) : null}
+                weekly={t('plan_opt_week', { amount: fmtCompact(weekly, lang) })} />
+            ) : (
+              <>
+                <span className="plan-label">{t('plan_by')}</span>
+                <div className="pills plan-opts" role="group" aria-label={t('plan_by')}>
+                  {OPTIONS.map((o) => {
+                    const w = Math.ceil(targetNim / planWeeks(o.days))
+                    return (
+                      <button type="button" key={o.key} className={`pill tall${o.days === days ? ' on' : ''}`} aria-pressed={o.days === days} onClick={() => setDays(o.days)}>
+                        {t(o.key)}<small>{t('plan_opt_week', { amount: fmtCompact(w, lang) })}</small>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
             )}
-            <div className="hint"><Bold text={tip} /></div>
+            {!needDate && (
+              <>
+                <PlanTimeline days={dDays} left={t('plan_today')} right={fmtDate(deadline, lang)} />
+                {showStartBy && (
+                  <p className="plan-startby">{sbParts[0]}<span className="sb-day">{fmtDate(sbShown, lang)}</span>{sbParts[1]}</p>
+                )}
+                <div className="hint"><Bold text={tip} /></div>
+              </>
+            )}
           </section>
         )}
         {(giftErr === 'taken' || giftErr === 'fail') && (
@@ -250,7 +315,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
           )}
           {changing
             ? <button type="button" className="btn tall" disabled={Boolean(taken)} onClick={switchCard}>{t('change_cta')}<small>{t('change_cta_sub')}</small></button>
-            : <button type="button" className="btn" disabled={claiming || giftErr === 'taken'} onClick={create}>{claiming ? t('splash_loading') : t('plan_create')}</button>}
+            : <button type="button" className="btn" disabled={claiming || giftErr === 'taken' || needDate} onClick={create}>{claiming ? t('splash_loading') : t('plan_create')}</button>}
         </div>
       </main>
     </>

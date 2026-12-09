@@ -464,6 +464,10 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 /* Gift (v1.4.3): the "For {name}" pill reads as dark butter text on a pale butter tint in light mode; the thanks line
    takes the readable mint. The coral call-to-action keeps the brand coral. */
 :where(:root[data-theme="light"]) .gift-pill { background: rgba(217, 154, 11, .14); color: #A87400; }
+/* v1.11.1 part 2: the occasion pill in light mode, and the snowflake butter darkened so it reads on the light card. */
+:where(:root[data-theme="light"]) .occ-pill { background: #FFF1D6; color: #6B4C05; }
+:where(:root[data-theme="light"]) .occ-art-holidays { color: #E9B213; }
+:where(:root[data-theme="light"]) .occ-cream { fill: #E7D9BF; } /* cream vanishes on the white card: a soft tan reads */
 :where(:root[data-theme="light"]) .plan-gift-line { background: rgba(217, 154, 11, .12); color: #906607; }
 :where(:root[data-theme="light"]) .frd-gift-thanks { color: #15896a; }
 

@@ -8,6 +8,7 @@ import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoards
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { listGoals, progress, savedNim } from '../lib/goals.js'
 import { giftOf } from '../lib/gifts.js'
+import { OccasionPill } from '../components/OccasionArt.jsx'
 import { BRANDS, catalogBrands, brandOf } from '../lib/brands.js'
 import { findItem } from '../lib/catalog.js'
 import { planOf } from '../lib/pace.js'
@@ -512,7 +513,7 @@ function DateLine({ goal, date, days }) {
     return () => ro.disconnect()
   }, [date, days, tone])
   const gift = giftOf(goal.id)
-  return <div ref={ref} className="t2 dl">{gift && <span className="gift-pill">{t('frd_gift_for', { name: gift.name })}</span>}{date}<span className="dl-days"> · {days}</span><GoalDotLabel goal={goal} /></div>
+  return <div ref={ref} className="t2 dl">{gift ? <span className="gift-pill">{t('frd_gift_for', { name: gift.name })}</span> : <OccasionPill goalId={goal.id} />}{date}<span className="dl-days"> · {days}</span><GoalDotLabel goal={goal} /></div>
 }
 
 // The goal card's Add button with its small caption (v1.0.8, display only). The caption shows only when it fits on one

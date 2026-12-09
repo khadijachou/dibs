@@ -2056,6 +2056,9 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .frd-gift-thanks { color: var(--teal); font-size: var(--fs-meta); white-space: nowrap; }
 /* The "For {name}" pill at the start of a goal's date line (Home hero, Home wallet cards, Goal details). Butter. */
 .gift-pill { display: inline-block; background: #FFC94D; color: #23212B; border-radius: 999px; padding: 0 7px; margin-right: 6px; font-size: var(--fs-meta); font-weight: 700; line-height: 1.6; white-space: nowrap; vertical-align: baseline; }
+/* v1.11.1 part 2: the occasion pill on a goal's date line. Butter tint on ink (like the part 1 start-by line), never a
+   second pill on a Friends gift. Light override in theme-light.css. */
+.occ-pill { display: inline-block; background: rgba(255, 201, 77, .16); color: #FFC94D; border-radius: 999px; padding: 0 7px; margin-right: 6px; font-size: var(--fs-meta); font-weight: 700; line-height: 1.6; white-space: nowrap; vertical-align: baseline; }
 /* The gift note under the plan title (v1.4.3): a butter-tinted line in the page flow (not the sticky bottom), so it
    never draws over the content scrolling behind it. Wraps cleanly. */
 .plan-gift-line { margin: 2px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--gold-soft); color: var(--cream); font-size: var(--fs-label); line-height: 1.4; }

@@ -5,6 +5,7 @@
 // this ledger says how much of it belongs to each goal.
 import { versionOf } from './version.js'
 import { savePref } from './prefs.js'
+import { removeTag } from './occasions.js'
 
 // v1.2.9: one key for every address. Nimiq Pay rotates the funded address, which once left copies of the same
 // goal under six keys on one phone. Goals now live under this one key; the address is still passed in (callers do
@@ -160,6 +161,7 @@ export function removeGoal(address, id) {
   if (!g) throw new Error('Goal not found')
   if (!deletable(g)) throw new Error('Goal still holds NIM')
   forget([id])
+  removeTag(id) // v1.11.1 part 2: drop the goal's occasion tag (lib/occasions.js) when the goal is gone
 }
 
 // Which copy of the same goal to keep: true when copy a should replace copy b (on a tie, b stays).

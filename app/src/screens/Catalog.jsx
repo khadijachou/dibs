@@ -10,7 +10,10 @@ import { useReducedMotion } from '../components/UnlockTimer.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
 import { useWishlist } from '../components/FriendsParts.jsx'
 import { toggle as toggleWish } from '../lib/wishlist.js'
-import { isOn as friendsIsOn, getVis as friendsVis, syncQuiet } from '../lib/friends.js'
+import { enabled as friendsEnabled, isOn as friendsIsOn, getVis as friendsVis, loadFriends, syncQuiet } from '../lib/friends.js'
+import OccasionArt from '../components/OccasionArt.jsx'
+import { OCCASIONS, holidaysDate } from '../lib/occasions.js'
+import { fmtDate } from '../lib/format.js'
 
 // Entrance stagger: 40 ms per tile, never more than 400 ms for the last one.
 const STAGGER_MS = 40
@@ -124,17 +127,74 @@ export function GiftTile({ brand, big = false, style, onOpen, hearted = false, o
   )
 }
 
+// v1.11.1 part 2 "Occasions": between the title and the search, three tiles that preset a goal's date and tag it.
+// gift / birthday / holidays. Holidays is hidden off-season (holidaysDate null). Once one is tapped (or set by a
+// promo banner, part 3) the row becomes a single bar with an × to clear; the user then picks a brand and value as
+// today and the chosen occasion rides to Plan. Only on the "All" chip with an empty search, never in Change or Move.
+const OCC_TILES = [
+  { kind: 'gift', name: 'occ_gift', sub: 'occ_gift_sub' },
+  { kind: 'birthday', name: 'occ_bday', sub: 'occ_bday_sub' },
+  { kind: 'holidays', name: 'occ_hol', sub: 'occ_hol_sub' },
+]
+function OccasionRow({ occ, onPick, onClear }) {
+  const { t, lang } = useApp()
+  const hd = holidaysDate()
+  const holDate = hd ? fmtDate(hd, lang) : null
+  if (occ) {
+    const name = occ === 'holidays' ? 'occ_hol' : occ === 'birthday' ? 'occ_bday' : 'occ_gift'
+    const line = occ === 'holidays' && holDate ? t('occ_pick_hol', { date: holDate })
+      : occ === 'birthday' ? t('occ_pick_bday') : t('occ_pick')
+    return (
+      <div className="occ-bar">
+        <span className="occ-bar-art" aria-hidden="true"><OccasionArt kind={occ} size="small" /></span>
+        <span className="occ-bar-tx"><b>{t(name)}</b><span>{line}</span></span>
+        <button type="button" className="occ-bar-x" aria-label={t('occ_clear')} onClick={onClear}>
+          <Icon name="close" size={18} stroke={2} />
+        </button>
+      </div>
+    )
+  }
+  return (
+    <section className="occ-sec">
+      <h3 className="occ-title">{t('occ_title')}</h3>
+      <div className="occ-row">
+        {OCC_TILES.map((o) => (o.kind === 'holidays' && !holDate ? null : (
+          <button type="button" key={o.kind} className="occ-tile" onClick={() => onPick(o.kind)}>
+            <span className="occ-tile-art" aria-hidden="true"><OccasionArt kind={o.kind} size="tile" /></span>
+            <span className="occ-tile-tx"><b>{t(o.name)}</b><span>{t(o.sub, o.kind === 'holidays' ? { date: holDate } : {})}</span></span>
+          </button>
+        )))}
+      </div>
+    </section>
+  )
+}
+
 // The one catalogue: Goals > New goal and See all, Move > A new goal, Change card, More > Catalogue.
 // A tile opens the brand sheet; its button starts the goal on Plan, on the value picked on the sheet (v1.1.8).
 // moveFrom: opened from Move > "A new goal"; passed on to Plan and then to the new goal.
 // changeFor: a goal id whose card is no longer available (components/CardIssue.jsx); Plan then swaps that goal's card.
-export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null }) {
+export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null, occasion = null }) {
   const { t, go, back, canGoBack, address } = useApp()
   const reduced = useReducedMotion()
   const brands = catalogBrands()
   const [chip, setChip] = useState(() => (CHIPS.includes(initialChip) ? initialChip : 'all')) // initial category (Quest of the week)
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(null) // brand key whose sheet is open
+  // v1.11.1 part 2: the chosen occasion, seeded from the prop (a promo banner can set holidays, part 3), set by a tile
+  // tap, cleared by the bar's ×. It rides to Plan on the brand pick; never shown in Change or Move.
+  const [occ, setOcc] = useState(() => (OCCASIONS.includes(occasion) && !changeFor && !moveFrom ? occasion : null))
+  // Whether the gift tile opens the Friends list: Friends on and at least one friend (read once, quietly).
+  const [hasFriends, setHasFriends] = useState(false)
+  useEffect(() => {
+    if (!(friendsEnabled() && friendsIsOn())) return undefined
+    let live = true
+    loadFriends().then((d) => { if (live) setHasFriends((d?.friends?.length || 0) > 0) }).catch(() => { /* no friends list: gift is chosen like the others */ })
+    return () => { live = false }
+  }, [])
+  const pickOccasion = (kind) => {
+    if (kind === 'gift' && friendsIsOn() && hasFriends) { go('friends'); return } // the gift flow runs from a friend's profile
+    setOcc(kind)
+  }
   const query = q.trim()
   const shown = filterBrands(brands, { q, chip })
   const popular = POPULAR.map((k) => brands.find((b) => b.key === k)).filter(Boolean)
@@ -151,7 +211,7 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
   const pick = (region, itemId) => {
     const brandKey = sheetBrand.key
     setOpen(null)
-    go('plan', { brandKey, region, itemId, moveFrom, changeFor })
+    go('plan', { brandKey, region, itemId, moveFrom, changeFor, occasion: occ || undefined })
   }
   // The server could not be reached: only the three-value fallback is showing. One quiet notice with a retry, above the
   // tiles. A successful retry fills the catalogue, catalogFromServer() turns true and the notice goes.
@@ -174,6 +234,9 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
           <h2 className="title">{t('cat_title')}</h2>
           <p className="sub" style={{ marginTop: 6 }}>{t(changeFor ? 'change_sub' : 'cat_sub')}</p>
         </div>
+        {!changeFor && !moveFrom && chip === 'all' && !query && (
+          <OccasionRow occ={occ} onPick={pickOccasion} onClear={() => setOcc(null)} />
+        )}
         <BrandSearch brands={brands} q={q} onQ={setQ} />
         {!query && chip === 'all' && popular.length > 0 && (
           <section className="cat-pop">
