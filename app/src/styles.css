@@ -243,6 +243,16 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .wp-sdot.butter { background: var(--wp-catch-dot); }
 .wp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .wp-note { margin: 0; padding-top: 12px; border-top: 1px solid var(--wp-div); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+/* v1.11.1 Start-unlocking-by row: calendar icon, a title and one line under it. by/today a butter tint, passed
+   neutral. Never red. (Light overrides in theme-light.css.) */
+.wp-start { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 201, 77, .12); }
+.wp-start-ic { color: #FFC94D; display: inline-flex; margin-top: 1px; }
+.wp-start-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wp-start-t { color: #FFC94D; font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 700; }
+.wp-start-l { color: #D8C8A0; font-size: var(--fs-label); line-height: var(--lh-label); }
+.wp-start.passed { background: rgba(255, 246, 236, .06); }
+.wp-start.passed .wp-start-ic, .wp-start.passed .wp-start-t { color: var(--cream); }
+.wp-start.passed .wp-start-l { color: var(--muted); }
 
 /* Week dots */
 .weeks .dots { display: flex; align-items: center; }
@@ -298,6 +308,9 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .fact { flex: 1; background: var(--card); border-radius: 12px; padding: 10px; font-size: var(--fs-label); color: var(--muted); line-height: var(--lh-label); }
 .fact b { display: block; color: var(--navy); font-size: var(--fs-meta); line-height: var(--lh-meta); white-space: nowrap; font-weight: 600; margin-bottom: 2px; }
 .fact b.dot::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); margin-right: 6px; }
+/* v1.11.1 "Start unlocking by {date}" under the plan timeline. The start day is butter; the rest is muted. */
+.plan-startby { margin: 0; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+.plan-startby .sb-day { color: #FFC94D; font-weight: 700; }
 
 /* Done.jsx (v1.2.1): the code screen. A Dibs! stamp, the card as a ticket, three stats, the payment ref. Layout and
    token colours here; dark/light surfaces in the theme files. Entrance motion is transform and opacity only. */

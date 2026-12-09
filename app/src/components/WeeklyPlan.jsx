@@ -9,7 +9,7 @@ import { weekDots, weeksLeftFact, paceTone, isComplete, isCatchUp } from '../lib
 // no storage. The Goal screen renders this only for a saving goal (hidden for unlocking, ready, bought, withdrawn).
 // At 100 % the facts and the note are hidden and the card shows "Plan complete in N deposits".
 //   canManage + onMove/onWithdraw/onDelete: the two small buttons, shown only at two or more weeks to catch up.
-//   startUnlockBy: reserved for the v1.11 "Start unlocking by {date}" line (a later part). Nothing renders yet.
+//   startUnlockBy: the v1.11.1 "Start unlocking by {date}" row (lib/startBy.js), null to hide it. Display only.
 const NUMBERED_MAX = 12
 const NBSP = String.fromCharCode(0xa0)
 
@@ -91,6 +91,24 @@ export default function WeeklyPlan({ goal, canManage = false, onMove, onWithdraw
           {saved > 0
             ? <button type="button" className="btn-sm" onClick={onWithdraw}>{t('manage_back')}</button>
             : <button type="button" className="btn-sm" onClick={onDelete}>{t('manage_delete')}</button>}
+        </div>
+      )}
+
+      {startUnlockBy && (
+        <div className={`wp-start${startUnlockBy.state === 'passed' ? ' passed' : ''}`}>
+          <span className="wp-start-ic"><Icon name="calendar" size={16} stroke={2} /></span>
+          <div className="wp-start-text">
+            <b className="wp-start-t">
+              {startUnlockBy.state === 'by' ? t('sb_by', { date: fmtDate(startUnlockBy.date, lang) })
+                : startUnlockBy.state === 'today' ? t('sb_today')
+                : t('sb_passed')}
+            </b>
+            <span className="wp-start-l">
+              {startUnlockBy.state === 'passed'
+                ? t('sb_passed_line', { date: fmtDate(startUnlockBy.goalDate, lang) })
+                : t('sb_line', { date: fmtDate(startUnlockBy.goalDate, lang) })}
+            </span>
+          </div>
         </div>
       )}
 

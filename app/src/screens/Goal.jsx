@@ -10,6 +10,7 @@ import { getGoal, listGoals, openGoalFor, progress, savedNim, stakerFlag, unlock
 import { giftOf, clearGift } from '../lib/gifts.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { planOf, poolName, shortAddress } from '../lib/pace.js'
+import { startUnlockBy } from '../lib/startBy.js'
 import { goalBrand, PaceLine } from './Home.jsx'
 import { MIN_NEW_STAKER_NIM } from '../lib/config.js'
 import { readStaker, stakeNim } from '../lib/nimiq.js'
@@ -501,7 +502,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
         </CardFlip>
         {/* v1.11 Weekly plan card: the week dots, the pace state and (at 2+ weeks to catch up) Move / Get my NIM back. */}
         {goal.status === 'saving' && (
-          <WeeklyPlan goal={goal} canManage={canManage}
+          <WeeklyPlan goal={goal} canManage={canManage} startUnlockBy={startUnlockBy(goal)}
             onMove={() => setSheet('move')} onWithdraw={withdraw} onDelete={() => setSheet('delete')} />
         )}
         {goal.status === 'saving' && <CardTodayBlock goal={goal} onAdd={(gap) => go('goal', { goalId: goal.id, mode: 'add', amount: gap, topUp: true })} />}

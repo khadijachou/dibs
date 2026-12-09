@@ -12,6 +12,7 @@ import { poolName } from '../lib/pace.js'
 import { playPop } from '../lib/sound.js'
 import Num from '../components/Num.jsx'
 import { addDays, fmtDate, fmtNim, fmtUsd } from '../lib/format.js'
+import { startDayForDays, SHOW_DAYS } from '../lib/startBy.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { track } from '../lib/stats.js'
@@ -156,6 +157,18 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const tipVars = { amount: fmtNim(weekly, lang), date: fmtDate(deadline, lang) }
   const tip = weeklyFiat ? t('plan_tip', { ...tipVars, fiat: weeklyFiat }) : t('plan_tip_nofiat', tipVars)
 
+  // v1.11.1 "Start unlocking by {date}" line under the timeline, when the goal date is SHOW_DAYS away or less.
+  // showStartBy is the one switch part 2 flips to force it for an occasion. The start day never shows before today.
+  const showStartBy = days <= SHOW_DAYS
+  const nowD = new Date(now)
+  const todayMid = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
+  const sbDay = startDayForDays(days, now)
+  const sbShown = sbDay < todayMid ? todayMid : sbDay
+  // {date} is the start day, shown in butter; the line is rendered with a marker in its place, then split so only
+  // that part gets the span. goalDate is filled in normally. The marker never appears in the copy.
+  const SB_MARK = '\u2063' // invisible separator, not used in any sb_plan string
+  const sbParts = t('sb_plan', { date: SB_MARK, goalDate: fmtDate(deadline, lang) }).split(SB_MARK)
+
   return (
     <>
       <Header onBack={back} />
@@ -206,6 +219,9 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
               })}
             </div>
             <PlanTimeline days={days} left={t('plan_today')} right={fmtDate(deadline, lang)} />
+            {showStartBy && (
+              <p className="plan-startby">{sbParts[0]}<span className="sb-day">{fmtDate(sbShown, lang)}</span>{sbParts[1]}</p>
+            )}
             <div className="hint"><Bold text={tip} /></div>
           </section>
         )}

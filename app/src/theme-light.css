@@ -77,6 +77,15 @@
 /* v1.11 Weekly plan card: the light look. Empty dots/connectors, catch-up butter text #906607 and dot #D99A0B,
    mint fills #15896A, a white check on covered dots, var(--line) dividers. No red. */
 :where(:root[data-theme="light"]) .wp { --wp-empty: #E9E1D6; --wp-mint: #15896A; --wp-last: #D99A0B; --wp-catch-fg: #906607; --wp-catch-dot: #D99A0B; --wp-check: #fff; --wp-div: var(--line); }
+/* v1.11.1 Start-unlocking-by row, light: butter tint #FFF1D6 with #6B4C05 title, passed neutral #F4EEE6 with ink. */
+:where(:root[data-theme="light"]) .wp-start { background: #FFF1D6; }
+:where(:root[data-theme="light"]) .wp-start-ic, :where(:root[data-theme="light"]) .wp-start-t { color: #6B4C05; }
+:where(:root[data-theme="light"]) .wp-start-l { color: #7D6A3E; }
+:where(:root[data-theme="light"]) .wp-start.passed { background: #F4EEE6; }
+:where(:root[data-theme="light"]) .wp-start.passed .wp-start-ic, :where(:root[data-theme="light"]) .wp-start.passed .wp-start-t { color: var(--cream); }
+:where(:root[data-theme="light"]) .wp-start.passed .wp-start-l { color: var(--muted); }
+/* The Plan line's start day: the dark-butter text shade on the cream ground (butter itself is too pale there). */
+:where(:root[data-theme="light"]) .plan-startby .sb-day { color: #906607; }
 :where(:root[data-theme="light"]) .hero .acts .btn.outline { border-color: #d9d0c3; color: var(--cream); }
 :where(:root[data-theme="light"]) .hero .weeks .d, :where(:root[data-theme="light"]) .hero .weeks .ln,
 :where(:root[data-theme="light"]) .weeks .d, :where(:root[data-theme="light"]) .weeks .ln,

@@ -17,6 +17,7 @@ import History from './History.jsx'
 import Home from './Home.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
+import { startUnlockBy } from '../lib/startBy.js'
 
 // v1.11 Weekly plan card samples (Lab-only, in memory, no storage, no chain). Each builds a synthetic saving goal whose
 // planOf() lands on the wanted state. start = now minus weekIdx weeks (mid-week), deadline = start + weeks; the deposits
@@ -45,6 +46,34 @@ const WP_SAMPLES = [
   { label: '13 weeks (bar)', goal: wpGoal({ weeks: 13, weekIdx: 5, covered: 5, deposits: 5 }) },
   { label: '26 weeks', goal: wpGoal({ weeks: 26, weekIdx: 10, covered: 10, deposits: 6 }) },
   { label: '6-digit weekly (123,456 NIM)', goal: wpGoal({ weeks: 10, weekIdx: 4, covered: 4, weeklyNim: 123456, deposits: 4 }) },
+]
+
+// v1.11.1 "Start unlocking by {date}" row samples (Lab-only, in memory). Each is a real saving goal whose date is
+// `daysAway` local days from now, stored as a 'YYYY-MM-DD' deadline (as createGoal would). createAt sits a few weeks
+// back so the weekly plan reads sensibly; deposits (nim + at) cover part, or all at 100 %, of the target.
+const p2 = (n) => String(n).padStart(2, '0')
+function ymdLocal(ms) { const d = new Date(ms); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}` }
+function sbGoal({ daysAway, weeks = 6, full = false, deposits = 3 }) {
+  const now = Date.now()
+  const weeklyNim = 9440
+  const targetNim = weeklyNim * weeks
+  const deadlineMs = now + daysAway * 864e5
+  const startMs = deadlineMs - weeks * WP_WEEK // createdAt, so planOf has about `weeks` weeks to work with
+  const saved = full ? targetNim : deposits * weeklyNim
+  const n = saved > 0 ? Math.max(1, deposits) : 0
+  const deps = []
+  let left = saved
+  for (let i = 0; i < n; i++) { const nim = i === n - 1 ? left : Math.round(saved / n); deps.push({ id: `sb${i}`, nim, at: new Date(startMs + i * WP_WEEK).toISOString() }); left -= nim }
+  return { id: 'sb-lab', status: 'saving', targetNim, createdAt: new Date(startMs).toISOString(), deadline: ymdLocal(deadlineMs), deposits: deps, itemName: 'Steam gift card', itemDetail: '20 USD', region: 'USA' }
+}
+const SB_SAMPLES = [
+  { label: 'by (date 10 days away)', goal: sbGoal({ daysAway: 10 }) },
+  { label: 'today (date 2 days away)', goal: sbGoal({ daysAway: 2 }) },
+  { label: 'passed (date 1 day away)', goal: sbGoal({ daysAway: 1 }) },
+  { label: 'passed, after the date (-3 days)', goal: sbGoal({ daysAway: -3 }) },
+  { label: '100 % still saving, 5 days away', goal: sbGoal({ daysAway: 5, full: true, deposits: 6 }) },
+  { label: 'late buttons, 5 days away', goal: sbGoal({ daysAway: 5, weeks: 6, deposits: 0 }), canManage: true },
+  { label: '26-week goal (no row)', goal: sbGoal({ daysAway: 182, weeks: 26, deposits: 4 }) },
 ]
 
 // v1.10.3 "Reward moment": sample popups, Lab-only. Each is the growth since the last visit, the pool name, and any
@@ -305,6 +334,17 @@ export default function Lab() {
         <div key={s.label} className="wp-sample">
           <p className="small" style={{ marginBottom: 8 }}>{s.label}</p>
           <WeeklyPlan goal={s.goal} canManage={Boolean(s.canManage)} onMove={() => {}} onWithdraw={() => {}} onDelete={() => {}} />
+        </div>
+      ))}
+
+      <section className="card">
+        <h2>Start unlocking by (samples)</h2>
+        <p className="small">v1.11.1 the "Start unlocking by {'{date}'}" row on the Weekly plan card, by / today / passed, at 100 %, with the late buttons, and a long goal with no row. Lab-only, in memory.</p>
+      </section>
+      {SB_SAMPLES.map((s) => (
+        <div key={s.label} className="wp-sample">
+          <p className="small" style={{ marginBottom: 8 }}>{s.label}</p>
+          <WeeklyPlan goal={s.goal} canManage={Boolean(s.canManage)} startUnlockBy={startUnlockBy(s.goal)} onMove={() => {}} onWithdraw={() => {}} onDelete={() => {}} />
         </div>
       ))}
 
