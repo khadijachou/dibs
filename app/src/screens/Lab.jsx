@@ -13,6 +13,8 @@ import { catalogPreview, refreshCatalog } from '../lib/catalog.js'
 import { RewardsScreen } from './PoolRewards.jsx'
 import { SAMPLES, recapBundle, threeWeeksBundle } from '../lib/labRewardsSample.js'
 import { setLabSample } from '../lib/labSample.js'
+import { labYearSamples } from '../lib/labYearSample.js'
+import { yearRecap, labYearOn, setLabYear } from '../lib/yearRecap.js'
 import History from './History.jsx'
 import Home from './Home.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
@@ -181,6 +183,19 @@ export default function Lab() {
     try { if (on) localStorage.setItem('dibs.labHoliday', '1'); else localStorage.removeItem('dibs.labHoliday') } catch { /* storage blocked */ }
     setHol(on)
     write('Holiday slide', on ? 'forced on (11 Dec)' : 'off (by date)')
+  }
+
+  // v1.11.1 part 4a: "Your year with Dibs" data. The two samples are built once (in memory, sandboxed off storage) and
+  // yearRecap()'d for the JSON below. The toggle forces the recap window open (dibs.labYear) so part 4b can render the
+  // recap before 26 December; it drives part 4b only, not the JSON here (which already passes a December `now`).
+  const [yearSamples, setYearSamples] = useState([])
+  useEffect(() => { setYearSamples(labYearSamples(Date.now())) }, [])
+  const [labYear, setLabYearState] = useState(() => labYearOn())
+  const toggleLabYear = () => {
+    const on = !labYear
+    setLabYear(on)
+    setLabYearState(on)
+    write('Year recap window', on ? 'forced open' : 'off (26 Dec to 15 Jan)')
   }
 
   const step = (label, fn) => async () => {
@@ -526,6 +541,22 @@ export default function Lab() {
           <button type="button" role="switch" aria-checked={preview} aria-label="Show pending catalog items" className={`switch${preview ? ' on' : ''}`} onClick={togglePreview}><i /></button>
         </div>
         <p className="small">This phone only. Items marked pending on the server join the catalogue (?preview=1) so a test purchase can be made before launch.</p>
+      </section>
+
+      <section className="card">
+        <h2>Year recap (samples)</h2>
+        <p className="small">v1.11.1 part 4a "Your year with Dibs": the yearRecap() data for a full year and a thin year. Lab-only, in memory; nothing is read or written. The JSON is the data part 4b will draw from.</p>
+        <div className="row">
+          <span className="small">Force the recap window open</span>
+          <button type="button" role="switch" aria-checked={labYear} aria-label="Force the recap window open" className={`switch${labYear ? ' on' : ''}`} onClick={toggleLabYear}><i /></button>
+        </div>
+        <p className="small">This phone only. The recap window is 26 December to 15 January; forcing it open lets part 4b show the recap on any day.</p>
+        {yearSamples.map((s) => (
+          <div key={s.id} style={{ marginTop: 12 }}>
+            <p className="small" style={{ marginBottom: 6 }}>{s.label}</p>
+            <div className="log">{JSON.stringify(yearRecap(s.inputs), null, 2)}</div>
+          </div>
+        ))}
       </section>
 
       <section className="card">
