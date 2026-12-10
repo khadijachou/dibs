@@ -209,9 +209,10 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const tipVars = { amount: fmtNim(weekly, lang), date: fmtDate(deadline, lang) }
   const tip = weeklyFiat ? t('plan_tip', { ...tipVars, fiat: weeklyFiat }) : t('plan_tip_nofiat', tipVars)
 
-  // v1.11.1 "Start unlocking by {date}" line under the timeline, when the goal date is SHOW_DAYS away or less.
-  // showStartBy is the one switch part 2 flips to force it for an occasion. The start day never shows before today.
-  const showStartBy = dDays <= SHOW_DAYS || Boolean(occ)
+  // v1.11.1 "Start unlocking by {date}" line under the timeline, when the goal date is SHOW_DAYS away or less. The same
+  // rule holds with an occasion: the line stays with the holidays/birthday date row (it is not dropped when the pills
+  // are replaced) but still only shows once the date is SHOW_DAYS away or less. The start day never shows before today.
+  const showStartBy = dDays <= SHOW_DAYS
   const nowD = new Date(now)
   const todayMid = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())
   const sbDay = startDayForDays(dDays, now)
