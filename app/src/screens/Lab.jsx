@@ -173,6 +173,16 @@ export default function Lab() {
     write('Pending catalog', `${catalogPreview() ? 'on' : 'off'} · ${items.length} items loaded`)
   }
 
+  // v1.11.1 part 3: force the Home holiday slide on any day by pretending today is 11 December (lib/season.js
+  // labHolidayNow). This phone only; it drives both the slide and the Holidays bar its tap opens. Off = by date.
+  const [hol, setHol] = useState(() => { try { return localStorage.getItem('dibs.labHoliday') === '1' } catch { return false } })
+  const toggleHol = () => {
+    const on = !hol
+    try { if (on) localStorage.setItem('dibs.labHoliday', '1'); else localStorage.removeItem('dibs.labHoliday') } catch { /* storage blocked */ }
+    setHol(on)
+    write('Holiday slide', on ? 'forced on (11 Dec)' : 'off (by date)')
+  }
+
   const step = (label, fn) => async () => {
     setBusy(true)
     const t0 = performance.now()
@@ -516,6 +526,15 @@ export default function Lab() {
           <button type="button" role="switch" aria-checked={preview} aria-label="Show pending catalog items" className={`switch${preview ? ' on' : ''}`} onClick={togglePreview}><i /></button>
         </div>
         <p className="small">This phone only. Items marked pending on the server join the catalogue (?preview=1) so a test purchase can be made before launch.</p>
+      </section>
+
+      <section className="card">
+        <h2>7. Holiday slide</h2>
+        <div className="row">
+          <span className="small">Force the holiday slide (11 Dec)</span>
+          <button type="button" role="switch" aria-checked={hol} aria-label="Force the holiday slide" className={`switch${hol ? ' on' : ''}`} onClick={toggleHol}><i /></button>
+        </div>
+        <p className="small">This phone only. The holiday slide comes first in the Home carousel and its tap opens the catalogue with the Holidays bar, any day of the year. It shows by date from 11 to 24 December without this.</p>
       </section>
 
       <section className="card">

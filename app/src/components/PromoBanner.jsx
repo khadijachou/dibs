@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { CHIPS, catalogBrands } from '../lib/brands.js'
 import { fullPhoto } from '../lib/promoPhotos.js'
+import { holidaySlideOn, labHolidayNow } from '../lib/season.js'
+import { holidaysDate } from '../lib/occasions.js'
+import HolidaySlideArt from './HolidaySlideArt.jsx'
 
 // Home: a swipeable banner of things you can call dibs on. Each slide is a finished picture from src/assets/promo/
 // (photo, faded film look and brand logo baked in, 1200x675), with one line, "Call dibs on {brand}" and a
@@ -29,30 +32,54 @@ function pickSlides(brands) {
 }
 
 export default function PromoBanner({ onOpen }) {
-  const { t } = useApp()
+  const { t, go } = useApp()
   const brands = catalogBrands()
   const slides = useMemo(() => pickSlides(brands), [brands.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // v1.11.1 part 3 "Holiday slide": from 11 to 24 December (or when the Lab forces it) one extra slide comes FIRST; the
+  // brand slides keep their order and count. labHolidayNow pretends it is 11 December so holidaySlideOn and the tap's
+  // holidaysDate read the same forced day.
+  const labNow = labHolidayNow()
+  const now = labNow ?? undefined
+  const holiday = holidaySlideOn(labNow ?? Date.now())
+  const count = slides.length + (holiday ? 1 : 0)
+  // The tap opens the catalog with the holidays occasion chosen (part 2); off-season (holidaysDate null) the plain catalog.
+  const openHoliday = () => go('catalog', holidaysDate(now) ? { occasion: 'holidays' } : {})
   const ref = useRef(null)
   const hold = useRef(false)
   const [cur, setCur] = useState(0)
   useEffect(() => {
     let reduced = false
     try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* old browser */ }
-    if (reduced || slides.length < 2) return
+    if (reduced || count < 2) return
     const id = setInterval(() => {
       const el = ref.current
       if (!el || hold.current) return
-      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % slides.length
+      const next = (Math.round(el.scrollLeft / el.clientWidth) + 1) % count
       el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' })
     }, 5000)
     return () => clearInterval(id)
-  }, [slides.length])
-  if (!slides.length) return null
+  }, [count])
+  if (!count) return null
   const onScroll = () => { const el = ref.current; if (el) setCur(Math.round(el.scrollLeft / el.clientWidth)) }
+  // The title "Holiday gifts, saved in NIM." breaks after the comma, on two lines, in every language (one comma each).
+  const holText = t('hol_slide')
+  const comma = holText.indexOf(',')
+  const holLine1 = comma >= 0 ? holText.slice(0, comma + 1) : holText
+  const holLine2 = comma >= 0 ? holText.slice(comma + 1).trim() : ''
   return (
     <section className="promo" aria-roledescription="carousel" aria-label={t('promo_label')}>
       <div className="promo-track" ref={ref} onScroll={onScroll}
         onPointerDown={() => { hold.current = true }} onPointerUp={() => { hold.current = false }} onPointerLeave={() => { hold.current = false }}>
+        {holiday && (
+          <button type="button" key="__holiday" className="promo-slide promo-hol" onClick={openHoliday}>
+            <HolidaySlideArt />
+            <span className="promo-nq"><NimiqHex />{t('promo_badge')}</span>
+            <span className="promo-txt promo-hol-txt">
+              <b>{holLine1}<br />{holLine2}</b>
+              <small>{t('hol_slide_sub')}</small>
+            </span>
+          </button>
+        )}
         {slides.map((b, i) => (
           <button type="button" key={b.key} className="promo-slide" aria-haspopup="dialog" onClick={() => onOpen?.(b.key)}>
             <img className="promo-photo" src={fullPhoto(b.key)} alt="" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" />
@@ -65,7 +92,10 @@ export default function PromoBanner({ onOpen }) {
           </button>
         ))}
       </div>
-      <span className="cdots promo-dots" aria-hidden="true">{slides.map((b, k) => <i key={b.key} className={k === cur ? 'on' : undefined} />)}</span>
+      <span className="cdots promo-dots" aria-hidden="true">
+        {holiday && <i key="__holiday" className={cur === 0 ? 'on' : undefined} />}
+        {slides.map((b, k) => { const idx = holiday ? k + 1 : k; return <i key={b.key} className={idx === cur ? 'on' : undefined} /> })}
+      </span>
     </section>
   )
 }
