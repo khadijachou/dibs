@@ -28,6 +28,7 @@ import GoalRing from '../components/GoalRing.jsx'
 import Num from '../components/Num.jsx'
 import PromoBanner from '../components/PromoBanner.jsx'
 import { RecapCard } from '../components/InsightsParts.jsx'
+import { YearHomeCard } from '../components/YearEntry.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
 import { useReady } from '../components/ReadyState.jsx'
 import { QuestStrip } from '../components/QuestCard.jsx'
@@ -208,6 +209,8 @@ function Hub({ goals }) {
         <HomeRewardLine earned={earned} switching={switching} />
         <BoardsOfferCard />
         <RecapCard goals={goals} />
+        {/* v1.11.1 part 4b: "Your year with Dibs", under the weekly recap, in the recap window, until it has been seen. */}
+        <YearHomeCard />
         {/* v1.9.4: the one-tap open button, demo mode only, under the goal cards and above the promo banner. */}
         <OpenInNimiqPay compact />
         <PromoBanner onOpen={setSheet} />

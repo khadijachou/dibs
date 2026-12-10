@@ -19,9 +19,10 @@ function dataYear(now) { const d = new Date(now); return d.getMonth() >= 6 ? d.g
 // Run a builder with localStorage routed to an in-memory store and the dibs change events muted, then restore both.
 // The browser forbids reassigning globalThis.localStorage (getter only) and ignores own-property writes on a Storage
 // object, so the methods are overridden on Storage.prototype for the SYNCHRONOUS duration of the build (no await inside
-// fn, so no other code interleaves) and restored in finally. Node (tests) has no Storage.prototype: there the global is
-// a plain object and can simply be swapped.
-function sandbox(fn) {
+// fn, so no other code interleaves). Node (tests) has no Storage.prototype: there the global is a plain object and can
+// simply be swapped. The overrides are applied INSIDE the try, so the finally restores Storage.prototype (and the real
+// global / window.dispatchEvent) no matter where a build throws. Exported for labYearSample.test.js.
+export function sandbox(fn) {
   const ls = globalThis.localStorage
   const store = new Map()
   const map = {
@@ -32,18 +33,15 @@ function sandbox(fn) {
   }
   const proto = ls && Object.getPrototypeOf(ls)
   const viaProto = proto && proto !== Object.prototype && typeof proto.getItem === 'function'
-  let orig
-  if (viaProto) {
-    orig = { getItem: proto.getItem, setItem: proto.setItem, removeItem: proto.removeItem, clear: proto.clear }
-    Object.assign(proto, map)
-  } else {
-    orig = ls
-    try { globalThis.localStorage = map } catch { /* leave the real one */ }
-  }
+  const orig = viaProto ? { getItem: proto.getItem, setItem: proto.setItem, removeItem: proto.removeItem, clear: proto.clear } : ls
   const win = globalThis.window
   const realDispatch = win ? win.dispatchEvent : null
-  if (win) { try { win.dispatchEvent = () => true } catch { /* keep it */ } }
-  try { return fn() } finally {
+  try {
+    if (viaProto) Object.assign(proto, map)
+    else { try { globalThis.localStorage = map } catch { /* leave the real one */ } }
+    if (win) { try { win.dispatchEvent = () => true } catch { /* keep it */ } }
+    return fn()
+  } finally {
     if (viaProto) Object.assign(proto, orig)
     else { try { globalThis.localStorage = orig } catch { /* ignore */ } }
     if (win && realDispatch) { try { win.dispatchEvent = realDispatch } catch { /* ignore */ } }

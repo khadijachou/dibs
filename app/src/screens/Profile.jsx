@@ -24,6 +24,7 @@ import { enabled as boardsEnabled, onAnyBoard as onBoards, cardHidden as boardsC
 import { useLook, accentClass } from '../components/LookParts.jsx'
 import { accentChoice } from '../lib/looks.js'
 import { AsFriendPreview } from './FriendProfile.jsx'
+import { YearProfileRow } from '../components/YearEntry.jsx'
 
 const TOTAL = BADGES.length
 // Short date for the stats row ("Nov 3", "3 nov."), with the year when it is not this year.
@@ -178,6 +179,9 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
             </div>
           )}
         </section>
+
+        {/* v1.11.1 part 4b: "Your year with Dibs", a row through the recap window (26 Dec to 15 Jan). */}
+        <YearProfileRow />
 
         {empty && (
           <section className="prof-empty">

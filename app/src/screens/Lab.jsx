@@ -14,7 +14,8 @@ import { RewardsScreen } from './PoolRewards.jsx'
 import { SAMPLES, recapBundle, threeWeeksBundle } from '../lib/labRewardsSample.js'
 import { setLabSample } from '../lib/labSample.js'
 import { labYearSamples } from '../lib/labYearSample.js'
-import { yearRecap, labYearOn, setLabYear } from '../lib/yearRecap.js'
+import { labYearOn, setLabYear } from '../lib/yearRecap.js'
+import YearRecap from './YearRecap.jsx'
 import History from './History.jsx'
 import Home from './Home.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
@@ -185,10 +186,11 @@ export default function Lab() {
     write('Holiday slide', on ? 'forced on (11 Dec)' : 'off (by date)')
   }
 
-  // v1.11.1 part 4a: "Your year with Dibs" data. The two samples are built once (in memory, sandboxed off storage) and
-  // yearRecap()'d for the JSON below. The toggle forces the recap window open (dibs.labYear) so part 4b can render the
-  // recap before 26 December; it drives part 4b only, not the JSON here (which already passes a December `now`).
+  // v1.11.1 part 4b: "Your year with Dibs". The two samples are built once (in memory, sandboxed off storage); each button
+  // opens the real YearRecap screen (preview, so it never writes dibs.yearSeen) with that sample's inputs. The toggle
+  // forces the recap window open (dibs.labYear) so the Home card and Profile row show before 26 December.
   const [yearSamples, setYearSamples] = useState([])
+  const [yrView, setYrView] = useState(null) // the YearRecap inputs of the open sample, or null
   useEffect(() => { setYearSamples(labYearSamples(Date.now())) }, [])
   const [labYear, setLabYearState] = useState(() => labYearOn())
   const toggleLabYear = () => {
@@ -339,6 +341,8 @@ export default function Lab() {
   if (sample != null && SAMPLES[sample]) {
     return <RewardsScreen view={SAMPLES[sample].build(Date.now())} t={t} lang={lang} onBack={() => setSample(null)} />
   }
+  // v1.11.1 part 4b: the real YearRecap screen with a sample's inputs (preview: no dibs.yearSeen write).
+  if (yrView) return <YearRecap inputs={yrView} onClose={() => setYrView(null)} />
   // v1.10 part 3: a real screen (History / Home) with the Three weeks sample. labSample() is set before render.
   if (po3 === 'home') return <Home />
   if (po3) return <History focus={po3 === 'historyRw' ? 'rewards' : undefined} />
@@ -545,18 +549,17 @@ export default function Lab() {
 
       <section className="card">
         <h2>Year recap (samples)</h2>
-        <p className="small">v1.11.1 part 4a "Your year with Dibs": the yearRecap() data for a full year and a thin year. Lab-only, in memory; nothing is read or written. The JSON is the data part 4b will draw from.</p>
+        <p className="small">v1.11.1 "Your year with Dibs": open the real recap screen with sample data, for a full year and a thin year. Lab-only, in memory; preview, so dibs.yearSeen is not written.</p>
         <div className="row">
           <span className="small">Force the recap window open</span>
           <button type="button" role="switch" aria-checked={labYear} aria-label="Force the recap window open" className={`switch${labYear ? ' on' : ''}`} onClick={toggleLabYear}><i /></button>
         </div>
-        <p className="small">This phone only. The recap window is 26 December to 15 January; forcing it open lets part 4b show the recap on any day.</p>
-        {yearSamples.map((s) => (
-          <div key={s.id} style={{ marginTop: 12 }}>
-            <p className="small" style={{ marginBottom: 6 }}>{s.label}</p>
-            <div className="log">{JSON.stringify(yearRecap(s.inputs), null, 2)}</div>
-          </div>
-        ))}
+        <p className="small">This phone only. The recap window is 26 December to 15 January; forcing it open lets the Home card and Profile row show on any day.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          {yearSamples.map((s) => (
+            <button type="button" key={s.id} className="btn small ghost" onClick={() => setYrView(s.inputs)}>{s.label}</button>
+          ))}
+        </div>
       </section>
 
       <section className="card">

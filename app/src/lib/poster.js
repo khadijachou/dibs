@@ -5,6 +5,7 @@ import { copyText } from './clipboard.js'
 import { OPEN_IN_NIMIQ_PAY } from './config.js'
 import { chartSeries, thinSegment } from './earnLog.js'
 import { fmtNim } from './format.js'
+import { yearCardTiles, yearPosterStats } from './yearPoster.js'
 
 const W = 1080
 const H = 1350
@@ -25,9 +26,12 @@ function svgImage(markup) {
   })
 }
 
-const wordmarkSvg = () => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 139" width="360" height="139">'
-  + `<g fill="${CORAL}" transform="translate(0 11) scale(0.510417)"><path fill-rule="evenodd" d="${MARK_RING}"/><polygon points="${MARK_RIBBON}"/></g>`
-  + `<path fill="${CREAM}" d="${IBS}"/></svg>`
+// The "dibs" wordmark as SVG markup (the existing asset: the same paths as the app, never redrawn). mono paints the whole
+// wordmark one colour (for the coral top half of the year image, a cream wordmark); the default keeps the coral mark and
+// cream "ibs".
+const wordmarkSvg = (mono) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 139" width="360" height="139">'
+  + `<g fill="${mono || CORAL}" transform="translate(0 11) scale(0.510417)"><path fill-rule="evenodd" d="${MARK_RING}"/><polygon points="${MARK_RIBBON}"/></g>`
+  + `<path fill="${mono || CREAM}" d="${IBS}"/></svg>`
 
 // One line, shrunk until it fits maxWidth.
 function fitText(ctx, text, { weight, size, family, maxWidth }) {
@@ -451,6 +455,137 @@ export async function drawRewardsPoster({ earned, since, pool, points = [], t, l
 }
 
 export const rewardsShareText = (t) => `${t('po_share_text')}\n${SITE}`
+
+// ---------------------------------------------------------------------------
+// "Your year with Dibs" (v1.11.1 part 4b): a 1080 x 1350 image. Coral top half (cream wordmark, the title and the NIM
+// saved), ink bottom half (the bought cards as small gift cards over the edge, three stats, the tagline in butter). Only
+// numbers, logos and the wordmark: the data is yearPosterStats + yearCardTiles (brandKey, colours and logo paths), never
+// a name, an address or a code.
+const INK = '#1B1920'
+
+// One small gift card: a brand-gradient rounded rect with a white logo plate (the PNG, or the brand letter), rotated.
+async function drawGiftCard(ctx, { x, y, w, h, tile, rot }) {
+  ctx.save()
+  ctx.translate(x + w / 2, y + h / 2)
+  ctx.rotate(rot)
+  ctx.shadowColor = 'rgba(0,0,0,.33)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 12
+  const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2)
+  grad.addColorStop(0, tile.from); grad.addColorStop(1, tile.to)
+  ctx.fillStyle = grad
+  ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 20); ctx.fill()
+  ctx.shadowColor = 'transparent'
+  // The logo plate.
+  const ps = Math.round(w * 0.52)
+  const img = tile.logo ? await loadImage(tile.logo) : null
+  ctx.fillStyle = '#ffffff'
+  ctx.beginPath(); ctx.roundRect(-ps / 2, -ps / 2, ps, ps, 16); ctx.fill()
+  if (img) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(-ps / 2, -ps / 2, ps, ps, 16); ctx.clip()
+    ctx.drawImage(img, -ps / 2 + 10, -ps / 2 + 10, ps - 20, ps - 20); ctx.restore()
+  } else {
+    ctx.fillStyle = tile.from
+    ctx.font = '700 46px Poppins, sans-serif'; ctx.textBaseline = 'middle'
+    ctx.fillText(tile.letter, 0, 2); ctx.textBaseline = 'alphabetic'
+  }
+  ctx.restore()
+}
+
+export async function drawYearPoster({ recap, t, lang }) {
+  try {
+    await Promise.all(['700 96px Poppins', '700 120px Poppins', '600 44px Poppins', '600 40px Inter', '400 36px Inter'].map((f) => document.fonts.load(f)))
+    await document.fonts.ready
+  } catch { /* system fonts then */ }
+  const s = yearPosterStats(recap)
+  const cards = yearCardTiles(recap, 5)
+  const canvas = document.createElement('canvas')
+  canvas.width = W; canvas.height = H
+  const ctx = canvas.getContext('2d')
+  const SPLIT = 648
+  ctx.fillStyle = CORAL; ctx.fillRect(0, 0, W, SPLIT)
+  ctx.fillStyle = INK; ctx.fillRect(0, SPLIT, W, H - SPLIT)
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+
+  // Cream wordmark at the top (one colour, the existing asset).
+  const wmH = 72, wmW = Math.round(wmH * 360 / 139)
+  ctx.drawImage(await svgImage(wordmarkSvg(CREAM)), (W - wmW) / 2, 104, wmW, wmH)
+
+  // Title and the NIM saved.
+  ctx.fillStyle = CREAM
+  const title = posterTitle(t('yr_share_title', { year: s.year }))
+  fitText(ctx, title, { weight: 700, size: 60, family: 'Poppins, sans-serif', maxWidth: 940 })
+  ctx.fillText(title, W / 2, 300)
+  const savedText = `${fmtNim(s.saved, lang)} NIM`
+  fitText(ctx, savedText, { weight: 700, size: 120, family: 'Poppins, sans-serif', maxWidth: 940 })
+  ctx.fillText(savedText, W / 2, 430)
+  ctx.font = '600 40px Inter, sans-serif'; ctx.fillStyle = 'rgba(255,246,236,.92)'
+  ctx.fillText(t('yr_share_saved'), W / 2, 492)
+
+  // The bought cards as small gift cards over the edge between halves (centred fan). Nothing when there are none.
+  if (cards.length) {
+    const cw = 190, ch = 240
+    const step = Math.min(150, Math.round((W - cw - 120) / Math.max(1, cards.length - 1)))
+    const spread = (cards.length - 1) * step
+    const cx = (W - cw) / 2 - spread / 2
+    const mid = (cards.length - 1) / 2
+    for (let i = 0; i < cards.length; i++) {
+      const off = i - mid
+      await drawGiftCard(ctx, { x: cx + i * step, y: SPLIT - ch / 2 + Math.abs(off) * 14, w: cw, h: ch, tile: cards[i], rot: off * 0.1 })
+    }
+  }
+
+  // Three stats in the ink half: cards got, weeks in a row, and the pool total (mint) when known.
+  let y = SPLIT + 236
+  const stat = (num, numColor, label) => {
+    ctx.font = '700 60px Poppins, sans-serif'; ctx.fillStyle = numColor
+    const nw = ctx.measureText(num).width
+    ctx.font = '400 40px Inter, sans-serif'
+    const lw = ctx.measureText(` ${label}`).width
+    const x0 = (W - (nw + lw)) / 2
+    ctx.textAlign = 'left'
+    ctx.font = '700 60px Poppins, sans-serif'; ctx.fillStyle = numColor
+    ctx.fillText(num, x0, y)
+    ctx.font = '400 40px Inter, sans-serif'; ctx.fillStyle = SECONDARY
+    ctx.fillText(` ${label}`, x0 + nw, y)
+    ctx.textAlign = 'center'
+    y += 92
+  }
+  stat(String(s.cardCount), BUTTER, t(s.cardCount === 1 ? 'yr_card_one' : 'yr_card_other'))
+  stat(String(s.runWeeks), BUTTER, t(s.runWeeks === 1 ? 'yr_run_one' : 'yr_run_other'))
+  if (s.pool != null) stat(`+${fmtNim(s.pool, lang)} NIM`, MINT, t('yr_pool').toLowerCase())
+
+  // The tagline in butter at the foot.
+  ctx.fillStyle = BUTTER; ctx.font = '600 36px Poppins, sans-serif'
+  fitText(ctx, t('tagline'), { weight: 600, size: 36, family: 'Poppins, sans-serif', maxWidth: 960 })
+  ctx.fillStyle = BUTTER
+  ctx.fillText(t('tagline'), W / 2, H - 74)
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Poster failed'))), 'image/png'))
+}
+
+export const yearShareText = (year, t) => `${t('yr_share_title', { year })}\n${SITE}`
+
+// The same share path as the month image (system share sheet with the file, else save + the X page). The post text is
+// the title and the one-tap link, no numbers. Returns 'shared' | 'cancelled' | 'fallback' | 'failed'.
+export async function shareYear({ recap, t, lang, toast }) {
+  try {
+    const text = yearShareText(recap.year, t)
+    const copied = copyText(text)
+    const filename = `dibs-year-${recap.year}.png`
+    if (canShareFiles()) {
+      const blob = await drawYearPoster({ recap, t, lang })
+      const file = new File([blob], filename, { type: 'image/png' })
+      if (navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text }); return 'shared' } catch (e) { if (e?.name === 'AbortError') return 'cancelled' }
+      }
+    }
+    await copied
+    try { download(await drawYearPoster({ recap, t, lang }), filename) } catch { /* the text is still copied */ }
+    try { window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}`, '_blank', 'noopener') } catch { /* blocked */ }
+    toast?.(t('share_badge_saved'))
+    return 'fallback'
+  } catch {
+    return 'failed'
+  }
+}
 
 // The same share path as the month image (system share sheet with the file, else save + the X page), then the same
 // confirm step. The post text carries no number. A confirmed share counts toward Spread the word, with no XP of its own.
