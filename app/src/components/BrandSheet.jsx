@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { BrandLogo, Sheet } from './ui.jsx'
-import { SINGLE_COUNTRY, brandGrad, brandRegion, defaultRegion } from '../lib/brands.js'
-import { getPref } from '../lib/prefs.js'
+import { SINGLE_COUNTRY, brandGrad, brandRegion } from '../lib/brands.js'
+import { getPref, readPrefs } from '../lib/prefs.js'
+import { getCurrency } from '../lib/currency.js'
+import { startVersion } from '../lib/version.js'
 import { copyText } from '../lib/clipboard.js'
 import { HELP_EMAIL } from './LegalText.jsx'
 import { detailText } from '../lib/itemName.js'
@@ -30,10 +32,13 @@ const GlobeIcon = () => (
 // show the code.
 // pref: Your accounts' version step (card face, Region card; no values, no delivery line, as before). onSave(versionKey)
 // saves it; onRemove (a brand already saved) removes it.
-export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove }) {
+export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove, changeGoal = null }) {
   const { t, lang, toast, prices } = useApp()
   const regions = brand.regions || []
-  const [regionKey, setRegionKey] = useState(() => defaultRegion(brand)?.key || null)
+  // The version the sheet opens on: today's logic (saved account, then currency, then USA), except in a Change card
+  // flow (changeGoal set), where it opens on the goal's own card version so, say, an Amazon UK goal never opens on
+  // Amazon USA. A chip still lets the user switch, exactly as before.
+  const [regionKey, setRegionKey] = useState(() => startVersion({ brand, versions: regions, goal: changeGoal, accounts: readPrefs(), currency: getCurrency() }))
   const [valueId, setValueId] = useState(null) // null = the first value of the region
   const [missing, setMissing] = useState(false)
   const saved = getPref(brand.key)

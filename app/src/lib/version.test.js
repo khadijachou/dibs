@@ -12,7 +12,7 @@ globalThis.localStorage = {
 
 const { catalogBrands, defaultRegion, worksLine, worksText } = await import('./brands.js')
 const { setPref } = await import('./prefs.js')
-const { goalVersion } = await import('./version.js')
+const { goalVersion, startVersion } = await import('./version.js')
 const { cardChangePatch } = await import('./availability.js')
 const { detailText, itemLabel } = await import('./itemName.js')
 const { makeT } = await import('./i18n.js')
@@ -228,4 +228,42 @@ test('currency: an existing goal keeps its own version', () => {
   store.set('dibs.currency', 'EUR')
   const goal = { id: 'g', itemId: 'netflix-usa-30', itemName: 'Netflix', itemDetail: '30 USD', region: 'USA', currency: 'USD', status: 'saving', deposits: [] }
   assert.equal(goalVersion(goal).region, 'USA')
+})
+
+// v1.11.6: startVersion, the version the brand sheet opens on. In a Change card flow it opens on the goal's own card
+// version, so a goal on, say, Amazon UK never opens on Amazon USA. The helper is pure (accounts and currency passed in).
+const sv = (b, goal, { accounts = {}, currency = 'auto' } = {}) => startVersion({ brand: b, versions: b.regions, goal, accounts, currency })
+
+test('startVersion: outside Change card (no goal) is today\'s logic: account, then currency, then USA, then first', () => {
+  assert.equal(sv(brand('netflix'), null), 'USA')
+  assert.equal(sv(brand('netflix'), null, { currency: 'GBP' }), 'UK')
+  assert.equal(sv(brand('netflix'), null, { accounts: { netflix: 'Europe' }, currency: 'GBP' }), 'Europe', 'a saved account wins over the currency')
+  assert.equal(sv(newBrand('bolt'), null), 'UK', 'no USA version: the brand\'s first')
+  // It lands where defaultRegion does for the same stored currency.
+  store.set('dibs.currency', 'GBP')
+  assert.equal(sv(brand('netflix'), null, { currency: 'GBP' }), defaultRegion(brand('netflix')).key)
+})
+
+test('startVersion: same brand opens on the goal\'s version, even with no account saved', () => {
+  const g = (region, currency) => ({ brandKey: 'netflix', region, currency })
+  assert.equal(sv(brand('netflix'), g('UK', 'GBP')), 'UK', 'a UK goal opens UK though the default is USA')
+  assert.equal(sv(brand('netflix'), g('USA', 'USD')), 'USA')
+  assert.equal(sv(brand('netflix'), g('Europe', 'EUR'), { currency: 'GBP' }), 'Europe', 'the goal wins over the currency')
+})
+
+test('startVersion: same brand that no longer sells the goal\'s version falls back', () => {
+  // Netflix sells USA, Europe, UK, not Nigeria: that version is gone, so today's logic answers.
+  assert.equal(sv(brand('netflix'), { brandKey: 'netflix', region: 'Nigeria', currency: 'NGN' }), 'USA')
+  // A dropped region whose currency is still sold opens on that currency's version (Germany EUR -> Europe EUR).
+  assert.equal(sv(brand('netflix'), { brandKey: 'netflix', region: 'Germany', currency: 'EUR' }), 'Europe')
+})
+
+test('startVersion: another brand opens on the goal\'s region when it sells it, else today\'s logic', () => {
+  assert.equal(sv(newBrand('handm'), { brandKey: 'netflix', region: 'UK', currency: 'GBP' }), 'UK', 'H&M sells UK')
+  assert.equal(sv(newBrand('handm'), { brandKey: 'netflix', region: 'Europe', currency: 'EUR' }), 'USA', 'H&M has no Europe version')
+})
+
+test('startVersion: a goal from before card versions (no region) uses today\'s logic', () => {
+  assert.equal(sv(brand('netflix'), { itemId: 'netflix-usa-30' }), 'USA')
+  assert.equal(sv(brand('netflix'), { itemId: 'x' }, { currency: 'GBP' }), 'UK')
 })

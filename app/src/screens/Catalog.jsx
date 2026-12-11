@@ -3,7 +3,7 @@ import { useApp } from '../App.jsx'
 import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
 import { CHIPS, brandGrad, catalogBrands, filterBrands } from '../lib/brands.js'
 import { catalogFromServer, catalogLoaded, refreshCatalog } from '../lib/catalog.js'
-import { listGoals } from '../lib/goals.js'
+import { getGoal, listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { fromText } from '../lib/itemName.js'
 import { useReducedMotion } from '../components/UnlockTimer.jsx'
@@ -208,6 +208,8 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
   // daily quests: Browse the catalog, and Look at a brand in {category}, complete when a brand sheet opens from here.
   const openSheet = (b) => { markDailyOpen({ k: 'brand', chip: b.chip }, listGoals(address)); setOpen(b.key) }
   const sheetBrand = brands.find((b) => b.key === open)
+  // Change card: the sheet opens on this goal's own card version (lib/version.js startVersion), not the brand default.
+  const changeGoal = changeFor ? getGoal(address, changeFor) : null
   const pick = (region, itemId) => {
     const brandKey = sheetBrand.key
     setOpen(null)
@@ -275,7 +277,7 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
           </p>
         </section>
       </main>
-      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} />}
+      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} changeGoal={changeGoal} />}
     </>
   )
 }
