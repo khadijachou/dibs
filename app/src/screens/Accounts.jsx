@@ -36,9 +36,13 @@ export default function Accounts() {
             {rows.map((r) => (
               <div className="acc-row" key={r.key}>
                 <BrandLogo brand={r.brand} />
-                <div className="acc-main"><b>{r.brand.name}</b>{r.works && <small>{worksText(t, r.works)}</small>}</div>
-                <span className="acc-pill">{t(`region_${r.version}`)}</span>
-                {r.brand.regions?.length > 0 && <button type="button" className="acc-change" onClick={() => setEdit(r.key)}>{t('accounts_change')}</button>}
+                <div className="acc-main">
+                  <div className="acc-top">
+                    <span className="acc-np"><b>{r.brand.name}</b><span className="acc-pill">{t(`region_${r.version}`)}</span></span>
+                    {r.brand.regions?.length > 0 && <button type="button" className="acc-change" onClick={() => setEdit(r.key)}>{t('accounts_change')}</button>}
+                  </div>
+                  {r.works && <small>{worksText(t, r.works)}</small>}
+                </div>
               </div>
             ))}
           </div>
