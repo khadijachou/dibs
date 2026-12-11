@@ -23,6 +23,7 @@ import { readyTimeText } from '../components/ReleaseClock.jsx'
 import { fmtCompact, minsSince, pickPlanItem, planWeeks, timelineDots, walletPct } from './planView.js'
 import { claim as claimWish, setGift } from '../lib/gifts.js'
 import { OCCASIONS, birthdayDateOk, holidaysDate, occasionDays, setTag, tomorrowYmd } from '../lib/occasions.js'
+import { isIOS } from '../lib/platform.js'
 import OccasionArt from '../components/OccasionArt.jsx'
 
 // The two rows of the facts card (v1.0.9): a rising line with an arrow (earning) and a clock (the wait).
@@ -76,8 +77,10 @@ function PlanTimeline({ days, left, right }) {
 // whole time Plan is open from Birthday, with a stable key and a fixed slot in the tree (always the last child of the
 // same label), so committing a date never swaps it for another element and the open iOS picker never closes on its own.
 // The input value is a draft that starts at tomorrow, so iOS opens on tomorrow, not today; the draft changes nothing in
-// the row (the row reads the committed bday), and the date is committed only on blur (the picker closing). min tomorrow,
-// max one year ahead, local dates. Reuses the per-week string.
+// the row (the row reads the committed bday). On iOS the date is committed only on blur (the picker closing); on Android
+// and the rest, onChange commits too (v1.11.3), because the calendar can close while the input keeps focus and no blur
+// arrives, which would leave the row on "Pick the date". min tomorrow, max one year ahead, local dates. Reuses the
+// per-week string.
 const p2 = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 function OccasionDateRow({ occ, date, weekly, bday, draft, onDraft, onCommit, onOther }) {
@@ -150,6 +153,12 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
     setBdayDraft(val)
     if (birthdayDateOk(val)) { setBday(val); setBdayBad(false) } else setBdayBad(true)
   }
+  // Read navigator once, guarded for tests / SSR where it is absent. iOS keeps the v1.11.2 behaviour: the draft changes
+  // on each pick, the date is committed on blur only (one stable input, opening on tomorrow). Every other platform also
+  // commits on change, so Android, whose calendar can close while the input keeps focus, shows the date right away
+  // instead of waiting for a blur that may never come. Committing the same date again on the later blur changes nothing.
+  const ios = typeof navigator !== 'undefined' && isIOS(navigator.userAgent, navigator.maxTouchPoints)
+  const draftBday = (val) => { if (ios) setBdayDraft(val); else commitBday(val) }
 
   // One open goal per card: Change card never moves a goal onto a card another open goal already has.
   const taken = changing && item ? cardTakenBy(listGoals(address), item.id, changing.id) : null
@@ -282,7 +291,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
             {occ === 'gift' && <p className="occ-gift-line">{t('occ_gift_line')}</p>}
             {usePreset ? (
               <>
-                <OccasionDateRow occ={occ} bday={bday} draft={bdayDraft} onDraft={setBdayDraft} onCommit={commitBday}
+                <OccasionDateRow occ={occ} bday={bday} draft={bdayDraft} onDraft={draftBday} onCommit={commitBday}
                   onOther={() => setPreset(false)}
                   date={occ === 'holidays' ? fmtDate(holDate, lang) : bday ? fmtDate(localDate(bday), lang) : null}
                   weekly={t('plan_opt_week', { amount: fmtCompact(weekly, lang) })} />

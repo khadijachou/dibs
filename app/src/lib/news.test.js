@@ -58,11 +58,27 @@ test('every What’s new block uses a checked news_N, versions newest first', ()
   assert.equal(versions[0], pkg.version.replace(/\.0$/, ''), 'the newest block is the app version')
 })
 
-test('v1.11.2 (news_92) is the newest block, dated 2026-12-11, not big, no sum, no sheet, one item in en, fr and es', () => {
+test('v1.11.3 (news_93) is the newest block, dated 2026-12-11, not big, no sum, no sheet, one item in en, fr and es', () => {
+  const b = entry('news_93')
+  assert.equal(b.v, '1.11.3')
+  assert.equal(b.date, '2026-12-11')
+  assert.equal(newer('1.11.3'), undefined) // nothing newer than this release
+  assert.equal(older('1.11.3'), '1.11.2')
+  assert.ok(!b.big, 'not big: the Android birthday-date fix lights no More dot of its own')
+  assert.ok(!b.sum)
+  assert.ok(!('sheet' in b), 'no big-update sheet for 1.11.3')
+  for (const l of ['en', 'fr', 'es']) {
+    const list = items(T[l]('news_93'))
+    assert.equal(list.length, 1, `news_93 ${l}`)
+    for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_93 ${l}`)
+  }
+})
+
+test('v1.11.2 (news_92) sits just below 1.11.3, dated 2026-12-11, not big, no sum, no sheet, one item in en, fr and es', () => {
   const b = entry('news_92')
   assert.equal(b.v, '1.11.2')
   assert.equal(b.date, '2026-12-11')
-  assert.equal(newer('1.11.2'), undefined) // nothing newer than this release
+  assert.equal(newer('1.11.2'), '1.11.3') // 1.11.3 sits above it now
   assert.equal(older('1.11.2'), '1.11.1')
   assert.ok(!b.big, 'not big: the birthday date-picker fix lights no More dot of its own')
   assert.ok(!b.sum)
@@ -559,7 +575,7 @@ test('v1.2.11 (news_38) comes right after 1.3, then 1.2.10, dated 2026-11-15, no
 test('v1.10 (news_86) dated 2026-12-04, newer than 1.9.7, a three-row sheet, one item in en, fr and es', () => {
   const b = entry('news_86')
   assert.ok(vNum('1.10') > vNum('1.9.7'))
-  assert.equal(NEWS[6].key, 'news_86') // the seventh entry now (1.11.2, 1.11.1, 1.11, 1.10.3, 1.10.2 and 1.10.1 sit above it)
+  assert.equal(NEWS[7].key, 'news_86') // the eighth entry now (1.11.3, 1.11.2, 1.11.1, 1.11, 1.10.3, 1.10.2 and 1.10.1 sit above it)
   assert.equal(b.v, '1.10')
   assert.equal(b.date, '2026-12-04')
   assert.ok(Array.isArray(b.sheet) && b.sheet.length === 3, 'the 1.10 big-update sheet, three rows')
@@ -576,7 +592,7 @@ test('v1.10 (news_86) dated 2026-12-04, newer than 1.9.7, a three-row sheet, one
 test('v1.10.1 (news_87) dated 2026-12-05, newer than 1.10, not big, no sum, no sheet, one item in en, fr and es', () => {
   const b = entry('news_87')
   assert.ok(vNum('1.10.1') > vNum('1.10'))
-  assert.equal(NEWS[5].key, 'news_87') // the sixth entry now (1.11.2, 1.11.1, 1.11, 1.10.3 and 1.10.2 sit above it)
+  assert.equal(NEWS[6].key, 'news_87') // the seventh entry now (1.11.3, 1.11.2, 1.11.1, 1.11, 1.10.3 and 1.10.2 sit above it)
   assert.equal(b.v, '1.10.1')
   assert.equal(b.date, '2026-12-05')
   assert.ok(!b.big, 'a display-only patch lights no More dot of its own')
