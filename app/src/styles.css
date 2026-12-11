@@ -475,6 +475,10 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .n-wait .ic { border: 3px solid var(--gold); border-top-color: transparent; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .n-stop { background: var(--red-soft); border: 1.5px solid #f6c9c3; } .n-stop .ic { background: var(--red); color: #fff; } .n-stop .ns { color: #5c2a24; }
+/* Welcome-back banner (E11): the × sits in the top-right 44 px tap area; the title keeps 32 px clear of it. */
+.resume-wrap { position: relative; }
+.resume-wrap .notice .nt { padding-right: 32px; }
+.resume-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; color: var(--muted); font-size: 22px; line-height: 1; border-radius: 12px; }
 .n-ok { background: var(--teal-soft); border: 1.5px solid #bfe6d6; } .n-ok .ic { background: var(--teal); color: #fff; } .n-ok .ns { color: #24584a; }
 .ferr { color: var(--red); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 500; margin: 0; display: flex; gap: 6px; align-items: flex-start; }
 .ferr::before { content: "!"; flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px var(--font-body); display: grid; place-items: center; margin-top: 1px; }

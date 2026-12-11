@@ -18,6 +18,7 @@ import { labYearOn, setLabYear } from '../lib/yearRecap.js'
 import YearRecap from './YearRecap.jsx'
 import History from './History.jsx'
 import Home from './Home.jsx'
+import Done from './Done.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
 import { startUnlockBy } from '../lib/startBy.js'
@@ -79,6 +80,25 @@ const SB_SAMPLES = [
   { label: '26-week goal (no row)', goal: sbGoal({ daysAway: 182, weeks: 26, deposits: 4 }) },
 ]
 
+// v1.11.8 "Order taking longer": the Done screen's slow / help notices. A synthetic redeemed goal whose payment.at
+// sits `minsAgo` minutes back, so orderStage lands on 'slow' (2 min) or 'help' (30 min). In demo the real order
+// resolves a code after 3 s, so these notices only show through the Lab (Done gets lab, never polls it). In memory.
+function doneSlowGoal(minsAgo) {
+  const now = Date.now()
+  return {
+    id: 'done-lab', status: 'redeemed', brandKey: 'steam', brandName: 'Steam',
+    itemId: 'steam-usa', itemName: 'Steam gift card', itemDetail: '20 USD', region: 'USA', currency: 'USD',
+    targetNim: 18880, createdAt: new Date(now - 8 * 864e5).toISOString(),
+    deposits: [{ id: 'd0', nim: 18880, at: new Date(now - 8 * 864e5).toISOString() }],
+    unlockSteps: [],
+    payment: { orderId: 'LAB-ORDER-7F3A2', nim: 18880, at: new Date(now - minsAgo * 60_000).toISOString() },
+  }
+}
+const DONE_SAMPLES = [
+  { label: 'Order slow 2 min', lab: { goal: doneSlowGoal(2) } },
+  { label: 'Order slow 30 min', lab: { goal: doneSlowGoal(30) } },
+]
+
 // v1.10.3 "Reward moment": sample popups, Lab-only. Each is the growth since the last visit, the pool name, and any
 // staking badge folded in. preview skips the day write, so a Lab run never touches the real once-a-day gate.
 const RM_SAMPLES = [
@@ -93,6 +113,7 @@ export default function Lab() {
   const [sample, setSample] = useState(null) // v1.10 part 2b: a Rewards-page sample open, by index
   const [po3, setPo3] = useState(null) // v1.10 part 3: a real screen open with the Three weeks sample bundle
   const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
+  const [doneLab, setDoneLab] = useState(null) // v1.11.8: the Done screen with a synthetic slow / help order
   useEffect(() => () => setLabSample(null), []) // clear the in-memory sample when the Lab leaves
   const [log, setLog] = useState([])
   const [invoice, setInvoice] = useState('')
@@ -341,6 +362,15 @@ export default function Lab() {
   if (sample != null && SAMPLES[sample]) {
     return <RewardsScreen view={SAMPLES[sample].build(Date.now())} t={t} lang={lang} onBack={() => setSample(null)} />
   }
+  // v1.11.8: the real Done screen with a synthetic slow / help order (lab, never polled). Back returns to the Lab.
+  if (doneLab) {
+    return (
+      <>
+        <div style={{ padding: 8 }}><button type="button" className="btn small ghost" onClick={() => setDoneLab(null)}>← Back to Lab</button></div>
+        <Done goalId={doneLab.goal.id} lab={doneLab} />
+      </>
+    )
+  }
   // v1.11.1 part 4b: the real YearRecap screen with a sample's inputs (preview: no dibs.yearSeen write).
   if (yrView) return <YearRecap inputs={yrView} onClose={() => setYrView(null)} />
   // v1.10 part 3: a real screen (History / Home) with the Three weeks sample. labSample() is set before render.
@@ -383,6 +413,16 @@ export default function Lab() {
         <div className="btns" style={{ flexWrap: 'wrap' }}>
           {SAMPLES.map((s, i) => (
             <button type="button" key={s.id} className="btn small ghost" onClick={() => setSample(i)}>{i + 1}. {s.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Order taking longer (Done)</h2>
+        <p className="small">v1.11.8: the Done screen when a shop is slow. "slow" from 2 min (wait notice), "help" from 30 min (info notice with the order id and the email). Lab-only, in memory; the synthetic order is never polled.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          {DONE_SAMPLES.map((s) => (
+            <button type="button" key={s.label} className="btn small ghost" onClick={() => setDoneLab(s.lab)}>{s.label}</button>
           ))}
         </div>
       </section>

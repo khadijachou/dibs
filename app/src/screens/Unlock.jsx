@@ -8,6 +8,7 @@ import { txOutcome } from '../lib/nimiq.js'
 import { STEPS } from '../lib/unlockStage.js'
 import { DONE, STEP_OF } from '../lib/unlock.js'
 import { getUnlockState, sendUnlockStep, settleGoal } from '../lib/unlockFlow.js'
+import { markUnlockStep } from '../lib/unlockSession.js'
 import { MIN_NEW_STAKER_NIM, toNim } from '../lib/config.js'
 import { fmtNim } from '../lib/format.js'
 import { leftText, readyTimeText, ReleaseClock, useStableReadyAt } from '../components/ReleaseClock.jsx'
@@ -61,6 +62,7 @@ export default function Unlock({ goalId, mode: modeParam }) {
     // During a switch the chain state is not this goal's unlock: never settle it, or a reached goal would be flipped.
     const { goal: g, outcome } = settleGoal(address, getGoal(address, goalId), read, { paused: gateRef.current })
     if (outcome) {
+      markUnlockStep() // the last step confirmed on the chain: keep the welcome-back banner down
       track('unlock_step', { goalId: g.id, step: 'remove', mode: outcome === 'withdrawn' ? 'withdraw' : 'card' })
       refreshBalance()
       if (outcome === 'withdrawn') { toast(t('withdraw_done', { nim: fmtNim(savedNim(g0), lang) })); reset('home') } else reset('goal', { goalId: g.id })
@@ -150,6 +152,7 @@ export default function Unlock({ goalId, mode: modeParam }) {
       check()
       return
     }
+    markUnlockStep() // a step was just sent: keep the welcome-back banner down for this launch
     const g = updateGoal(address, goal.id, { status: 'unlocking', ...(withdraw ? { unlockMode: 'withdraw' } : {}) })
     if (g) setGoal(g)
     // A hash is not a success: wait for the tx on the chain and read its executionResult.

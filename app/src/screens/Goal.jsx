@@ -41,6 +41,9 @@ import { txHash } from '../lib/history.js'
 import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDot, GoalStatus } from '../components/GoalStatus.jsx'
 import { getUnlockState, settleGoal } from '../lib/unlockFlow.js'
+import { resumeBanner } from '../lib/resumeBanner.js'
+import { unlockSteppedThisSession } from '../lib/unlockSession.js'
+import { readyTimeText } from '../components/ReleaseClock.jsx'
 import { SwitchPausedNotice, useSwitchGate } from '../components/SwitchPool.jsx'
 import { ReadyBox, useReady } from '../components/ReadyState.jsx'
 import { CardTodayBlock } from '../components/CardToday.jsx'
@@ -52,6 +55,8 @@ const parseNim = (v) => Math.floor(Number(String(v).replace(/[^\d.]/g, ''))) || 
 // The pay lock Redeem keeps while a payment's outcome is unknown. Read only.
 // "A new goal" opens the Move sheet once, not again when this screen is revisited.
 const movesOpened = new Set()
+// The welcome-back banner (E11), closed with its ×, stays down for that goal for this launch (session, not storage).
+const resumeDismissed = new Set()
 
 
 
@@ -192,6 +197,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   // Unlock resumes from the chain (E11): steps done in the Lab, an app closed half way, refused txs. The saved
   // status follows the chain, and Get my card stays disabled while the NIM is not released yet.
   const [unlockSt, setUnlockSt] = useState(null)
+  const [resumeHidden, setResumeHidden] = useState(() => resumeDismissed.has(goalId)) // × on the welcome-back banner
   // Another goal's unlock is running: this one cannot start its own (the chain state would be the other goal's).
   const otherUnlock = goal && goal.status === 'saving' ? unlockRunning(address, goal.id) : null
   const unlockable = Boolean(goal) && !otherUnlock && (goal.status === 'unlocking' || goal.status === 'ready' || (goal.status === 'saving' && saved >= goal.targetNim))
@@ -218,6 +224,16 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const rs = useReady(goal) // ready goals: does the saved NIM still cover the card at today's price (display only)
 
   if (!goal) return null
+  // Welcome back (E11): a half-finished card unlock reads its step from the chain (resumeBanner / lib/unlock.js DONE)
+  // and tells the user what is left. No buttons: the bottom button already continues. The × hides it for this launch.
+  const resume = resumeBanner({
+    goal,
+    chain: unlockSt,
+    releaseTime: unlockSt?.releaseAt != null ? readyTimeText(unlockSt.releaseAt, lang) : null,
+    stepThisSession: unlockSteppedThisSession(),
+    dismissed: resumeHidden,
+  })
+  const dismissResume = () => { resumeDismissed.add(goal.id); setResumeHidden(true) }
   const reached = saved >= goal.targetNim
   const pct = progress(goal)
   const switchPaused = gate.paused
@@ -464,6 +480,12 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
       <main className="screen">
         {createdBand}
         {depositNotices}
+        {resume && (
+          <div className="resume-wrap">
+            <Notice tone="info" title={t('err_UNL_RESUME_title', { done: resume.done, total: resume.total })} sub={t(resume.subKey, resume.vars)} />
+            <button type="button" className="resume-x" aria-label={t('ob_close')} onClick={dismissResume}>×</button>
+          </div>
+        )}
         <CardFlip flip={flip} back={<GiftFace brand={brand} label={t('flip_gift')} title={t('flip_face', { brand: brandName, amount: detailText(t, goal, { short: true }) })} />}>
         <section className="hero">
           <div className="top">

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel } from '../lib/itemName.js'
-import { Header, BrandLogo, Icon, useFiat } from '../components/ui.jsx'
+import { Header, BrandLogo, Icon, Notice, useFiat } from '../components/ui.jsx'
 import { goalBrand } from './Home.jsx'
 import { goalVersion } from '../lib/version.js'
 import { getGoal, updateGoal, savedNim } from '../lib/goals.js'
 import { api } from '../lib/api.js'
+import { orderStage, pollMs } from '../lib/orderWait.js'
 import { config } from '../lib/config.js'
 import { isDemo } from '../lib/nimiq.js'
 import { track } from '../lib/stats.js'
@@ -81,12 +82,15 @@ const LockGlyph = () => (
   </svg>
 )
 
-export default function Done({ goalId, mode }) {
+export default function Done({ goalId, mode, lab = null }) {
   const { t, lang, address, go, reset, toast } = useApp()
   const { level } = useXp(address)
-  const goal = getGoal(address, goalId)
+  // lab: a Lab-only synthetic goal (components/screens/Lab.jsx), in memory, so the "slow" / "help" order notices can be
+  // seen without a real order (demo resolves a code after 3 s). Everything below reads this goal and never polls it.
+  const goal = lab?.goal || getGoal(address, goalId)
   const orderId = goal?.payment?.orderId
   const orderToken = goal?.payment?.orderToken || null // orders made before the per-order token have none: stay in the waiting state
+  const paidAt = goal?.payment?.at || null // the clock starts at the payment time, not when this screen opened
   // Kept on the goal once delivered, so Past dibs can reopen it. Never logged or sent anywhere.
   const [red, setRed] = useState(() => goal?.payment?.redemption || null)
   const [status, setStatus] = useState(null)
@@ -114,9 +118,12 @@ export default function Done({ goalId, mode }) {
   const [delivered, setDelivered] = useState(giftTag?.delivered || false)
   const [openedAt, setOpenedAt] = useState(null)
 
-  // Polls our server until the shop delivers, then saves the redemption on the goal.
+  // Polls our server until the shop delivers, then saves the redemption on the goal. A read, never a send: the
+  // interval opens at 5 s and relaxes to 30 s two minutes after payment (lib/orderWait.js); it never ends while
+  // Done is open and stops the moment the code arrives.
   useEffect(() => {
     if (config.redeemMode !== 'api' || !orderId || red) return
+    if (lab) return // Lab preview: a synthetic goal, never polled, so the slow / help notices stay up
     const save = (r) => {
       const g = getGoal(address, goalId)
       if (g) updateGoal(address, goalId, { payment: { ...g.payment, redemption: r } })
@@ -134,11 +141,19 @@ export default function Done({ goalId, mode }) {
         const r = redemptionOf(o)
         if (r) { save(r); return }
       } catch { /* retry */ }
-      if (!stop) setTimeout(tick, 5000)
+      if (!stop) setTimeout(tick, pollMs(paidAt))
     }
     tick()
     return () => { stop = true }
   }, [orderId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Re-check the slow / help stage every 15 s while the code has not arrived, so the notice appears without a reload.
+  const [, bumpStage] = useState(0)
+  useEffect(() => {
+    if (red) return undefined
+    const id = setInterval(() => bumpStage((n) => n + 1), 15_000)
+    return () => clearInterval(id)
+  }, [red])
 
   // Display-only entrance: first time the code (or the manual screen) is shown for this goal, this session.
   const reduced = prefersReduced()
@@ -210,6 +225,9 @@ export default function Done({ goalId, mode }) {
   const saved = savedNim(goal) // the goal's saved NIM (withdrawals never add to it)
   const savedFiat = fmtFiatValue(saved, fiat, lang)
   const titleText = config.redeemMode === 'api' && !red ? t('done_paid') : t('done_title')
+  // While the code has not arrived: 'normal' under 2 min after payment, 'slow' from 2 min, 'help' from 30 min
+  // (lib/orderWait.js). Never red, never "failed": a paid card whose code is simply taking longer.
+  const stage = config.redeemMode === 'api' && !red ? orderStage(paidAt) : 'normal'
 
   // Copy helpers: the app clipboard helper, the app toast, a soft clink. The code never reaches the toast or a log.
   const copy = async (text, toastKey) => { if (text && (await copyText(text))) { toast(t(toastKey)); playClink() } }
@@ -292,6 +310,13 @@ export default function Done({ goalId, mode }) {
           {red && <p className="done-story">{t(days === 1 ? 'done_story_one' : 'done_story_other', { item: itemLabel(t, goal), count: days })}</p>}
         </div>
 
+        {stage === 'slow' && <Notice tone="wait" title={t('err_ORD_SLOW_title')} sub={t('err_ORD_SLOW_sub')} />}
+        {stage === 'help' && (
+          <Notice tone="info" title={t('err_ORD_SLOW_title')} sub={`${t('err_ORD_SLOW_sub')} ${t('err_ORD_SLOW_help')}`}
+            safe={t('err_ORD_FAILED_safe', { nim: fmtNim(goal.payment?.nim ?? saved, lang), order: orderId })}
+            actions={[{ label: t('err_ORD_FAILED_action2'), onClick: () => copy(orderId, 'done_copied') }]} />
+        )}
+
         <section className="ticket">
           <div className="bs-card tk-card" style={{ background: brandGrad(brand.key) }}>
             <i className="gift-sheen" aria-hidden="true" />
@@ -312,7 +337,7 @@ export default function Done({ goalId, mode }) {
               <>
                 <div className="tk-wait">
                   <span className="tk-spin" aria-hidden="true" />
-                  <div><b>{t('done_waiting')}</b><p className="tk-step">{t(`done_s${stepIdx}`)}</p></div>
+                  <div><b>{t('done_waiting')}</b><p className="tk-step">{stage !== 'normal' ? t('err_ORD_SLOW_stepSub') : t(`done_s${stepIdx}`)}</p></div>
                 </div>
                 <DidYouKnow list="C" />
               </>
