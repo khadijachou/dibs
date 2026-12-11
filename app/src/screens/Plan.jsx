@@ -22,7 +22,7 @@ import { useDuplicateText } from '../components/useDuplicateText.js'
 import { readyTimeText } from '../components/ReleaseClock.jsx'
 import { fmtCompact, minsSince, pickPlanItem, planWeeks, timelineDots, walletPct } from './planView.js'
 import { claim as claimWish, setGift } from '../lib/gifts.js'
-import { OCCASIONS, holidaysDate, occasionDays, setTag } from '../lib/occasions.js'
+import { OCCASIONS, birthdayDateOk, holidaysDate, occasionDays, setTag, tomorrowYmd } from '../lib/occasions.js'
 import OccasionArt from '../components/OccasionArt.jsx'
 
 // The two rows of the facts card (v1.0.9): a rising line with an arrow (earning) and a clock (the wait).
@@ -72,32 +72,41 @@ function PlanTimeline({ days, left, right }) {
 }
 
 // v1.11.1 part 2 "Occasions": the date row that replaces the three pills for a holidays or birthday goal. holidays shows
-// the fixed date and an "Other dates" button back to the pills; birthday shows a native date picker until a date is set
-// (min tomorrow, max one year ahead, local dates), then the date with a "Change" button. Reuses the per-week string.
+// the fixed date and an "Other dates" button back to the pills. birthday (v1.11.2): ONE native date picker, mounted the
+// whole time Plan is open from Birthday, with a stable key and a fixed slot in the tree (always the last child of the
+// same label), so committing a date never swaps it for another element and the open iOS picker never closes on its own.
+// The input value is a draft that starts at tomorrow, so iOS opens on tomorrow, not today; the draft changes nothing in
+// the row (the row reads the committed bday), and the date is committed only on blur (the picker closing). min tomorrow,
+// max one year ahead, local dates. Reuses the per-week string.
 const p2 = (n) => String(n).padStart(2, '0')
 const ymd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
-function OccasionDateRow({ occ, date, weekly, bday, onBday, onOther }) {
+function OccasionDateRow({ occ, date, weekly, bday, draft, onDraft, onCommit, onOther }) {
   const { t } = useApp()
   const now = new Date()
   const min = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)) // tomorrow, local
   const max = ymd(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())) // one year ahead, local
-  if (occ === 'birthday' && !bday) {
+  if (occ === 'birthday') {
+    const name = t('occ_bday')
     return (
       <label className="occ-datepick">
         <span className="occ-art-wrap" aria-hidden="true"><OccasionArt kind="birthday" size="small" /></span>
-        <span className="occ-datepick-tx">{t('occ_date_pick')}</span>
-        <input type="date" min={min} max={max} value={bday} onChange={(e) => onBday(e.target.value)} />
+        <span className="occ-datepick-mid">
+          {bday
+            ? <span className="occ-daterow-tx">{date} · {name} · {weekly}</span>
+            : <span className="occ-datepick-tx">{t('occ_date_pick')}</span>}
+          {bday && <span className="occ-daterow-btn" aria-hidden="true">{t('occ_change')}</span>}
+        </span>
+        <input key="occ-bday-input" data-occ-bday type="date" min={min} max={max} value={draft}
+          onChange={(e) => onDraft(e.target.value)} onBlur={(e) => onCommit(e.target.value)} />
       </label>
     )
   }
-  const name = occ === 'holidays' ? t('occ_hol') : t('occ_bday')
+  const name = t('occ_hol')
   return (
     <div className="occ-daterow">
       <span className="occ-art-wrap" aria-hidden="true"><OccasionArt kind={occ} size="small" /></span>
       <span className="occ-daterow-tx">{date} · {name} · {weekly}</span>
-      <button type="button" className="occ-daterow-btn" onClick={occ === 'holidays' ? onOther : () => onBday('')}>
-        {t(occ === 'holidays' ? 'occ_other' : 'occ_change')}
-      </button>
+      <button type="button" className="occ-daterow-btn" onClick={onOther}>{t('occ_other')}</button>
     </div>
   )
 }
@@ -132,7 +141,15 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const occActive = OCCASIONS.includes(occasion) && !changing && !giftFor
   const [occ] = useState(occActive ? occasion : null)
   const [preset, setPreset] = useState(occActive && (occasion === 'holidays' || occasion === 'birthday'))
-  const [bday, setBday] = useState('') // birthday: the picked 'YYYY-MM-DD', '' until the user chooses a date
+  const [bday, setBday] = useState('') // birthday: the committed 'YYYY-MM-DD', '' until a valid date is chosen
+  const [bdayDraft, setBdayDraft] = useState(() => tomorrowYmd()) // the picker's own value, so iOS opens on tomorrow
+  const [bdayBad, setBdayBad] = useState(false) // the last commit was an invalid date (today, past, too far, garbage)
+  // Commit on blur (the picker closing). The draft keeps the input controlled; only a date that passes birthdayDateOk is
+  // kept, so an auto-filled today or a value that ignores min/max never becomes the goal date (createGoal gets days >= 1).
+  const commitBday = (val) => {
+    setBdayDraft(val)
+    if (birthdayDateOk(val)) { setBday(val); setBdayBad(false) } else setBdayBad(true)
+  }
 
   // One open goal per card: Change card never moves a goal onto a card another open goal already has.
   const taken = changing && item ? cardTakenBy(listGoals(address), item.id, changing.id) : null
@@ -186,6 +203,9 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   }
 
   const create = () => {
+    // v1.11.2: never create a birthday goal without a valid date (days >= 1). The button is already disabled while
+    // needDate is true; this is the belt-and-braces guard right before any goal is made.
+    if (usePreset && occ === 'birthday' && !(Number(effDays) >= 1)) return
     // One open goal per card (10 Nov: a goal created again after a reinstall sat next to the recovered one at 0 %).
     // Runs before any claim: if a goal for this card is already open, today's behaviour runs and no claim is made.
     const existing = openGoalFor(listGoals(address), item.id)
@@ -261,9 +281,13 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
           <section className="card">
             {occ === 'gift' && <p className="occ-gift-line">{t('occ_gift_line')}</p>}
             {usePreset ? (
-              <OccasionDateRow occ={occ} bday={bday} onBday={setBday} onOther={() => setPreset(false)}
-                date={occ === 'holidays' ? fmtDate(holDate, lang) : bday ? fmtDate(localDate(bday), lang) : null}
-                weekly={t('plan_opt_week', { amount: fmtCompact(weekly, lang) })} />
+              <>
+                <OccasionDateRow occ={occ} bday={bday} draft={bdayDraft} onDraft={setBdayDraft} onCommit={commitBday}
+                  onOther={() => setPreset(false)}
+                  date={occ === 'holidays' ? fmtDate(holDate, lang) : bday ? fmtDate(localDate(bday), lang) : null}
+                  weekly={t('plan_opt_week', { amount: fmtCompact(weekly, lang) })} />
+                {needDate && bdayBad && <p className="occ-date-min">{t('occ_date_min')}</p>}
+              </>
             ) : (
               <>
                 <span className="plan-label">{t('plan_by')}</span>

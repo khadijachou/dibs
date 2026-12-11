@@ -15,6 +15,28 @@ export function daysUntil(date, now = Date.now()) {
   return Math.round((localDate(date) - localDate(now)) / DAY)
 }
 
+// A local 'YYYY-MM-DD'. Reused by the birthday picker so the native calendar opens on tomorrow, not today.
+const p2 = (n) => String(n).padStart(2, '0')
+const toYmd = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+
+// Tomorrow as a local 'YYYY-MM-DD' (the device zone's day after today's local midnight).
+export function tomorrowYmd(now = Date.now()) {
+  const t = localDate(now)
+  return toYmd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1))
+}
+
+// True only for a real 'YYYY-MM-DD' calendar day from tomorrow to one year ahead, read as a local day (like daysUntil,
+// so it never slips a day near local midnight in any zone). Rejects the empty string, garbage, today, the past, and a
+// date more than 365 whole local days away. A string that passes the shape check but is not a real day ('2026-13-40',
+// which rolls over) fails the round-trip and is rejected. This is the gate: a date iOS fills in or a value that ignores
+// min/max is only kept when this returns true, so a birthday goal never gets days < 1.
+export function birthdayDateOk(ymd, now = Date.now()) {
+  if (typeof ymd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false
+  if (toYmd(localDate(ymd)) !== ymd) return false // rolled over: not a real calendar day
+  const days = daysUntil(ymd, now)
+  return days >= 1 && days <= 365
+}
+
 // The holidays date to aim for, this December only. 24 December while it is still at least 7 whole local days away
 // (so up to and including 17 Dec), then 31 December from 18 Dec, then null from 25 December (the tile hides). Also null
 // from 1 January to 31 October: the tile is for the November-December season. Returns a local Date at midnight, or null.

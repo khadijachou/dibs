@@ -20,7 +20,7 @@ globalThis.localStorage = new Proxy(api, {
 })
 
 const { createGoal, removeGoal } = await import('./goals.js')
-const { holidaysDate, daysUntil, occasionDays, getTag, setTag, removeTag, OCCASIONS, tagLabelKey } = await import('./occasions.js')
+const { holidaysDate, daysUntil, occasionDays, getTag, setTag, removeTag, OCCASIONS, tagLabelKey, birthdayDateOk, tomorrowYmd } = await import('./occasions.js')
 const { addDays } = await import('./format.js')
 const { makeT, DICTS } = await import('./i18n.js')
 
@@ -59,6 +59,53 @@ test('occasionDays: holidays -> days to the holidays date, birthday -> days to t
   assert.equal(occasionDays('gift', { pillDays: 61, now }), 61)
   assert.equal(occasionDays(null, { pillDays: 14, now }), 14)
   assert.equal(occasionDays('holidays', { pillDays: 61, now: noon(2027, 0, 5) }), 61) // off-season: the pill value
+})
+
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+test('tomorrowYmd is the local day after today, across a month end', () => {
+  assert.equal(tomorrowYmd(noon(2026, 5, 15)), '2026-06-16')
+  assert.equal(tomorrowYmd(noon(2026, 5, 30)), '2026-07-01')
+})
+
+test('birthdayDateOk: only a real YYYY-MM-DD from tomorrow to one year ahead', () => {
+  const now = noon(2026, 5, 15) // 15 June 2026, local noon
+  const ahead = (n) => { const d = new Date(now); d.setDate(d.getDate() + n); return ymdOf(d) }
+  assert.equal(birthdayDateOk(ahead(0), now), false, 'today is refused')
+  assert.equal(birthdayDateOk(ahead(-1), now), false, 'yesterday is refused')
+  assert.equal(birthdayDateOk(ahead(1), now), true, 'tomorrow is the first allowed day')
+  assert.equal(birthdayDateOk(ahead(365), now), true, '365 days ahead is allowed')
+  assert.equal(birthdayDateOk(ahead(366), now), false, '366 days ahead is too far')
+  assert.equal(birthdayDateOk('', now), false, 'the empty string is refused')
+  assert.equal(birthdayDateOk('not-a-date', now), false, 'garbage is refused')
+  assert.equal(birthdayDateOk('2026-13-40', now), false, 'well-formed shape but not a real calendar day')
+  assert.equal(birthdayDateOk(undefined, now), false, 'a non-string is refused')
+})
+
+test('birthdayDateOk reads local days near midnight in Africa/Tunis (UTC+1), not the UTC day', () => {
+  const saved = process.env.TZ
+  process.env.TZ = 'Africa/Tunis'
+  try {
+    // 23:30 UTC on 15 June is 00:30 on 16 June in Tunis: locally it is already the 16th (the UTC day is still the 15th).
+    const past = Date.parse('2026-06-15T23:30:00Z')
+    assert.equal(tomorrowYmd(past), '2026-06-17') // tomorrow is the 17th
+    assert.equal(birthdayDateOk('2026-06-16', past), false) // the 16th is today in Tunis
+    assert.equal(birthdayDateOk('2026-06-17', past), true) // the 17th is tomorrow
+    // 22:30 UTC on 15 June is 23:30 on the 15th in Tunis: still the 15th locally.
+    const eve = Date.parse('2026-06-15T22:30:00Z')
+    assert.equal(birthdayDateOk('2026-06-16', eve), true) // the 16th is tomorrow
+    assert.equal(birthdayDateOk('2026-06-15', eve), false) // the 15th is today
+  } finally {
+    process.env.TZ = saved // every later test runs back in America/Toronto
+  }
+})
+
+test('a birthday becomes days only when the date is valid: today is refused, a valid date sets the day count', () => {
+  const now = noon(2026, 5, 15)
+  assert.equal(birthdayDateOk('2026-06-15', now), false) // today: not committed, Create stays disabled
+  assert.equal(occasionDays('birthday', { picked: null, now }), null) // no date yet, no timeline
+  assert.equal(birthdayDateOk('2026-06-20', now), true) // a valid date is committed
+  assert.equal(occasionDays('birthday', { picked: '2026-06-20', now }), 5) // and turns into the whole-day count createGoal uses
 })
 
 test('tags: set, get, remove; only a real occasion is stored', () => {
@@ -117,7 +164,7 @@ test('tagLabelKey maps each occasion to its pill string key', () => {
 const OCC_KEYS = [
   'occ_title', 'occ_gift', 'occ_gift_sub', 'occ_bday', 'occ_bday_sub', 'occ_hol', 'occ_hol_sub',
   'occ_pick', 'occ_pick_hol', 'occ_pick_bday', 'occ_gift_line', 'occ_date_pick', 'occ_change', 'occ_other',
-  'occ_tag_gift', 'occ_clear',
+  'occ_date_min', 'occ_tag_gift', 'occ_clear',
 ]
 const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 
