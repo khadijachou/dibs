@@ -1401,6 +1401,75 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .prof-link-sub { font: 400 var(--fs-label)/1.3 var(--font-body); color: var(--muted); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .prof-link:active { transform: none; } }
 
+/* ============================================================================
+   Dibs 2.0 part 6b: the daily quests card, the quest of the week, the badges
+   strip, the settings card, and the year / empty / join-boards cards as chunky
+   cards. They theme through the --chunk-* vars; only the butter reward box and
+   the week text take a light override in theme-light. Font sizes are --fs-*
+   tokens (name/reward 15 -> strong, week title 18 -> heading, tag/badge name 11
+   -> label, settings sub 12.5 -> meta). Display only. */
+/* Daily quests: a chunky card, rows split by a 2 px track line, each with a 40 px icon tile, the name over a butter
+   track with a "{done} / {of}" label, and a reward box (the XP, or a mint box with a tick when done). The foot is a
+   cheering Dib and the "finish all three" line (the quests-done line once the day is full). */
+.chunk-card.dq2-card { padding: 4px 14px 12px; }
+.dq2-rows { display: flex; flex-direction: column; }
+.dq2-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 2px; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+div.dq2-row { cursor: default; }
+.dq2-row + .dq2-row { border-top: 2px solid var(--chunk-track); }
+.dq2-ic { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--chunk-track); color: var(--muted); }
+.dq2-ic.on { background: #FFC94D; color: #23212B; box-shadow: 0 3px 0 #C99A1E; }
+.dq2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.dq2-name { font: 600 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.quest .dq2-row .dq2-track { height: 16px; }
+.dq2-track .chunk-track-lab { color: var(--muted); }
+.dq2-track.on .chunk-track-lab { color: #23212B; }
+.dq2-rew { flex: 0 0 40px; width: 40px; height: 36px; border-radius: 10px; box-sizing: border-box; display: grid; place-items: center;
+  font: 700 var(--fs-strong) var(--font-display); background: rgba(255, 201, 77, .14); border: 1.5px solid rgba(255, 201, 77, .35); color: #FFC94D; }
+.dq2-rew.done { background: #15896A; border-color: #0E6A51; color: #FFF6EC; box-shadow: 0 2px 0 #0E6A51; }
+.dq2-rew.draw { animation: dq-wash .5s ease; }
+.dq2-foot { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 2px solid var(--chunk-track); }
+.dq2-dib { flex: 0 0 44px; display: block; }
+.dq2-foot-tx { margin: 0; font: 600 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.dq2-foot-tx b { color: var(--gold); }
+
+/* Quest of the week: a chunky card with a light mint tint, a small-caps teal tag, the title, a mint track carrying the
+   XP in cream, then the existing sub line and action. */
+.chunk-card.week-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, #15896A 7%, var(--card)); }
+.week-tag { font: 700 var(--fs-label)/1.3 var(--font-display); letter-spacing: .08em; color: var(--teal); }
+.week-name { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.quest .week-card .week-track { height: 22px; }
+.week-text { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: #d9d4df; overflow-wrap: anywhere; }
+
+/* Badges strip: the four newest earned, 64 px with a solid 4 px bottom shadow in the badge's edge colour (--be). */
+.bstrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bcell.big .medal { filter: drop-shadow(0 4px 0 var(--be, #B02A10)); }
+.bcell.big span { font-family: var(--font-display); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.chunk-btn.bsee2 { margin-top: 4px; }
+
+/* Settings: one chunky card, rows split by a 2 px track line, a 38 px coloured icon tile (reusing .pstat2-ic). */
+.prof-settings2 { margin-top: 2px; }
+.chunk-card.set2 { border-radius: 18px; overflow: hidden; }
+.set2-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; text-align: left; color: var(--cream); font: inherit; cursor: pointer; }
+.set2-row + .set2-row { border-top: 2px solid var(--chunk-track); }
+.set2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set2-mid b { font: 600 var(--fs-strong) var(--font-display); color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set2-mid small { font: 400 var(--fs-meta)/1.3 var(--font-body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set2-chev { color: var(--muted); display: flex; flex: 0 0 auto; }
+
+/* Year row, empty block and join-boards card, restyled as chunky cards (same places and conditions). */
+.chunk-card.yr-prof2 { padding: 12px 14px; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; color: var(--cream); cursor: pointer; }
+.yr-prof2:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.yr-prof2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.yr-prof2-mid b { font: 700 var(--fs-strong) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.yr-prof2-mid small { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.chunk-card.prof-empty2 { padding: 18px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.prof-empty2 p { margin: 0; color: var(--muted); }
+.chunk-card.brd-card2 { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.brd-card2 b { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.brd-card2 p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.brd-card2 .brd-card-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .yr-prof2:active { transform: none; } .dq2-rew.draw { animation: none; } }
+
 .ranks-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ranks-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 1px solid #2b2834; border-radius: 14px; padding: 11px 14px; background: var(--card); font-size: var(--fs-strong); line-height: var(--lh-strong); }
 .ranks-list li span { min-width: 0; overflow-wrap: anywhere; }

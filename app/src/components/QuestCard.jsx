@@ -10,15 +10,14 @@ import { Icon } from './ui.jsx'
 import { ProgressTrack } from './chunky.jsx'
 import DailyQuests from './DailyQuests.jsx'
 
-// Profile, Quests section (v1.2.0): the section title, the Today card (daily quests), then the Quest of the week card.
-// The weekly card is optional (hidden when no quest applies or its goal is gone); the daily card is always there.
+// Profile, Quests section (v1.2.0, restyled Dibs 2.0 part 6b): the daily quests card (its own "Daily quests" header
+// lives in DailyQuests), then the Quest of the week card. The weekly card is optional (hidden when no quest applies or
+// its goal is gone); the daily card is always there. id: lets Home's strip scroll to the section.
 const short = (t, g) => `${goalBrand(g).name} ${detailText(t, g, { short: true })}` // same name as WeekCard
 
-// title: the section title (Profile's "Quests"); id: lets Home's strip scroll to it.
-export default function QuestCard({ title = null, id = undefined }) {
+export default function QuestCard({ id = undefined }) {
   return (
     <section className="quest" id={id}>
-      {title && <div className="sec-head"><h3>{title}</h3></div>}
       <DailyQuests />
       <WeekCard />
     </section>
@@ -58,17 +57,14 @@ function WeekCard() {
     : quest.id === 'two' ? <button type="button" className="btn quest-btn" onClick={() => go('stake')}>{t('quest_two_btn')}</button>
     : <button type="button" className="btn quest-btn" onClick={() => go('goal', { goalId: quest.goalId, mode: 'add', amount: quest.amount })}>{t('quest_add', { amount })}</button>
 
+  // Dibs 2.0 part 6b: a chunky card with a light mint tint, a small-caps teal tag (done / in progress), the title,
+  // a mint progress track carrying the XP, then the existing sub line and action. Logic above is unchanged.
   return (
-    <div className={`quest-card${state.done ? ' done' : ''}`}>
-      <div className="quest-top">
-        <span className="quest-meta">{state.done ? t('quest_done', { xp }) : t('quest_meta', { xp })}</span>
-        {!state.done && <span className="quest-ends">{t('quest_ends')}</span>}
-      </div>
-      <b className="quest-name">{name}</b>
-      <p className="quest-text">{text}</p>
-      <div className="quest-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(state.progress * 100)} aria-label={name}>
-        <i style={{ width: `${Math.round(state.progress * 100)}%` }} />
-      </div>
+    <div className={`chunk-card week-card${state.done ? ' done' : ''}`}>
+      <span className="week-tag">{t(state.done ? 'quest_week_tag_done' : 'quest_week_tag_live')}</span>
+      <b className="week-name">{name}</b>
+      <ProgressTrack className="week-track" percent={Math.round(state.progress * 100)} color="#15896A" label={`${t('xp_plus', { n: xp })} XP`} />
+      <p className="week-text">{text}</p>
       {action}
     </div>
   )

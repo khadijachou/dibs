@@ -2,6 +2,8 @@
 // Both show only inside the recap window (26 Dec to 15 Jan; the Lab can force it open). The Home card also hides once the
 // recap has been seen (dibs.yearSeen); the Profile row stays available all through the window. Tapping opens the recap.
 import { useApp } from '../App.jsx'
+import { ChunkyCard } from './chunky.jsx'
+import { Icon } from './ui.jsx'
 import { recapWindow, getYearSeen, labYearOn } from '../lib/yearRecap.js'
 
 // The small tilted thumbnail: a coral-gradient card with the year and seven little month bars (one in butter), no ring.
@@ -40,18 +42,16 @@ export function YearHomeCard() {
   )
 }
 
-// Profile: a row, always available through the window.
+// Profile: a chunky card (Dibs 2.0 part 6b), always available through the window.
 export function YearProfileRow() {
   const { t, go } = useApp()
   const { open, year } = windowNow()
   if (!open) return null
   return (
-    <section className="prof-group yr-prof">
-      <button type="button" className="frd-prof-row yr-prof-row" onClick={() => go('yearRecap')}>
-        <YearThumb year={year} />
-        <span className="frd-row-mid"><b>{t('yr_entry', { year })}</b><small>{t('yr_entry_sub')}</small></span>
-        <span className="chev" aria-hidden="true">›</span>
-      </button>
-    </section>
+    <ChunkyCard as="button" type="button" className="yr-prof2" onClick={() => go('yearRecap')}>
+      <YearThumb year={year} />
+      <span className="yr-prof2-mid"><b>{t('yr_entry', { year })}</b><small>{t('yr_entry_sub')}</small></span>
+      <span className="set2-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+    </ChunkyCard>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Icon, Sheet, useFiat } from '../components/ui.jsx'
-import { ChunkyCard, ProgressTrack } from '../components/chunky.jsx'
+import { ChunkyCard, ChunkyButton, ProgressTrack } from '../components/chunky.jsx'
 import QuestCard from '../components/QuestCard.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { Medal } from '../components/Badge.jsx'
@@ -12,7 +12,7 @@ import { profileStats } from '../lib/profileStats.js'
 import { getName } from '../lib/name.js'
 import { fmtEarned, fmtNim } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
-import { BADGES, GROUPS, getBadges } from '../lib/badges.js'
+import { BADGES, GROUPS, getBadges, badgeById } from '../lib/badges.js'
 import { profileTiles } from './profileView.js'
 import { RANKS, XP } from '../lib/xp.js'
 import { useXp } from '../lib/useXp.js'
@@ -66,10 +66,11 @@ function usePoolEarned(address) {
   return { earned, paused: switching }
 }
 
-// Profile (Dibs 2.0 part 6a, top half): the identity card (avatar, name, level, XP), the statistics tiles, then the
-// Friends / Wishlist / Leaderboards cards. Below them the order is unchanged for now (year row, empty block, join-boards
-// card, quests, badges, settings): part 6b restyles those. Everything here is display only (goal ledger, dibs.name,
-// dibs.badges, the chain through stakeSummary). badge/badgeAt: open that badge's sheet. section 'quests'/'badges': scroll.
+// Profile (Dibs 2.0, parts 6a + 6b): the identity card (avatar, name, level, XP), the statistics tiles, then the
+// Friends / Wishlist / Leaderboards cards. Below those tiles (part 6b): the year row, the empty block, the join-boards
+// card, the daily quests, the quest of the week, the badges and the settings, all as chunky cards. Everything here is
+// display only (goal ledger, dibs.name, dibs.badges, the chain through stakeSummary). badge/badgeAt: open that badge's
+// sheet. section 'quests'/'badges': scroll (badges opens the expanded grid).
 export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt }) {
   const { t, lang, address, walletAddress, reset, go } = useApp()
   const name = getName() // changed only in More > Settings
@@ -94,6 +95,9 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
   const earnedState = usePoolEarned(address)
 
   const earnedList = BADGES.filter((b) => badges[b.id])
+  // The four newest earned badges for the strip, by when they were recorded (dibs.badges[id].at, ms or ISO).
+  const atMs = (v) => (typeof v === 'number' ? v : Date.parse(v)) || 0
+  const newest = earnedList.slice().sort((a, b) => atMs(badges[b.id]?.at) - atMs(badges[a.id]?.at)).slice(0, 4)
   // New badges pop once (lib/seen.js dibs.seen.badges): 120 ms apart, at most 6 animated, the rest just appear.
   const earnedKey = earnedList.map((b) => b.id).join()
   const [fresh, setFresh] = useState(() => newBadges(earnedList.map((b) => b.id)).slice(0, MAX_POPS))
@@ -172,16 +176,6 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
           </div>
         </section>
 
-        {/* v1.11.1 part 4b: "Your year with Dibs", a row through the recap window (26 Dec to 15 Jan). */}
-        <YearProfileRow />
-
-        {empty && (
-          <section className="prof-empty">
-            <p>{t('prof_empty')}</p>
-            <button type="button" className="btn" onClick={() => reset('home')}>{t('prof_empty_cta')}</button>
-          </section>
-        )}
-
         <section className="prof-links">
           <div className="prof-links-row">
             {friendsEnabled() && (
@@ -195,18 +189,28 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
           </div>
         </section>
 
-        {showBoardsCard && (
-          <section className="card brd-card">
-            <b>{t('board_card_title')}</b>
-            <p className="small">{t('board_card_body')}</p>
-            <div className="brd-card-btns">
-              <button type="button" className="btn" onClick={() => setJoinOpen(true)}>{t('board_card_join')}</button>
-              <button type="button" className="btn ghost" onClick={() => hideBoardsCard()}>{t('board_card_not')}</button>
-            </div>
-          </section>
+        {/* v1.11.1 part 4b: "Your year with Dibs", a chunky row through the recap window (26 Dec to 15 Jan). */}
+        <YearProfileRow />
+
+        {empty && (
+          <ChunkyCard className="prof-empty2">
+            <p>{t('prof_empty')}</p>
+            <ChunkyButton onClick={() => reset('home')}>{t('prof_empty_cta')}</ChunkyButton>
+          </ChunkyCard>
         )}
 
-        <QuestCard title={t('quests_title')} id="quests" />
+        {showBoardsCard && (
+          <ChunkyCard className="brd-card2">
+            <b>{t('board_card_title')}</b>
+            <p>{t('board_card_body')}</p>
+            <div className="brd-card-btns">
+              <ChunkyButton onClick={() => setJoinOpen(true)}>{t('board_card_join')}</ChunkyButton>
+              <ChunkyButton variant="secondary" onClick={() => hideBoardsCard()}>{t('board_card_not')}</ChunkyButton>
+            </div>
+          </ChunkyCard>
+        )}
+
+        <QuestCard id="quests" />
 
         <section className="badges" id="badges">
           <div className="sec-head">
@@ -215,8 +219,8 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
               ? <button type="button" className="txt-link" onClick={() => setExpanded(false)}>{t('badges_less')}</button>
               : <span className="small">{t('badges_count', { n: earnedList.length, total: TOTAL })}</span>}
           </div>
-          {!expanded && (earnedList.length
-            ? <div className="bgrid">{earnedList.map((b) => <BadgeCell key={b.id} id={b.id} earned pop={popOf(b.id)} onOpen={setSheet} />)}</div>
+          {!expanded && (newest.length
+            ? <div className="bstrip">{newest.map((b) => <BadgeCell key={b.id} id={b.id} earned big pop={popOf(b.id)} onOpen={setSheet} />)}</div>
             : <p className="small">{t('badges_none')}</p>)}
           {expanded && GROUPS.map((g) => (
             <div className="bgroup" key={g}>
@@ -224,30 +228,31 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
               <div className="bgrid">{BADGES.filter((b) => b.group === g).map((b) => <BadgeCell key={b.id} id={b.id} earned={Boolean(badges[b.id])} pop={popOf(b.id)} onOpen={setSheet} />)}</div>
             </div>
           ))}
-          {!expanded && <button type="button" className="btn ghost bsee" onClick={() => setExpanded(true)}>{t('badges_all', { total: TOTAL })} ›</button>}
+          {!expanded && <ChunkyButton variant="secondary" className="bsee2" onClick={() => setExpanded(true)}>{t('badges_all', { total: TOTAL })} ›</ChunkyButton>}
         </section>
 
-        <section className="prof-settings">
-          <h3 className="sec-head-h">{t('prof_settings')}</h3>
-          <div className="prof-group">
+        {/* Collection (part 6b placeholder, kept out of the build): a slot here for the badge-set collection card. */}
+
+        <section className="prof-settings2">
+          <ChunkyCard className="set2">
+            <button type="button" className="set2-row" onClick={() => go('myLook')}>
+              <span className="pstat2-ic butter" aria-hidden="true"><Icon name="sparkle" size={20} stroke={2.3} /></span>
+              <span className="set2-mid"><b>{t('look_title')}</b><small>{t('look_row_sub')}</small></span>
+              <span className="set2-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+            </button>
+            <button type="button" className="set2-row" onClick={() => setXpSheet('xp')}>
+              <span className="pstat2-ic coral" aria-hidden="true"><Icon name="bulb" size={20} stroke={2.3} /></span>
+              <span className="set2-mid"><b>{t('xp_how')}</b><small>{t('prof_xp_row_sub')}</small></span>
+              <span className="set2-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+            </button>
             {friendsOn && (
-              <button type="button" className="frd-prof-row" onClick={() => go('friendProfile', { me: true })}>
-                <span className="frd-prof-ic" aria-hidden="true"><Icon name="eye" size={20} /></span>
-                <span className="frd-row-mid"><b>{t('frd_who')}</b><small>{whoSub}</small></span>
-                <span className="chev" aria-hidden="true">›</span>
+              <button type="button" className="set2-row" onClick={() => go('friendProfile', { me: true })}>
+                <span className="pstat2-ic mint" aria-hidden="true"><Icon name="eye" size={20} stroke={2.3} /></span>
+                <span className="set2-mid"><b>{t('frd_who')}</b><small>{whoSub}</small></span>
+                <span className="set2-chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
               </button>
             )}
-            <button type="button" className="frd-prof-row lk-row" onClick={() => go('myLook')}>
-              <span className="frd-prof-ic" aria-hidden="true"><Icon name="sparkle" size={20} /></span>
-              <span className="frd-row-mid"><b>{t('look_title')}</b><small>{t('look_row_sub')}</small></span>
-              <span className="chev" aria-hidden="true">›</span>
-            </button>
-            <button type="button" className="frd-prof-row" onClick={() => setXpSheet('xp')}>
-              <span className="frd-prof-ic" aria-hidden="true"><Icon name="bulb" size={20} /></span>
-              <span className="frd-row-mid"><b>{t('xp_how')}</b><small>{t('prof_xp_row_sub')}</small></span>
-              <span className="chev" aria-hidden="true">›</span>
-            </button>
-          </div>
+          </ChunkyCard>
         </section>
       </main>
       {xpSheet === 'ranks' && <RanksSheet x={xp} onHow={() => setXpSheet('xp')} onClose={() => setXpSheet(null)} />}
@@ -261,12 +266,18 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
 }
 
 const MAX_POPS = 6
-// pop: its place among the new badges (pops 120 ms after the one before), or null.
-function BadgeCell({ id, earned, pop = null, onOpen }) {
+// The solid drop-shadow colour under a badge in the newest-earned strip: the badge group's edge, falling back to coral.
+const BADGE_EDGE = { way: '#B02A10', set: '#C99A1E', grow: '#0E6A51', quest: '#C99A1E', special: '#B4890E' }
+// pop: its place among the new badges (pops 120 ms after the one before), or null. big: the 64 px strip cell (a solid
+// bottom shadow under the medal, the name in Poppins); plain = the 58 px cell of the expanded grid.
+function BadgeCell({ id, earned, pop = null, onOpen, big = false }) {
   const { t } = useApp()
+  const style = {}
+  if (pop != null) style['--d'] = `${pop * 120}ms`
+  if (big && earned) style['--be'] = BADGE_EDGE[badgeById(id)?.group] || '#B02A10'
   return (
-    <button type="button" className={`bcell${earned ? '' : ' locked'}${pop != null ? ' bnew' : ''}`} style={pop != null ? { '--d': `${pop * 120}ms` } : undefined} onClick={() => onOpen(id)}>
-      <Medal id={id} earned={earned} size={58} />
+    <button type="button" className={`bcell${earned ? '' : ' locked'}${big ? ' big' : ''}${pop != null ? ' bnew' : ''}`} style={Object.keys(style).length ? style : undefined} onClick={() => onOpen(id)}>
+      <Medal id={id} earned={earned} size={big ? 64 : 58} />
       <span>{t(`badge_${id}`)}</span>
     </button>
   )
