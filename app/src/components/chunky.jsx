@@ -49,11 +49,12 @@ export function StatItem({ tile, value, sub, className = '', onClick, ...rest })
 }
 
 // A progress track: a track with a coral (or given) fill carrying a soft top highlight, and an optional centred label.
-export function ProgressTrack({ percent = 0, color = '#E8482A', label, className = '', ...rest }) {
+// fillStyle merges into the fill's inline style (the Profile XP bar passes a width transition for the level-up fill).
+export function ProgressTrack({ percent = 0, color = '#E8482A', label, fillStyle, className = '', ...rest }) {
   const w = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0))
   return (
     <div className={`chunk-track${className ? ` ${className}` : ''}`} {...rest}>
-      <i className="chunk-track-fill" style={{ width: `${w}%`, background: color }} />
+      <i className="chunk-track-fill" style={{ width: `${w}%`, background: color, ...fillStyle }} />
       {label != null && <span className="chunk-track-lab">{label}</span>}
     </div>
   )

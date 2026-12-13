@@ -167,15 +167,9 @@ export function Wordmark({ cream = true, color, className = '' }) {
   )
 }
 
-// The mascot and the wordmark side by side: the Dibs lockup. cream flows to the wordmark (header on ink / splash).
-export function BrandLockup({ cream = true }) {
-  return (
-    <span className="lockup">
-      <Mascot className="lockup-m" />
-      <Wordmark cream={cream} className="lockup-w" />
-    </span>
-  )
-}
+// Dibs 2.0 part 6a: the header shows the v3 wordmark only (Dib the mascot is gone from the header, app-wide; it still
+// appears on the splash, onboarding, the Home line, moments, the empty Home and the Profile quests). The side-by-side
+// lockup (mascot + wordmark) is retired. cream flows to the wordmark (header on ink).
 
 // The brand logo tile, the one component for every brand logo in the app (catalogue, goal cards, Plan, timer ring,
 // flip face, Stake, sheets, splash, onboarding). Always the same box: a div.blogo tile that clips its content
@@ -334,7 +328,7 @@ export function Header({ onBack, onInk = false, langChip = false }) {
         <div style={{ width: 8 }} aria-hidden="true" />
       )}
       <div className="grow">
-        <button type="button" className="home-link" aria-label="Dibs" onClick={() => reset('home')}><BrandLockup cream /></button>
+        <button type="button" className="home-link" aria-label="Dibs" onClick={() => reset('home')}><Wordmark cream className="header-wm" /></button>
       </div>
       {demo && <span className="badge-demo">{t('demo')}</span>}
       {langChip && <LangChip />}

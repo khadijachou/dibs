@@ -48,15 +48,14 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Header */
 .header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px 8px; }
 /* A long (7-digit) balance is tight when the row is narrow (320-360 px) or when a side button (back, or the
-   fullscreen button inside Nimiq Pay) takes ~44 px. The fiat has already hidden (useValueFits); trim the rest so
-   the lockup, weeks and balance still fit. The last step is the lockup mascot dropping to 36 px, never below. */
+   fullscreen button inside Nimiq Pay) takes ~44 px. The fiat has already hidden (useValueFits); trim the gaps so
+   the wordmark, weeks and balance still fit. Dibs 2.0 part 6a: Dib is gone from the header, so the old mascot
+   shrink step (lockup-m -> 36 px) is gone with it; the wordmark keeps its height. */
 @media (max-width: 384px) { .header { gap: 5px; padding-left: 6px; padding-right: 10px; } }
 .header:has(.icon-btn) { gap: 5px; padding-right: 10px; }
-.header:has(.icon-btn) .lockup-m { height: 36px; }
 .header:has(.icon-btn) .hstats { gap: 2px; }
 .header:has(.icon-btn) .hstats .chunk-stat { gap: 4px; padding: 0 1px; }
 @media (max-width: 384px) {
-  .header .lockup-m { height: 36px; }
   .hstats { gap: 2px; }
   .hstats .chunk-stat { gap: 4px; padding: 0 1px; }
 }
@@ -152,7 +151,10 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 /* ===== v2.2 design (UI v2.2 PDF) ===== */
 .wordmark { height: 26px; width: auto; aspect-ratio: 2357 / 953; display: block; }
 .header .grow { flex: 1; display: flex; align-items: center; }
-.header .home-link { border: 0; background: none; padding: 0; cursor: pointer; }
+.header .home-link { border: 0; background: none; padding: 0; cursor: pointer; display: flex; }
+/* Dibs 2.0 part 6a: the header's wordmark (no mascot beside it now). A touch taller than the base wordmark so the
+   brand still has presence on its own; it never shrinks, and the row stays within 320 px (no 44 px mascot anymore). */
+.header-wm.wordmark { height: 30px; }
 /* The Dibs lockup: mascot then wordmark, baselines aligned (flex-end). The header row can grow to the mascot
    height so the lockup and the balance pill never overlap on narrow screens (320 px); the mascot never shrinks. */
 .lockup { display: flex; align-items: flex-end; gap: 6px; }
