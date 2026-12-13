@@ -1,8 +1,11 @@
 import { CardIssue } from '../components/CardIssue.jsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel, keepTail } from '../lib/itemName.js'
-import { BrandLogo, CREAM, Header, DibsMark, Icon, useFiat } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon, useFiat } from '../components/ui.jsx'
+import { Dib } from '../components/Dib.jsx'
+import HowPath from '../components/HowPath.jsx'
+import { popularPicks, launchSeed } from '../lib/popularPicks.js'
 import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
@@ -21,7 +24,7 @@ import { labSample } from '../lib/labSample.js'
 import { getName } from '../lib/name.js'
 import { useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDotLabel, GoalStatus, goalPace } from '../components/GoalStatus.jsx'
-import { ChunkyCard, ChunkyButton, Chip, MilestonePath } from '../components/chunky.jsx'
+import { ChunkyCard, ChunkyButton, Chip, MilestonePath, DibSays } from '../components/chunky.jsx'
 import { DibSaysMoment, useHomeMoment } from '../components/DibMoment.jsx'
 import { takePathCrossings } from '../lib/dibMoments.js'
 import { playTick } from '../lib/sound.js'
@@ -31,10 +34,9 @@ import { dibLine } from '../lib/dibLine.js'
 import HomeWeek from '../components/HomeWeek.jsx'
 import { addCaptionKey } from '../lib/addCaption.js'
 import { StatsCard } from '../components/StatsConsent.jsx'
-import HowSteps from '../components/HowSteps.jsx'
 import GoalRing from '../components/GoalRing.jsx'
 import Num from '../components/Num.jsx'
-import PromoBanner from '../components/PromoBanner.jsx'
+import PromoBanner, { pickSlides } from '../components/PromoBanner.jsx'
 import FriendsCard from '../components/FriendsCard.jsx'
 import { YearHomeCard } from '../components/YearEntry.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
@@ -46,13 +48,6 @@ import { getStaker, isDemo } from '../lib/nimiq.js'
 import { OPEN_IN_NIMIQ_PAY } from '../lib/config.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { rankGoals, noteLeftFor, peekLeftFor, clearLeftFor } from '../lib/goalOrder.js'
-
-// Welcome screen (no goal yet): "Welcome, Sam" when the user gave a name during onboarding or in More; nothing otherwise.
-function Hello() {
-  const { t } = useApp()
-  const name = getName()
-  return name ? <p className="hello on-ink">{t('greet_first', { name })}</p> : null
-}
 
 // Outside Nimiq Pay (a normal browser, demo mode): Dibs really runs inside Nimiq Pay, so offer a one-tap button that
 // opens it there (lib/config.js, the production address), and under it a quiet line pointing a phone without Nimiq Pay
@@ -96,8 +91,29 @@ function DibLine({ goal }) {
   return <DibSaysMoment moment={moment} reduced={reduced} base={{ text, pose, voice: info.key }} />
 }
 
-// "Call dibs. Save up." -> ["Call dibs.", "Save up."]
-const splitFirst = (s) => { const i = s.indexOf('. '); return i < 0 ? [s, ''] : [s.slice(0, i + 1), s.slice(i + 2)] }
+// A bubble line with a {hl}...{/hl} coral-highlighted span (the "call dibs" words). t() has already put {name} in;
+// we split on the markers and wrap the middle in <b>, which chunky.css paints coral. No markers: the plain string.
+function hlParts(s) {
+  const open = s.indexOf('{hl}')
+  const close = s.indexOf('{/hl}')
+  if (open < 0 || close < 0 || close < open) return s
+  return <>{s.slice(0, open)}<b>{s.slice(open + 4, close)}</b>{s.slice(close + 5)}</>
+}
+
+// The empty Home's hello: Dib waving with a bubble above him (a DibSays layout="above"; the component already emits the
+// chunk-says-above class, so this is CSS only, no component change). No voice here.
+function HomeHello() {
+  const { t } = useApp()
+  const name = getName()
+  const text = hlParts(name ? t('home_empty_hi', { name }) : t('home_empty_hi_noname'))
+  const art = (
+    <span className="he-dib-wrap">
+      <Dib pose="wave" size={170} />
+      <span className="he-dib-shadow" aria-hidden="true" />
+    </span>
+  )
+  return <DibSays className="home-empty-dib" layout="above" size={170} text={text} art={art} />
+}
 
 // Brand of a goal: stored on the goal (v2.2), or derived from its catalogue item.
 // The goal's brand from what the goal saved (brandKey), so it keeps its logo even when its card has left the catalogue.
@@ -138,43 +154,58 @@ function HomeRewardLine({ earned, switching }) {
   )
 }
 
-// First run: the brand moment, then the same photo banner as the hub (a slide opens the brand sheet).
+// Empty Home, no goal yet (Dibs 2.0 part 5): Dib's hello, the pick-a-goal button, the usual banners, Popular picks,
+// the promo carousel, How Dibs works as a path, then the trust lines. The promo pick is owned here (pickSlides) and
+// shared with Popular picks, so the two rows do not show the same brand.
 function Welcome() {
   const { t, go, address } = useApp()
-  const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
-  const sheetBrand = sheet ? catalogBrands().find((b) => b.key === sheet) : null
+  const [sheet, setSheet] = useState(null) // brand key whose sheet is open (a pick tile or a promo slide)
+  const brands = catalogBrands()
+  const sheetBrand = sheet ? brands.find((b) => b.key === sheet) : null
+  // Promo slides, picked once per mount; Popular picks reads the keys so it can prefer brands not in the carousel.
+  const slides = useMemo(() => pickSlides(brands), [brands.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const promoKeys = slides.map((b) => b.key)
+  const picks = useMemo(() => popularPicks(brands, promoKeys, launchSeed()),
+    [brands.map((b) => b.key).join(','), promoKeys.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const openBrand = () => go('catalog')
   return (
     <>
-      <div className="welcome-hero">
-        <Header onInk />
-        <div className="big-ring" aria-hidden="true">
-          <svg viewBox="0 0 156 156" width="156" height="156">
-            <circle cx="78" cy="78" r="66" fill="none" stroke="#35323f" strokeWidth="12" />
-            <circle className="arc" cx="78" cy="78" r="66" fill="none" stroke="#E8482A" strokeWidth="12" strokeLinecap="round" transform="rotate(-90 78 78)" />
-          </svg>
-          <DibsMark className="big-mark" color={CREAM} />
+      <Header />
+      <main className="screen home-empty">
+        <HomeHello />
+        <div className="he-cta">
+          <ChunkyButton variant="primary" size={56} onClick={openBrand}>{t('home_empty_cta')}</ChunkyButton>
+          <p className="he-cta-sub">{t('welcome_cta_all_sub')}</p>
         </div>
-        <Hello />
-        <p className="tl">{splitFirst(t('welcome_t1'))[0]} <span className="dim">{splitFirst(t('welcome_t1'))[1]}</span><br /><span className="last">{t('welcome_t2')}</span></p>
-        <p className="sub">{t('welcome_sub')}</p>
-      </div>
-      <main className="screen">
-        {/* Switch pool (v1.9): a phone with no goals still sees the moving / ready / finish-setting-up card, at the top. */}
+        {/* Switch pool (v1.9): a phone with no goals still sees the moving / ready / finish-setting-up card. */}
         <PoolSwitchBanner address={address} />
         <OpenInNimiqPay />
         <StatsCard />
-        <PromoBanner onOpen={setSheet} />
-        <p className="trust"><i>✓</i>{t('welcome_trust1')}</p>
-        <p className="trust"><i>✓</i>{t('welcome_trust2')}</p>
-        {/* Until the first goal: How Dibs works, the same steps as the first-run pop-up, drawn when scrolled to. */}
-        <section className="hiw-home">
-          <div className="sec-head"><h3>{t('hiw_title')}</h3></div>
-          <div className="hiw-panel"><HowSteps reveal /></div>
-        </section>
-        <div className="bottom">
-          <button type="button" className="btn tall" onClick={() => go('catalog')}>
-            {t('welcome_cta_all')}<small>{t('welcome_cta_all_sub')}</small>
-          </button>
+        {/* Popular picks: one brand per category, region-aware, not already in the promo carousel. */}
+        {picks.length > 0 && (
+          <section className="he-picks">
+            <h3 className="he-sec-h">{t('home_empty_picks')}</h3>
+            <div className="he-picks-grid">
+              {picks.map((b) => (
+                <ChunkyCard as="button" key={b.key} className="he-pick" onClick={() => setSheet(b.key)}>
+                  <span className="he-pick-logo" aria-hidden="true"><BrandLogo brand={b} /></span>
+                  <span className="he-pick-name">{b.name}</span>
+                </ChunkyCard>
+              ))}
+            </div>
+          </section>
+        )}
+        <PromoBanner slides={slides} onOpen={setSheet} />
+        {/* How Dibs works, as a path; this screen only. HowSteps stays for the first-run pop-up. */}
+        <HowPath onStart={openBrand} />
+        {/* Trust: each line in a small card with a mint tick. */}
+        <div className="he-trust">
+          {[t('welcome_trust1'), t('welcome_trust2')].map((line) => (
+            <div className="he-trust-card" key={line}>
+              <span className="he-trust-tick" aria-hidden="true"><Icon name="check" size={15} stroke={3} /></span>
+              <p>{line}</p>
+            </div>
+          ))}
         </div>
       </main>
       {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} />}

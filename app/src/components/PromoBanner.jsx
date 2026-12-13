@@ -23,7 +23,7 @@ const NimiqHex = () => (
 )
 
 // One slide per category (lib/brands.js chip), at random, in the CHIPS order so the slides always mix.
-function pickSlides(brands) {
+export function pickSlides(brands) {
   const pool = brands.filter((b) => fullPhoto(b.key) && LINES.includes(b.key))
   return CHIPS.map((c) => {
     const opts = pool.filter((b) => b.chip === c)
@@ -31,10 +31,14 @@ function pickSlides(brands) {
   }).filter(Boolean)
 }
 
-export default function PromoBanner({ onOpen }) {
+// slides: the brand slides to show. Omitted (the hub) it picks its own, one per category, once per mount. The empty
+// Home (Dibs 2.0 part 5) owns the pick and passes it in, so Popular picks can avoid the same brands; the picking logic
+// is unchanged either way.
+export default function PromoBanner({ onOpen, slides: slidesProp = null }) {
   const { t, go } = useApp()
   const brands = catalogBrands()
-  const slides = useMemo(() => pickSlides(brands), [brands.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const ownSlides = useMemo(() => pickSlides(brands), [brands.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const slides = slidesProp ?? ownSlides
   // v1.11.1 part 3 "Holiday slide": from 11 to 24 December (or when the Lab forces it) one extra slide comes FIRST; the
   // brand slides keep their order and count. labHolidayNow pretends it is 11 December so holidaySlideOn and the tap's
   // holidaysDate read the same forced day.

@@ -309,8 +309,11 @@ export function Header({ onBack, onInk = false, langChip = false }) {
     if (name !== 'stake') { reset('stake'); window.scrollTo(0, 0) }
   }
   // Weeks saved out of the last 8 (lib/insights.js), read from the ledger. Taps to Insights, the same destination
-  // as the Savings and recap links; blocked while a Nimiq Pay request is open, like the balance.
-  const weeksSaved = insights(listGoals(address), Date.now()).weeksSaved
+  // as the Savings and recap links; blocked while a Nimiq Pay request is open, like the balance. The weeks item is
+  // hidden until the first deposit ever (hasAny): a brand-new user never sees a bare "0". Applies on every screen.
+  const ins = insights(listGoals(address), Date.now())
+  const weeksSaved = ins.weeksSaved
+  const everDeposited = ins.hasAny
   const openInsights = () => { if (isBlocked?.()) return; go('insights') }
   const balanceShown = useCountUp(balance)
   const fs = useFullscreen()
@@ -336,8 +339,10 @@ export function Header({ onBack, onInk = false, langChip = false }) {
       {demo && <span className="badge-demo">{t('demo')}</span>}
       {langChip && <LangChip />}
       <div className="hstats">
-        <StatItem className="hstat-weeks" onClick={openInsights} aria-label={t('recap_weeks', { n: weeksSaved })}
-          tile={<span className="chunk-tile-mint"><Icon name="calendar" size={17} stroke={2.6} /></span>} value={weeksSaved} />
+        {everDeposited && (
+          <StatItem className="hstat-weeks" onClick={openInsights} aria-label={t('recap_weeks', { n: weeksSaved })}
+            tile={<span className="chunk-tile-mint"><Icon name="calendar" size={17} stroke={2.6} /></span>} value={weeksSaved} />
+        )}
         {balance == null
           ? <StatItem className="hstat-bal" aria-label={t('goal_reading')}
               tile={<span className="chunk-coin" />} value={<span className="bal-sk">000,000 NIM</span>} />
