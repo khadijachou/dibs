@@ -532,3 +532,15 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-guide { background: rgba(35, 33, 43, .4); }
 :where(:root[data-theme="light"]) .po-dot { background: #137b5f; border-color: #fff; }
 :where(:root[data-theme="light"]) .po-how-ic, :where(:root[data-theme="light"]) .po-how-faq { color: #137b5f; }
+
+/* Dibs 2.0 onboarding with Dib (part 3a): the light surfaces. Text flips with --cream (remapped to ink above). */
+:where(:root[data-theme="light"]) .ob2-progress { background: #ece3d8; }
+:where(:root[data-theme="light"]) .ob2-bubble { border-color: var(--line); }
+:where(:root[data-theme="light"]) .ob2-dib-big .ob2-bubble::after { border-right-color: var(--line); border-bottom-color: var(--line); }
+:where(:root[data-theme="light"]) .ob2-dib-side .ob2-bubble::after { border-left-color: var(--line); border-bottom-color: var(--line); }
+:where(:root[data-theme="light"]) .ob2-badge::before { border-color: var(--line); box-shadow: 0 3px 0 rgba(35, 33, 43, .12); }
+:where(:root[data-theme="light"]) .ob2-btn:disabled { background: #e9e1d6; color: #9a93a3; box-shadow: 0 5px 0 #cbbfae; }
+:where(:root[data-theme="light"]) .ob2-win svg, :where(:root[data-theme="light"]) .ob2-win b { color: #906607; }
+:where(:root[data-theme="light"]) .ob2-lang-pop button.on { background: #fff1ea; color: #cc3316; }
+:where(:root[data-theme="light"]) .ob2-tile.on { background: #fff1ea; border-color: var(--gold); border-bottom-color: #b02a10; }
+:where(:root[data-theme="light"]) .ob2-tile.on .ob2-tile-name { color: #cc3316; }

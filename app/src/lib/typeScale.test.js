@@ -76,6 +76,8 @@ const EXCEPTIONS = {
   '.code-box': CODE, '.lab .log': CODE, '.acct b': CODE, '.codecard .face.b .code-box': CODE, '.tl-tx': CODE, '.rw-box': CODE, '.tk-code': CODE,
   '.diag-box': CODE, // Copy diagnostics readout: 11 px monospace, the approved listed exception (v1.2.8)
   '.splash-greet': 'the splash greeting line: clamp(17px, 5.87vw, 22px) (Dibs 2.0, listed exception; 22 px target, scales to a 17 px floor on narrow screens, no token between heading 18 and title 26)',
+  '.ob2-btn': BUTTON, // the chunky onboarding button: 17 px Poppins 700 (Dibs 2.0 part 3a)
+  '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,
   '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ir-earn': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
 }
