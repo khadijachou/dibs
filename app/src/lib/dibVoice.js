@@ -27,10 +27,13 @@ export const DIB_SCREENS = {
     fr: { times: [[0.10, 1.22], [1.33, 2.08], [2.28, 3.50]], counts: [3, 3, 4] },
     es: { times: [[0.11, 2.91]], counts: [7] },
   },
-  // 4..6: windows only (word counts land in part 3b with their copy).
-  4: { en: { times: [[0.10, 1.30]] }, fr: { times: [[0.10, 1.75]] }, es: { times: [[0.11, 1.28]] } },
-  5: { en: { times: [[0.07, 2.17], [2.48, 3.39]] }, fr: { times: [[0.11, 2.18], [2.53, 3.33]] }, es: { times: [[0.14, 2.17], [2.45, 3.18]] } },
-  6: { en: { times: [[0.09, 1.43], [1.49, 3.33]] }, fr: { times: [[0.09, 3.25]] }, es: { times: [[0.06, 1.72], [2.13, 4.44]] } },
+  // 4  name:  "What should I call you?"           fr one phrase            es one phrase
+  // 5  stats: question / "It's anonymous."
+  // 6  ready: greeting / "Let's call dibs…"        the voice says the anon line (no name); on screen 6 the name is typed
+  //         into the pause after the greeting, so its words ride the first window (Onboarding builds that phrase).
+  4: { en: { times: [[0.10, 1.30]], counts: [5] }, fr: { times: [[0.10, 1.75]], counts: [7] }, es: { times: [[0.11, 1.28]], counts: [5] } },
+  5: { en: { times: [[0.07, 2.17], [2.48, 3.39]], counts: [9, 2] }, fr: { times: [[0.11, 2.18], [2.53, 3.33]], counts: [7, 2] }, es: { times: [[0.14, 2.17], [2.45, 3.18]], counts: [5, 2] } },
+  6: { en: { times: [[0.09, 1.43], [1.49, 3.33]], counts: [4, 7] }, fr: { times: [[0.09, 3.25]], counts: [9] }, es: { times: [[0.06, 1.72], [2.13, 4.44]], counts: [3, 6] } },
 }
 
 // A word is revealed this long before its phrase ends, so the last word of a phrase lands just under the window's end.

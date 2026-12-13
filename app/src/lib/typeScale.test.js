@@ -58,7 +58,7 @@ const EXCEPTIONS = {
   '.stats-card .sc-btns .btn': BUTTON, '.wk-btn': BUTTON, '.news-more': BUTTON, '.cb-pill': BUTTON, '.btn.bsee': BUTTON,
   '.bsheet-pair .btn': BUTTON, '.rw-claim': BUTTON, '.bstamp-share': BUTTON, '.btn.quest-btn': BUTTON, '.bs-region-pills .pill': BUTTON,
   '.btn-text-danger': BUTTON, '.pill.bs-vpill b': BUTTON, '.pill.bs-vpill small, .pill.bs-vpill.on small': BUTTON, '.plan-opts .pill.tall small': BUTTON,
-  'textarea.invoice': FIELD, '.name-input': FIELD, '.name-edit input': FIELD, '.cat-search input': FIELD,
+  'textarea.invoice': FIELD, '.name-input': FIELD, '.name-edit input': FIELD, '.cat-search input': FIELD, '.ob2-field input': FIELD,
   '.trust i': GLYPH, '.notice .ic': GLYPH, '.ferr::before': GLYPH, '.toast i': GLYPH, '.more-btn': GLYPH, '.sheet-row .si:not(.blogo)': GLYPH,
   '.tl-ic': GLYPH, '.tl-badge': GLYPH, '.sheet-row > span.chev:not(.si)': GLYPH, '.name-val .chev': GLYPH, '.name-clear': GLYPH,
   '.prof-avatar': GLYPH, '.wk-next .chev': GLYPH, '.lvl-top .chev': GLYPH, '.prof-id-top .chev': GLYPH, '.lvl-how .chev': GLYPH, '.about-card .price-chip > i': GLYPH, '.og-offer .chev': GLYPH,
@@ -78,6 +78,7 @@ const EXCEPTIONS = {
   '.splash-greet': 'the splash greeting line: clamp(17px, 5.87vw, 22px) (Dibs 2.0, listed exception; 22 px target, scales to a 17 px floor on narrow screens, no token between heading 18 and title 26)',
   '.ob2-btn': BUTTON, // the chunky onboarding button: 17 px Poppins 700 (Dibs 2.0 part 3a)
   '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)
+  '.ob2-dib-big.ob2-kb .ob2-line': ONBOARD, // the name screen with the keyboard up: the big bubble line drops to 17 px
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,
   '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ir-earn': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
 }

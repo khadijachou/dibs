@@ -12,6 +12,7 @@ import { useWishlist } from '../components/FriendsParts.jsx'
 import { toggle as toggleWish } from '../lib/wishlist.js'
 import { enabled as friendsEnabled, isOn as friendsIsOn, getVis as friendsVis, loadFriends, syncQuiet } from '../lib/friends.js'
 import OccasionArt from '../components/OccasionArt.jsx'
+import { orderByPicks, readObCats } from '../lib/obCats.js'
 import { OCCASIONS, holidaysDate } from '../lib/occasions.js'
 import { fmtDate } from '../lib/format.js'
 
@@ -196,7 +197,10 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
     setOcc(kind)
   }
   const query = q.trim()
-  const shown = filterBrands(brands, { q, chip })
+  // The "All" view leads with the categories picked during onboarding (dibs.ob.cats); the chips row, the Popular row
+  // and every other view keep their usual order (lib/obCats.js).
+  const filtered = filterBrands(brands, { q, chip })
+  const shown = chip === 'all' ? orderByPicks(filtered, readObCats()) : filtered
   const popular = POPULAR.map((k) => brands.find((b) => b.key === k)).filter(Boolean)
   // Wishlist hearts: toggle locally, and only push to the Friends server when Wishlist is shared (friends/everyone).
   const wished = useWishlist()

@@ -39,8 +39,10 @@ export function ObBar({ step, total = 6, onBack, onSkip }) {
 }
 
 // ---- Buttons --------------------------------------------------------------------------------------------------------
-export function ObButton({ children, onClick, disabled = false }) {
-  return <button type="button" className="ob2-btn" onClick={onClick} disabled={disabled}>{children}</button>
+// outline: the chunky button drawn as an outline (transparent, 2 px border, its own edge) for a second choice of equal
+// weight, like "No thanks" next to "Share stats" on screen 5.
+export function ObButton({ children, onClick, disabled = false, outline = false }) {
+  return <button type="button" className={`ob2-btn${outline ? ' ob2-btn-outline' : ''}`} onClick={onClick} disabled={disabled}>{children}</button>
 }
 export function ObSecondary({ children, onClick }) {
   return <button type="button" className="ob2-secondary" onClick={onClick}>{children}</button>
@@ -68,7 +70,10 @@ function SpeakerBadge({ on, pulse, onToggle }) {
 // screen 1..6; the line is the i18n copy for that screen. The words fade in one by one on the voice's timing (lib/
 // dibVoice.js); the voice plays through the player there (silent when Sound is off, blocked before the first tap on
 // screen 1). Tapping the bubble (not the badge) replays. Reduced motion: the whole line at once, the voice still plays.
-export function DibBubble({ pose, size, line, screen, layout = 'big', next = null }) {
+// phrase: overrides the stored timing (DIB_SCREENS[screen][lang]) so a screen whose visible line differs from the voice
+// file can split its own words (screen 6 types the name into the pause the voice leaves). className: extra classes on
+// the frame (screen 4 shrinks Dib and the line with the keyboard open).
+export function DibBubble({ pose, size, line, screen, layout = 'big', next = null, phrase = null, className = '' }) {
   const { lang } = useApp()
   const reduced = useMemo(reducedMotion, [])
   const [count, setCount] = useState(0)        // how many words are revealed
@@ -85,7 +90,7 @@ export function DibBubble({ pose, size, line, screen, layout = 'big', next = nul
   // Type the words and play the voice; restart on a new line (also a language change) or a replay. Typing always runs
   // (Sound off only silences the voice, lib/dibVoice.js playVoice returns 'silent'); reduced motion shows it all at once.
   useEffect(() => {
-    const phrase = DIB_SCREENS[screen]?.[lang]
+    const ph = phrase || DIB_SCREENS[screen]?.[lang]
     if (next) preloadVoice(lang, next)
     setBlocked(false)
     if (reduced) {
@@ -94,7 +99,7 @@ export function DibBubble({ pose, size, line, screen, layout = 'big', next = nul
       return () => stopVoice()
     }
     setCount(0)
-    const wt = wordTimes(line, phrase)
+    const wt = wordTimes(line, ph)
     const timers = wt.map((w, i) => setTimeout(() => setCount(i + 1), VOICE_DELAY_MS + w.time * 1000))
     const voiceTimer = setTimeout(() => {
       playVoice(lang, screen).then((r) => { if (r === 'blocked') setBlocked(true) })
@@ -121,7 +126,7 @@ export function DibBubble({ pose, size, line, screen, layout = 'big', next = nul
   const onBubble = () => setReplay((r) => r + 1)
 
   return (
-    <div className={`ob2-dib ob2-dib-${layout}${reduced ? ' still' : ''}`}>
+    <div className={`ob2-dib ob2-dib-${layout}${reduced ? ' still' : ''}${className ? ` ${className}` : ''}`}>
       <div className="ob2-dib-art"><Dib pose={pose} size={size} /></div>
       <div className="ob2-bubble" onClick={onBubble}>
         <SpeakerBadge on={on} pulse={blocked} onToggle={(e) => { e.stopPropagation(); toggleSound() }} />

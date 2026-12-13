@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import { DIB_SCREENS, REVEAL_BEFORE_END, words, wordTimes } from './dibVoice.js'
 import { makeT } from './i18n.js'
 
-// The i18n line each built screen's bubble shows, so the stored word counts are checked against the real copy.
-const LINE = { 1: 'ob2_hello', 2: 'ob2_pick', 3: 'ob2_how' }
+// The i18n line each built screen's bubble shows, so the stored word counts are checked against the real copy. Screen
+// 6's voice speaks the anonymous line (no name); the name, when there is one, is typed in on top (Onboarding), so the
+// stored counts are checked against ob2_ready_anon, the line the voice actually says.
+const LINE = { 1: 'ob2_hello', 2: 'ob2_pick', 3: 'ob2_how', 4: 'ob2_name', 5: 'ob2_stats', 6: 'ob2_ready_anon' }
 const LANGS = ['en', 'fr', 'es']
-const BUILT = [1, 2, 3] // screens drawn in part 3a; 4..6 keep windows only (counts arrive in 3b)
+const BUILT = [1, 2, 3, 4, 5, 6] // every onboarding screen is drawn now (parts 3a + 3b)
 
 test('every screen has the three languages, and times line up with counts where counts exist', () => {
   for (const n of Object.keys(DIB_SCREENS)) {

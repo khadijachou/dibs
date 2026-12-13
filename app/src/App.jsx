@@ -211,15 +211,21 @@ export default function App() {
     setIntro(null); window.scrollTo(0, 0)
   }, [])
   const endIntro = useCallback(() => { setIntro(null); window.scrollTo(0, 0) }, [])
-  const finishOnboarding = useCallback(() => {
+  // opts.open: 'catalog' when the user picked categories on screen 2 (their brands come first, lib/obCats.js); else the
+  // usual first screen (Home). Dibs 2.0: screen 6 greets the user by name, so the old "Welcome, {name}" popup no longer
+  // shows (dibs.introSeen is written here so it never fires later either).
+  // opts.open: a screen to open once the app is ready (deferred, since start() sets the launch route and ready together,
+  // and may finish after onboarding does). Screen 6's Get started passes 'catalog' when the user picked categories.
+  const [pendingOpen, setPendingOpen] = useState(null)
+  const pendingOpenRef = useRef(null) // start() re-runs as the address settles; it reads the intent here each time
+  const finishOnboarding = useCallback((opts = {}) => {
     try { localStorage.setItem('dibs.onboarded', '1') } catch { /* private mode */ }
     try { localStorage.setItem('dibs.bigSeen', appVersion) } catch { /* private mode */ } // a fresh arrival has seen this version
     try { localStorage.setItem('dibs.bigSeen14b', '1') } catch { /* private mode */ } // a new user does not need the 1.4 catch-up
+    try { localStorage.setItem('dibs.introSeen', '1') } catch { /* private mode */ } // screen 6 already greeted
     markNewsSeen() // someone who just arrived has nothing unread: no dot on More
-    let seen = false
-    try { seen = localStorage.getItem('dibs.introSeen') === '1' } catch { /* private mode */ }
-    if (!seen) setIntro('welcome')
     setOnboarded(true)
+    if (opts.open) { pendingOpenRef.current = opts.open; setPendingOpen(opts.open) }
     window.scrollTo(0, 0)
   }, [])
   // More > How it works: the same three slides, reopened over the app.
@@ -323,9 +329,12 @@ export default function App() {
       if (catalogFromServer()) prunePrefs(catalogBrands()) // never judged from the 3-item fallback list
       getPrices().then(setPrices)
       // Home shows the welcome screen to new users and the hub to returning ones (UI v2.2).
-      // After a reload, the screen that was open comes back (its back goes to the screen's parent).
-      setRoute(restoredRoute(window.history.state, addr))
-      setHistory([])
+      // After a reload, the screen that was open comes back (its back goes to the screen's parent). Onboarding can ask
+      // to land on another screen (the catalogue, after picking categories): start() re-runs while address settles, so
+      // it reads the intent from a ref each time, not once, and never resets over it.
+      const open = pendingOpenRef.current
+      setRoute(open ? { name: open, params: {} } : restoredRoute(window.history.state, addr))
+      setHistory(open ? [HOME] : [])
       setReady(true)
     } catch (e) {
       setFatal(e)
@@ -333,6 +342,17 @@ export default function App() {
   }, [refreshBalance])
 
   useEffect(() => { start() }, [start])
+
+  // Onboarding asked to open a screen (the catalogue, when categories were picked): do it once the app is ready, so it
+  // lands on top of start()'s launch route (which is set together with ready) instead of racing it.
+  useEffect(() => {
+    if (!ready || !pendingOpen) return
+    // The ref stays set so start()'s address-settle re-runs keep landing here too; it lives only for this session.
+    setHistory([HOME])
+    setRoute({ name: pendingOpen, params: {} })
+    setPendingOpen(null)
+    window.scrollTo(0, 0)
+  }, [ready, pendingOpen])
 
   // Usage stats (only with consent, see lib/stats.js): once a day app_open and the Stake tab's own numbers,
   // and whatever an earlier open could not send. Read only; never waits on anything.
