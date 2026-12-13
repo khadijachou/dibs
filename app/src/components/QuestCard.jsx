@@ -1,21 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { listGoals } from '../lib/goals.js'
-import { checkQuest, currentDaily, dailyState, weeklyXp } from '../lib/quests.js'
+import { checkQuest, dailyState, weeklyXp } from '../lib/quests.js'
 import { XP_EVENT, dayKey, getDailyDays, getQuestsDone } from '../lib/xp.js'
 import { MONTHLY_TARGET, MONTHLY_XP, getMonthly, lastOfMonth, longMonth, monthState, subMonth, upperMonth } from '../lib/monthly.js'
-import { detailText } from '../lib/itemName.js'
-import { fmtNim, fmtDate } from '../lib/format.js'
-import { goalBrand } from '../screens/Home.jsx'
+import { fmtDate } from '../lib/format.js'
 import { Icon } from './ui.jsx'
-import { ProgressTrack } from './chunky.jsx'
+import { ChunkyCard, ProgressTrack } from './chunky.jsx'
 import { MonthBadge } from './MonthBadge.jsx'
 import DailyQuests from './DailyQuests.jsx'
 
-// Profile, Quests section (v1.2.0, restyled Dibs 2.0 part 6b): the daily quests card (its own "Daily quests" header
-// lives in DailyQuests), then the Quest of the week card. The weekly card is optional (hidden when no quest applies or
-// its goal is gone); the daily card is always there. id: lets Home's strip scroll to the section.
-const short = (t, g) => `${goalBrand(g).name} ${detailText(t, g, { short: true })}` // same name as WeekCard
+// Profile, Quests section (v1.2.0, restyled Dibs 2.0 part 7b): the daily quests (their own "Daily quests" header lives in
+// DailyQuests), then the Quest of the week, each row its own chunky card. The weekly card always shows now: with the
+// week's quest when there is one, else an empty line. id: lets Home's strip scroll to the section.
 
 export default function QuestCard({ id = undefined }) {
   return (
@@ -63,9 +60,20 @@ export function ChallengeCard({ view = null }) {
   )
 }
 
-// Quest of the week card (round, week, new, two, days5). Optional; hidden when none applies or its goal is gone.
+// Icon per weekly kind for the 60 px mint tile.
+const WEEK_ICON = { round: 'chart', week: 'calendar', new: 'gift', two: 'flag', days5: 'calendar' }
+// The track label is the quest's own progress: a count for two/days5, else the percent it has reached.
+const weekLabel = (t, quest, state) => (quest.id === 'two' ? `${state.count ?? (state.done ? 2 : 0)} / 2`
+  : quest.id === 'days5' ? t('quest_prog_days', { n: state.count ?? (state.done ? 5 : 0) })
+  : `${Math.round((state.done ? 1 : (state.progress || 0)) * 100)}%`)
+
+// Quest of the week (round, week, new, two, days5): its own header row, then one chunky card. Same shape as the daily
+// cards, with a 60 px mint tile, the quest's own progress on a mint track, and the reward column. No quest this week (or
+// its goal is gone): the header still shows, and the card carries the "a new quest on Monday" line. Tap targets are
+// unchanged: tapping the card goes where the old action button went (new to the category, two to Savings, round/week to
+// the goal's Add), and days5 and done cards are not tappable.
 function WeekCard() {
-  const { t, lang, address, go } = useApp()
+  const { t, address, go } = useApp()
   const read = () => checkQuest(listGoals(address))
   const [q, setQ] = useState(read)
   useEffect(() => {
@@ -76,36 +84,42 @@ function WeekCard() {
   }, [address]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { quest, state } = q
-  if (!quest || !state || state.hidden) return null
-  const goal = quest.goalId ? listGoals(address).find((g) => g.id === quest.goalId) : null
-  const item = goal ? short(t, goal) : ''
-  const amount = fmtNim(quest.amount || 0, lang)
-  const category = quest.chip ? t(`chip_${quest.chip}`) : ''
+  const header = (
+    <div className="sec-head">
+      <h3>{t('prof_quests_week')}</h3>
+      <span className="small">{t('quest_next')}</span>
+    </div>
+  )
+  if (!quest || !state || state.hidden) {
+    return <>{header}<ChunkyCard className="q3 w3 w3-empty"><p className="w3-emptytx">{t('quest_next')}</p></ChunkyCard></>
+  }
   const name = t(`quest_${quest.id}`)
   const xp = weeklyXp(quest.id)
-  const n = state.count ?? 0
-  const text = state.done ? t('quest_next')
-    : quest.id === 'round' ? t('quest_round_text', { item, from: quest.from, to: quest.to, amount })
-    : quest.id === 'week' ? t('quest_week_text', { amount, item })
-    : quest.id === 'two' ? t('quest_two_text', { n })
-    : quest.id === 'days5' ? t('quest_days5_text', { n })
-    : t('quest_new_text', { category })
-  const action = state.done ? null
-    : quest.id === 'new' ? <button type="button" className="btn quest-btn" onClick={() => go('catalog', { chip: quest.chip })}>{t('quest_browse', { category })}</button>
+  const onTap = state.done ? null
+    : quest.id === 'new' ? () => go('catalog', { chip: quest.chip })
     : quest.id === 'days5' ? null
-    : quest.id === 'two' ? <button type="button" className="btn quest-btn" onClick={() => go('stake')}>{t('quest_two_btn')}</button>
-    : <button type="button" className="btn quest-btn" onClick={() => go('goal', { goalId: quest.goalId, mode: 'add', amount: quest.amount })}>{t('quest_add', { amount })}</button>
-
-  // Dibs 2.0 part 6b: a chunky card with a light mint tint, a small-caps teal tag (done / in progress), the title,
-  // a mint progress track carrying the XP, then the existing sub line and action. Logic above is unchanged.
+    : quest.id === 'two' ? () => go('stake')
+    : () => go('goal', { goalId: quest.goalId, mode: 'add', amount: quest.amount })
+  const inner = (
+    <>
+      <span className="q3-tile q3-60 t-mint" aria-hidden="true"><Icon name={WEEK_ICON[quest.id] || 'gift'} size={30} stroke={2.3} /></span>
+      <span className="q3-mid">
+        <span className={`q3-name${state.done ? ' done' : ''}`}>{name}</span>
+        <ProgressTrack className="q3-track mint" percent={Math.round((state.done ? 1 : (state.progress || 0)) * 100)} color="#15896A" label={weekLabel(t, quest, state)} />
+      </span>
+      <span className="q3-rew">
+        <span className={`q3-gift${state.done ? ' done' : ''}`} aria-hidden="true">{state.done ? <Icon name="check" size={22} stroke={3} /> : <Icon name="gift" size={22} stroke={2.3} />}</span>
+        <em className={`q3-xp${state.done ? ' done' : ''}`}>{t('xp_plus', { n: xp })}</em>
+      </span>
+    </>
+  )
   return (
-    <div className={`chunk-card week-card${state.done ? ' done' : ''}`}>
-      <span className="week-tag">{t(state.done ? 'quest_week_tag_done' : 'quest_week_tag_live')}</span>
-      <b className="week-name">{name}</b>
-      <ProgressTrack className="week-track" percent={Math.round(state.progress * 100)} color="#15896A" label={`${t('xp_plus', { n: xp })} XP`} />
-      <p className="week-text">{text}</p>
-      {action}
-    </div>
+    <>
+      {header}
+      {onTap
+        ? <ChunkyCard as="button" type="button" className="q3 w3 q3-tap" onClick={onTap}>{inner}</ChunkyCard>
+        : <ChunkyCard className="q3 w3">{inner}</ChunkyCard>}
+    </>
   )
 }
 

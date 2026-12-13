@@ -1408,37 +1408,40 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
    the week text take a light override in theme-light. Font sizes are --fs-*
    tokens (name/reward 15 -> strong, week title 18 -> heading, tag/badge name 11
    -> label, settings sub 12.5 -> meta). Display only. */
-/* Daily quests: a chunky card, rows split by a 2 px track line, each with a 40 px icon tile, the name over a butter
-   track with a "{done} / {of}" label, and a reward box (the XP, or a mint box with a tick when done). The foot is a
-   cheering Dib and the "finish all three" line (the quests-done line once the day is full). */
-.chunk-card.dq2-card { padding: 4px 14px 12px; }
-.dq2-rows { display: flex; flex-direction: column; }
-.dq2-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 2px; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-div.dq2-row { cursor: default; }
-.dq2-row + .dq2-row { border-top: 2px solid var(--chunk-track); }
-.dq2-ic { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--chunk-track); color: var(--muted); }
-.dq2-ic.on { background: #FFC94D; color: #23212B; box-shadow: 0 3px 0 #C99A1E; }
-.dq2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.dq2-name { font: 600 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
-.quest .dq2-row .dq2-track { height: 16px; }
-.dq2-track .chunk-track-lab { color: var(--muted); }
-.dq2-track.on .chunk-track-lab { color: #23212B; }
-.dq2-rew { flex: 0 0 40px; width: 40px; height: 36px; border-radius: 10px; box-sizing: border-box; display: grid; place-items: center;
-  font: 700 var(--fs-strong) var(--font-display); background: rgba(255, 201, 77, .14); border: 1.5px solid rgba(255, 201, 77, .35); color: #FFC94D; }
-.dq2-rew.done { background: #15896A; border-color: #0E6A51; color: #FFF6EC; box-shadow: 0 2px 0 #0E6A51; }
-.dq2-rew.draw { animation: dq-wash .5s ease; }
-.dq2-foot { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding-top: 12px; border-top: 2px solid var(--chunk-track); }
-.dq2-dib { flex: 0 0 44px; display: block; }
-.dq2-foot-tx { margin: 0; font: 600 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
-.dq2-foot-tx b { color: var(--gold); }
+/* Daily quests and Quest of the week (Dibs 2.0 part 7b): each quest is its own chunky card (.q3), a 56/60 px picture tile
+   on a solid 4 px edge, the title over a progress track with a "{done} / {of}" (or the weekly progress) label, and a
+   reward column (a butter gift tile over the XP, a mint tick once done). The daily cards (.q3-list) sit under the "Daily
+   quests" header with a cheering Dib (.q3-says) below; the weekly card (.w3, 7 % mint tint) sits under its own header.
+   The 16 px title is a listed typeScale exception; every other size is a token. Display only. */
+.q3-list { display: flex; flex-direction: column; gap: 12px; }
+.chunk-card.q3 { display: flex; align-items: center; gap: 12px; padding: 14px; width: 100%; text-align: left; color: inherit; font: inherit; }
+button.chunk-card.q3 { cursor: pointer; }
+.chunk-card.q3.q3-tap:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.q3-tile { display: grid; place-items: center; border-radius: 16px; color: #FFF6EC; box-shadow: 0 4px 0 var(--q3-edge); }
+.q3-56 { flex: 0 0 56px; width: 56px; height: 56px; }
+.q3-60 { flex: 0 0 60px; width: 60px; height: 60px; }
+.q3-tile.t-coral { background: #E8482A; --q3-edge: #B02A10; }
+.q3-tile.t-butter { background: #FFC94D; color: #23212B; --q3-edge: #C99A1E; }
+.q3-tile.t-mint { background: #15896A; --q3-edge: #0E6A51; }
+.q3-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.q3-name { font: 700 16px/1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.q3-name.done { color: var(--muted); }
+.quest .q3 .q3-track { height: 20px; }
+.quest .w3 .q3-track { height: 22px; }
+.q3-track.butter .chunk-track-lab { color: var(--muted); }
+.q3-track.butter.on .chunk-track-lab { color: #23212B; }
+.q3-rew { flex: 0 0 48px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.q3-gift { width: 44px; height: 40px; border-radius: 12px; box-sizing: border-box; display: grid; place-items: center;
+  background: rgba(255, 201, 77, .14); border: 1.5px solid rgba(255, 201, 77, .35); color: #FFC94D; }
+.q3-gift.done { background: #15896A; border-color: #0E6A51; color: #FFF6EC; box-shadow: 0 2px 0 #0E6A51; }
+.q3-gift.draw { animation: dq-wash .5s ease; }
+.q3-xp { font: 700 var(--fs-label) var(--font-display); color: #FFC94D; }
+.q3-xp.done { color: #2BC48F; }
+.q3-says { margin-top: 2px; }
 
-/* Quest of the week: a chunky card with a light mint tint, a small-caps teal tag, the title, a mint track carrying the
-   XP in cream, then the existing sub line and action. */
-.chunk-card.week-card { padding: 16px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, #15896A 7%, var(--card)); }
-.week-tag { font: 700 var(--fs-label)/1.3 var(--font-display); letter-spacing: .08em; color: var(--teal); }
-.week-name { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
-.quest .week-card .week-track { height: 22px; }
-.week-text { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: #d9d4df; overflow-wrap: anywhere; }
+.chunk-card.w3 { background: color-mix(in srgb, #15896A 7%, var(--card)); }
+.chunk-card.q3.w3-empty { justify-content: center; }
+.w3-emptytx { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--muted); text-align: center; }
 
 /* Badges strip: the four newest earned, 64 px with a solid 4 px bottom shadow in the badge's edge colour (--be). */
 .bstrip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -1468,7 +1471,7 @@ div.dq2-row { cursor: default; }
 .brd-card2 b { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
 .brd-card2 p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .brd-card2 .brd-card-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (prefers-reduced-motion: reduce) { .yr-prof2:active { transform: none; } .dq2-rew.draw { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .yr-prof2:active { transform: none; } .q3-gift.draw { animation: none; } }
 
 .ranks-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ranks-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border: 1px solid #2b2834; border-radius: 14px; padding: 11px 14px; background: var(--card); font-size: var(--fs-strong); line-height: var(--lh-strong); }

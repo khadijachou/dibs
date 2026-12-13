@@ -7,17 +7,22 @@ import { playMilestone, playTing, playTick } from '../lib/sound.js'
 import { enqueueMoment } from '../lib/dibMoments.js'
 import { goalBrand } from '../screens/Home.jsx'
 import { Icon } from './ui.jsx'
-import { ProgressTrack } from './chunky.jsx'
+import { ChunkyCard, ProgressTrack, DibSays } from './chunky.jsx'
 import { Dib } from './Dib.jsx'
 
-// Profile > Quests > Daily quests (v1.2.0, restyled Dibs 2.0 part 6b): three daily quests, the same three all day.
-// Slot 1 is the check-in (the daily-visit 5 XP, shown already done, no new XP). A row is a button that opens the place
-// where the quest completes; the screen's own hook records it. Everything is on the phone (lib/quests.js). Display only:
-// the logic (what counts, the XP, the completion moment) is unchanged; only the look changed.
+// Profile > Quests > Daily quests (v1.2.0, restyled Dibs 2.0 part 7b): three daily quests, the same three all day, each
+// its own chunky card. Slot 1 is the check-in (the daily-visit 5 XP, shown already done, no new XP). A card is a button
+// that opens the place where the quest completes; the screen's own hook records it. Everything is on the phone
+// (lib/quests.js). Display only: the logic (what counts, the XP, the completion moment, every tap target) is unchanged;
+// only the look changed.
 const DQ_XP = (id) => (id === 'add' ? 15 : 5)
 const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
-// One muted icon per quest kind for the 40 px tile (butter with an ink icon once the quest is done).
-const dqIcon = (id) => ({ open: 'calendar', savings: 'coins', catalog: 'gift', category: 'gift', goal: 'flag', add: 'wallet', history: 'swap', insights: 'chart', badges: 'shield' }[id] || 'flag')
+// The "category" quest tile carries the chip's own icon; every other quest has a fixed glyph. A kind not in the table
+// falls back to a sparkle. Tones: coral (do something now), butter (look at the app), mint (your numbers).
+const CHIP_ICON = { electronics: 'phone', tools: 'bulb', games: 'game', travel: 'travel', shopping: 'bag', streaming: 'play', food: 'food' }
+const dqTone = (id) => ({ open: 'coral', add: 'coral', goal: 'coral', catalog: 'coral', savings: 'butter', badges: 'butter', category: 'butter', insights: 'mint', history: 'mint' }[id] || 'butter')
+const dqIcon = (s) => (s.id === 'category' ? (CHIP_ICON[s.chip] || 'bag')
+  : ({ open: 'calendar', add: 'coins', goal: 'flag', catalog: 'bag', savings: 'coins', badges: 'sparkle', insights: 'chart', history: 'tabHistory' }[s.id] || 'sparkle'))
 
 // Done real quests (not the check-in) whose completion moment has not been shown yet.
 const unshownKeys = ({ set, st }) => st.slots.filter((s) => s.done && s.id !== 'open' && !(set.shown || []).includes(s.key)).map((s) => s.key)
@@ -76,6 +81,7 @@ export default function DailyQuests() {
 
   // The bottom line: Dib cheers; "Finish all three for +5 XP" (value bold) until the day is full, then the quests-done line.
   const foot = st.full ? t('dib_m_quests_done') : t('footer')
+  const footNode = foot.split(/(\+\d+)/).map((part, i) => (/^\+\d+$/.test(part) ? <b key={i}>{part}</b> : part))
 
   return (
     <>
@@ -83,30 +89,28 @@ export default function DailyQuests() {
         <h3>{t('prof_quests_daily')}</h3>
         <span className="small">{t('count', { n: st.doneCount, total: st.total })}</span>
       </div>
-      <div className="chunk-card dq2-card">
-        <div className="dq2-rows">
-          {st.slots.map((s) => {
-            const inner = (
-              <>
-                <span className={`dq2-ic${s.done ? ' on' : ''}`} aria-hidden="true"><Icon name={dqIcon(s.id)} size={20} stroke={2.2} /></span>
-                <span className="dq2-mid">
-                  <span className="dq2-name">{nameOf(s)}</span>
-                  <ProgressTrack className={`dq2-track${s.done ? ' on' : ''}`} percent={s.done ? 100 : 0} color="#FFC94D" label={`${s.done ? 1 : 0} / 1`} />
+      <div className="q3-list">
+        {st.slots.map((s) => {
+          const inner = (
+            <>
+              <span className={`q3-tile q3-56 t-${dqTone(s.id)}`} aria-hidden="true"><Icon name={dqIcon(s)} size={28} stroke={2.3} /></span>
+              <span className="q3-mid">
+                <span className={`q3-name${s.done ? ' done' : ''}`}>{nameOf(s)}</span>
+                <ProgressTrack className={`q3-track butter${s.done ? ' on' : ''}`} percent={s.done ? 100 : 0} color="#FFC94D" label={`${s.done ? 1 : 0} / 1`} />
+              </span>
+              <span className="q3-rew">
+                <span ref={(el) => { pillRefs.current[s.key] = el }} className={`q3-gift${s.done ? ' done' : ''}${just.has(s.key) ? ' draw' : ''}`} aria-hidden="true">
+                  {s.done ? <Icon name="check" size={22} stroke={3} /> : <Icon name="gift" size={22} stroke={2.3} />}
                 </span>
-                <span ref={(el) => { pillRefs.current[s.key] = el }} className={`dq2-rew${s.done ? ' done' : ''}${just.has(s.key) ? ' draw' : ''}`}>
-                  {s.done ? <Icon name="check" size={18} stroke={3} /> : t('xp_plus', { n: DQ_XP(s.id) })}
-                </span>
-              </>
-            )
-            if (s.done || s.id === 'open') return <div key={s.key} className="dq2-row">{inner}</div>
-            return <button key={s.key} type="button" className="dq2-row" onClick={() => openSlot(s)}>{inner}</button>
-          })}
-        </div>
-        <div className="dq2-foot">
-          <Dib pose="cheer" size={44} className="dq2-dib" />
-          <p className="dq2-foot-tx">{foot.split(/(\+\d+)/).map((part, i) => (/^\+\d+$/.test(part) ? <b key={i}>{part}</b> : part))}</p>
-        </div>
+                <em className={`q3-xp${s.done ? ' done' : ''}`}>{t('xp_plus', { n: DQ_XP(s.id) })}</em>
+              </span>
+            </>
+          )
+          if (s.done || s.id === 'open') return <ChunkyCard key={s.key} className="q3">{inner}</ChunkyCard>
+          return <ChunkyCard key={s.key} as="button" type="button" className="q3 q3-tap" onClick={() => openSlot(s)}>{inner}</ChunkyCard>
+        })}
       </div>
+      <DibSays className="q3-says" layout="side" size={56} art={<Dib pose="cheer" size={56} />} text={footNode} />
     </>
   )
 }

@@ -291,10 +291,11 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .xp-pill.dq-xp.done { color: var(--teal); background: rgba(21, 137, 106, .12); }
 :where(:root[data-theme="light"]) .dq-card.full { border: 1px solid rgba(217, 154, 11, .5); background: radial-gradient(120% 120% at 0% 0%, #fff3d6, #ffffff 55%); }
 :where(:root[data-theme="light"]) .dq-names { border-top-color: rgba(217, 154, 11, .3); }
-/* Dibs 2.0 part 6b: the butter reward box fades on white, so it takes the yellow shade (the done box stays mint);
-   the week-quest sub line goes ink like the old quest text. The chunky cards and tiles theme through the vars. */
-:where(:root[data-theme="light"]) .dq2-rew { background: #FFF1D6; border-color: #F3D98E; color: #906607; }
-:where(:root[data-theme="light"]) .week-text { color: var(--cream); }
+/* Dibs 2.0 part 7b: the butter gift reward tile fades on white, so it takes the deeper yellow shade (the done tile stays
+   mint); the "+{xp}" caption under it goes gold, mint once done. The chunky cards and tiles theme through the vars. */
+:where(:root[data-theme="light"]) .q3-gift { background: #FFF1D6; border-color: #F3D98E; color: #906607; }
+:where(:root[data-theme="light"]) .q3-xp { color: #B58400; }
+:where(:root[data-theme="light"]) .q3-xp.done { color: #15896A; }
 
 /* ---- Brand surfaces keep their colours; only their shadows get lighter on a light ground ---- */
 :where(:root[data-theme="light"]) .codecard .face.b { box-shadow: 0 30px 60px rgba(35, 33, 43, .20); }
