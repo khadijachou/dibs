@@ -92,7 +92,7 @@
 :where(:root[data-theme="light"]) .hero .weeks .d.last { background: #e9e1d6; }
 :where(:root[data-theme="light"]) .prof-hero { border: 1px solid rgba(35, 33, 43, .08); background: radial-gradient(120% 140% at 100% 0%, rgba(232, 72, 42, .12), transparent 60%), linear-gradient(160deg, #ffffff, #fbf6ef); box-shadow: 0 24px 48px rgba(35, 33, 43, .10); }
 :where(:root[data-theme="light"]) .stats-card { background: linear-gradient(160deg, #eef8f3, #ffffff); border: 1px solid #cfe9de; }
-:where(:root[data-theme="light"]) .splash { background: radial-gradient(90% 55% at 50% 32%, #fde3dc 0%, #fbf6ef 72%); }
+/* The splash is one coral screen in both themes (Dibs 2.0); the exit blends into var(--ground), which light redefines. */
 :where(:root[data-theme="light"]) .intro-bg { background: radial-gradient(90% 60% at 50% 30%, #fde3dc 0%, #fbf6ef 70%); }
 
 /* ---- Buttons, pills, chips ---- */
@@ -161,15 +161,6 @@
 :where(:root[data-theme="light"]) .name-clear { background: #e9e1d6; }
 :where(:root[data-theme="light"]) .avatar-ph { background: #e9e1d6; }
 :where(:root[data-theme="light"]) .avatar img { filter: drop-shadow(0 6px 14px rgba(35, 33, 43, .18)); }
-:where(:root[data-theme="light"]) .fc { background: linear-gradient(145deg, #ffffff, #fbf4ec); box-shadow: 0 18px 36px rgba(35, 33, 43, .12); border: 1px solid rgba(35, 33, 43, .08); color: #23212b; }
-:where(:root[data-theme="light"]) .fc::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; border-radius: 18px 0 0 18px; background: var(--edge); z-index: 2; }
-:where(:root[data-theme="light"]) .fc::after { background: linear-gradient(115deg, rgba(255, 255, 255, .7) 0%, transparent 42%); }
-:where(:root[data-theme="light"]) .fc b { color: #23212b; }
-:where(:root[data-theme="light"]) .fc span { color: #6b6575; }
-:where(:root[data-theme="light"]) .fc-kind { color: #8a8594; }
-:where(:root[data-theme="light"]) .splash-tag .last { color: #a87400; } /* dark butter: readable on the light splash */
-:where(:root[data-theme="light"]) .splash-ver,
-:where(:root[data-theme="light"]) .splash-dot { color: #8a8594; }
 :where(:root[data-theme="light"]) .ob-dots i { background: #e0d7cb; }
 :where(:root[data-theme="light"]) .ob-trust { border: 1px solid var(--line); color: var(--cream); }
 :where(:root[data-theme="light"]) .cdots i { background: #d9d0c3; }
@@ -319,6 +310,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 /* ---- Found on the first light screenshots ---- */
 /* The Dibs wordmark's letters are an SVG fill (cream in dark): ink on the light ground. */
 :where(:root[data-theme="light"]) svg.wordmark path[fill="#FFF6EC"] { fill: #23212b; }
+/* The splash wordmark stays cream in both themes: the whole splash is coral. Outscores the ink rule above. */
+:where(:root[data-theme="light"]) .splash-word.wordmark path[fill="#FFF6EC"] { fill: #FFF6EC; }
 /* The active chip's sliding highlight (Catalog): dark fill, white text. */
 :where(:root[data-theme="light"]) .cat-hl { background: #23212b; }
 /* The shop's white wordmark in the catalogue footer: dark on light. */

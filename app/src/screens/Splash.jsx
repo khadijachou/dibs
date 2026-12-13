@@ -1,26 +1,23 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { BrandLogo, Mascot, Wordmark } from '../components/ui.jsx'
-import { detailText } from '../lib/itemName.js'
-import { BRANDS, brandGrad } from '../lib/brands.js'
+import { Mascot, Wordmark } from '../components/ui.jsx'
+import { getName } from '../lib/name.js'
 import { version } from '../../package.json'
 
-// Logos: the Dibs mark and wordmark (DibsMark, Wordmark) are vector; each card draws its BRANDS entry (found by key)
-// with BrandLogo, so the splash always shows the same logo as the rest of the app.
-// VF screen 01: shown while start() connects (and at least 900 ms on launch).
-// The connecting status stays readable for screen readers.
-// The coral ring draws itself in a loop while connecting. When `done` turns true the ring
-// completes from wherever it is, the splash fades, then onGone() lets App show the next screen.
-// Reduced motion: a static full ring and a small "Loading" line, no fade.
-// Each card is drawn as a gift card (v1.3.3): the real BrandLogo and the "GIFT CARD" label, then the name and price.
-// Dark fills it with the brand's two colours (--grad = brandGrad); light uses a cream face with a brand-coloured
-// left edge (--edge). `low` marks the two lower cards, hidden on very short screens.
-const CARDS = [
-  { key: 'steam', name: 'Steam', price: '5 USD', x: '14px', y: '8%', r: '-9deg', dur: '5.5s', edge: '#1B2838' },
-  { key: 'netflix', name: 'Netflix', price: '25 EUR', x: 'calc(100% - 172px)', y: '17%', r: '8deg', dur: '6.5s', edge: '#C40812' },
-  { key: 'apple', name: 'Apple', price: '10 USD', x: '18px', y: '73%', r: '7deg', dur: '6s', edge: '#23212B', low: true },
-  { key: 'amazon', name: 'Amazon', price: '10 USD', x: 'calc(100% - 176px)', y: '70%', r: '-6deg', dur: '7s', edge: '#FF9900', low: true },
-]
+// VF screen 01 (Dibs 2.0): the coral splash shown while start() connects (and at least 900 ms on launch).
+// The whole screen is coral in both themes: a glowing squirrel (part 1 Mascot), the cream wordmark, one cream
+// line (the tagline, or "Welcome back, {name}" for a returning user), three bouncing cream dots, and the footer.
+// The connecting status stays readable for screen readers; when the network is slow a Try again button appears.
+// When `done` turns true the coral background blends into the theme ground, everything fades, then onGone() lets
+// App show the next screen. Reduced motion: a static squirrel and dots, a small "Loading" line, and no exit fade.
+
+// The greeting line: returning = onboarded with a saved name (the one Home uses), else the tagline. Pure, so it is
+// tested on its own (onboarded+name, onboarded without name, not onboarded). No server call, no t() inside.
+export function greetingKey({ onboarded, name }) {
+  const n = (name || '').trim()
+  if (onboarded && n) return { key: 'splash_back', params: { name: n } }
+  return { key: 'splash_tag', params: null }
+}
 
 // The official Nimiq logo, path copied unchanged from @nimiq/style 0.8.5 (src/icons/hexagon.svg). Never redraw it.
 const NimiqHex = () => (
@@ -29,71 +26,63 @@ const NimiqHex = () => (
   </svg>
 )
 
-const R = 66
-const C = 2 * Math.PI * R
-const COMPLETE_MS = 450
-const FADE_MS = 300
+const EXIT_MS = 300
+const SLOW_MS = 8000
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 
-// "Call dibs. Save up. It's yours." -> three lines
-const lines = (s) => s.split(/(?<=\.)\s+/)
+// Version in the footer: trim a trailing ".0" so "2.0.0" shows as "v2.0".
+const verText = version.endsWith('.0') ? version.slice(0, -2) : version
 
 export default function Splash({ done = false, onGone }) {
   const { t } = useApp()
-  const tag = lines(t('splash_tag'))
-  const arc = useRef(null)
   const root = useRef(null)
+  const [slow, setSlow] = useState(false)
 
+  const greet = useMemo(() => {
+    let onboarded = false
+    try { onboarded = localStorage.getItem('dibs.onboarded') === '1' } catch { /* private mode */ }
+    return greetingKey({ onboarded, name: getName() })
+  }, [])
+
+  // Slow connection: after 8 s with no result, show the connecting line and a Try again button.
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), SLOW_MS)
+    return () => clearTimeout(id)
+  }, [])
+
+  // Exit: the coral background blends into the theme ground, the splash fades, then onGone(). Reduced motion leaves at once.
   useEffect(() => {
     if (!done) return
     if (reducedMotion()) { onGone?.(); return }
-    const el = arc.current
-    if (el) {
-      // Freeze the loop where it is, then finish the circle from there.
-      const from = getComputedStyle(el).strokeDashoffset
-      el.style.animation = 'none'
-      el.style.strokeDashoffset = from
-      el.getBoundingClientRect() // apply before the transition starts
-      el.style.transition = `stroke-dashoffset ${COMPLETE_MS}ms cubic-bezier(.3, .7, .3, 1)`
-      el.style.strokeDashoffset = '0'
-    }
-    const fade = setTimeout(() => root.current?.classList.add('out'), COMPLETE_MS)
-    const gone = setTimeout(() => onGone?.(), COMPLETE_MS + FADE_MS)
-    return () => { clearTimeout(fade); clearTimeout(gone) }
+    root.current?.classList.add('out')
+    const gone = setTimeout(() => onGone?.(), EXIT_MS)
+    return () => clearTimeout(gone)
   }, [done])
+
+  const showSlow = slow && !done
 
   return (
     <div className="app splash" ref={root}>
-      <p className="sr-only" role="status">{t('loading')}</p>
-      <div className="splash-cards" aria-hidden="true">
-        {CARDS.map((c, i) => (
-          <div key={c.key} className={`fc${c.low ? ' low' : ''}`} style={{ '--x': c.x, '--y': c.y, '--r': c.r, '--d': `${i * -1.3}s`, '--dur': c.dur, '--grad': brandGrad(c.key), '--edge': c.edge }}>
-            <div className="fc-top">
-              <BrandLogo brand={BRANDS.find((b) => b.key === c.key) || c} />
-              <span className="fc-kind">{t('bs_gift')}</span>
-            </div>
-            <b>{c.name}</b>
-            <span>{t('cat_from', { price: detailText(t, { detail: c.price }) })}</span>
-          </div>
-        ))}
-      </div>
+      <p className="sr-only" role="status">{showSlow ? t('err_ENV_NO_CONSENSUS_title') : t('loading')}</p>
       <div className="splash-mid">
-        <div className="splash-mark" aria-hidden="true">
-          <svg viewBox="0 0 156 156">
-            <circle className="splash-track" cx="78" cy="78" r={R} fill="none" strokeWidth="12" />
-            <circle ref={arc} className="splash-arc" cx="78" cy="78" r={R} fill="none" stroke="#E8482A" strokeWidth="12" strokeLinecap="round"
-              strokeDasharray={C.toFixed(1)} transform="rotate(-90 78 78)" style={{ '--c': `${C.toFixed(1)}px` }} />
-          </svg>
+        <div className="splash-squirrel" aria-hidden="true">
+          <span className="splash-glow" />
           <Mascot className="splash-mascot" />
+          <span className="splash-shadow" />
         </div>
+        <Wordmark color="#FFF6EC" className="splash-word" />
+        <p className="splash-greet">{t(greet.key, greet.params)}</p>
+        <div className="splash-dots" aria-hidden="true"><i /><i /><i /></div>
         <p className="splash-loading" aria-hidden="true">{t('splash_loading')}</p>
-        <Wordmark className="splash-word" />
-        <p className="splash-tag">
-          {tag.map((l, i) => <span key={i} className={i === tag.length - 1 ? 'last' : i === 1 ? 'mid' : ''}>{l}</span>)}
-        </p>
+        {showSlow && (
+          <div className="splash-slow">
+            <p>{t('err_ENV_NO_CONSENSUS_title')}</p>
+            <button type="button" className="splash-retry" onClick={() => window.location.reload()}>{t('retry')}</button>
+          </div>
+        )}
       </div>
-      <p className="splash-line"><NimiqHex />{t('splash_line')}<span className="splash-dot" aria-hidden="true"> · </span><span className="splash-ver">v{version}</span></p>
+      <p className="splash-line"><NimiqHex />{t('splash_line')}<span className="splash-dot" aria-hidden="true"> · </span><span className="splash-ver">v{verText}</span></p>
     </div>
   )
 }

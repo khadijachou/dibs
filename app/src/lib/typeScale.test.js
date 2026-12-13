@@ -50,7 +50,6 @@ const GLYPH = 'decorative glyph (icon letter, chevron, badge digit)'
 const LOGO = 'letter inside a logo tile'
 const RING = 'ring percentage or ring readout'
 const CODE = 'code box (monospace)'
-const SPLASH = 'splash wordmark, tagline and floating cards'
 const ONBOARD = 'onboarding hero title and its drawings'
 const EXCEPTIONS = {
   'body': 'root size 16 px: fields and unsized text inherit it (iOS zooms on a field under 16 px)',
@@ -76,8 +75,7 @@ const EXCEPTIONS = {
   '.ring-wrap .pct': RING,'.hero .ring-wrap .pct': RING, '.ring-wrap.ready .pct .gap': RING, '.ring-wrap.ready .pct small': RING,
   '.code-box': CODE, '.lab .log': CODE, '.acct b': CODE, '.codecard .face.b .code-box': CODE, '.tl-tx': CODE, '.rw-box': CODE, '.tk-code': CODE,
   '.diag-box': CODE, // Copy diagnostics readout: 11 px monospace, the approved listed exception (v1.2.8)
-  '.fc b': SPLASH, '.fc span': SPLASH, '.splash-tag': SPLASH,
-  '.fc-kind': 'the GIFT CARD label on the splash cards, 8.5 px, v1.3.3',
+  '.splash-greet': 'the splash greeting line: clamp(17px, 5.87vw, 22px) (Dibs 2.0, listed exception; 22 px target, scales to a 17 px floor on narrow screens, no token between heading 18 and title 26)',
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,
   '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ir-earn': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
 }
