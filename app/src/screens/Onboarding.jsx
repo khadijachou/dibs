@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { BrandLogo, Icon, LangSwitch, Sheet, Wordmark } from '../components/ui.jsx'
+import { BrandLogo, Icon, LangSwitch, Sheet, BrandLockup } from '../components/ui.jsx'
 import { LegalText } from '../components/LegalText.jsx'
 import { NAME_MAX, setName } from '../lib/name.js'
 import { fmtNim, fmtPct } from '../lib/format.js'
@@ -53,7 +53,7 @@ export default function Onboarding({ onDone, replay = false }) {
   return (
     <div className="app">
       <header className="header ob-top">
-        <div className="grow"><Wordmark cream /></div>
+        <div className="grow"><BrandLockup cream /></div>
         <LangSwitch />
         <button type="button" className="ob-skip" onClick={onDone}>{t(replay ? 'ob_close' : 'ob_skip')}</button>
       </header>
@@ -95,7 +95,7 @@ function NameStep({ onDone }) {
   return (
     <div className="app">
       <header className="header ob-top">
-        <div className="grow"><Wordmark cream /></div>
+        <div className="grow"><BrandLockup cream /></div>
         <LangSwitch />
       </header>
       <main className="screen ob">

@@ -2,7 +2,7 @@
 // Nothing is sent until the user taps Share stats (lib/stats.js). No pre-ticked choice anywhere.
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { LangSwitch, Wordmark } from './ui.jsx'
+import { LangSwitch, BrandLockup } from './ui.jsx'
 import { consent, numbersPageUrl, publicNumbers, setConsent } from '../lib/stats.js'
 import { fmtNim } from '../lib/format.js'
 
@@ -25,7 +25,7 @@ export function ConsentStep({ onDone }) {
   return (
     <div className="app">
       <header className="header ob-top">
-        <div className="grow"><Wordmark cream /></div>
+        <div className="grow"><BrandLockup cream /></div>
         <LangSwitch />
       </header>
       <main className="screen ob consent">

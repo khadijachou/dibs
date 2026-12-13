@@ -180,13 +180,14 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
 .splash-mark { position: relative; width: 132px; height: 132px; }
 .splash-mark svg { position: absolute; inset: 0; }
 .splash-track { stroke: rgba(232, 72, 42, .16); }
-/* Loading ring: a steady arc (28 % of the circle) turning once every 1.6 s, like a standard spinner. Only the ring turns: the "d" (svg.splash-dmark) stays still. */
-.splash-mark > svg:not(.splash-dmark) { animation: splash-spin 1.6s linear infinite; }
+/* Loading ring: a steady arc (28 % of the circle) turning once every 1.6 s, like a standard spinner. Only the ring turns: the mascot (svg.splash-mascot) stays still. */
+.splash-mark > svg:not(.splash-mascot) { animation: splash-spin 1.6s linear infinite; }
 @keyframes splash-spin { to { transform: rotate(360deg); } }
 .splash-arc { stroke-dashoffset: calc(var(--c) * .72); }
 .splash.out { opacity: 0; transition: opacity .3s ease-out; }
 .splash-loading { display: none; margin: 12px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.splash-mark .splash-dmark { position: absolute; left: 50%; top: 50%; width: 52px; height: 67.5px; transform: translate(calc(-50% - 2px), -50%); }
+/* Temporary: the v3 mascot centred in the loading ring (the splash is fully redesigned in part 2). */
+.splash-mark .splash-mascot { position: absolute; inset: auto; left: 50%; top: 50%; height: 120px; width: auto; transform: translate(-50%, -50%); }
 .splash-word { height: 34px; margin-top: 24px; } /* 24 px mark to wordmark, 40 px wordmark to slogan */
 .splash-tag { margin: 40px 0 0; display: flex; flex-direction: column; align-items: center; font: 700 34px/1.12 var(--font-display); letter-spacing: -.01em; text-align: center; }
 .splash-tag .mid { color: #E8482A; } /* "Save up." in coral */
@@ -321,7 +322,7 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
 @keyframes pop-in { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .fc, .splash-mid, .gcard, .coin, .ccard, .lang-pop, .splash-arc, .splash-mark > svg:not(.splash-dmark) { animation: none; }
+  .fc, .splash-mid, .gcard, .coin, .ccard, .lang-pop, .splash-arc, .splash-mark > svg:not(.splash-mascot) { animation: none; }
   .splash-arc { stroke-dashoffset: 0; }
   .splash-loading { display: block; }
   .ob-track, .ob-slide .ob-ill > * { transition: none; }

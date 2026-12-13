@@ -134,9 +134,14 @@ textarea.invoice { width: 100%; min-height: 96px; border-radius: 12px; border: 1
 input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 12px; background: #fff; }
 
 /* ===== v2.2 design (UI v2.2 PDF) ===== */
-.wordmark { height: 26px; width: auto; aspect-ratio: 360 / 139; display: block; }
+.wordmark { height: 26px; width: auto; aspect-ratio: 2357 / 953; display: block; }
 .header .grow { flex: 1; display: flex; align-items: center; }
 .header .home-link { border: 0; background: none; padding: 0; cursor: pointer; }
+/* The Dibs lockup: mascot then wordmark, baselines aligned (flex-end). The header row can grow to the mascot
+   height so the lockup and the balance pill never overlap on narrow screens (320 px); the mascot never shrinks. */
+.lockup { display: flex; align-items: flex-end; gap: 6px; }
+.lockup-m { height: 44px; width: auto; display: block; }
+.lockup-w.wordmark { height: 25px; margin-bottom: 3px; }
 .chip.sk { color: transparent; position: relative; min-width: 96px; }
 .chip.sk::after { content: ""; position: absolute; inset: 9px 12px; border-radius: 6px; background: #eee9e1; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5 } }

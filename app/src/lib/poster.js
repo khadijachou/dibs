@@ -1,6 +1,7 @@
 // Share on X: a 1080 x 1350 PNG poster of one badge, drawn on the phone. Nothing goes to our server.
 import { medalSvg } from '../components/Badge.jsx'
-import { CORAL, CREAM, IBS, MARK_RIBBON, MARK_RING } from '../components/ui.jsx'
+import { CORAL, CREAM } from '../components/ui.jsx'
+import { WORDMARK } from '../components/logoArt.js'
 import { copyText } from './clipboard.js'
 import { OPEN_IN_NIMIQ_PAY } from './config.js'
 import { chartSeries, thinSegment } from './earnLog.js'
@@ -26,12 +27,14 @@ function svgImage(markup) {
   })
 }
 
-// The "dibs" wordmark as SVG markup (the existing asset: the same paths as the app, never redrawn). mono paints the whole
-// wordmark one colour (for the coral top half of the year image, a cream wordmark); the default keeps the coral mark and
-// cream "ibs".
-const wordmarkSvg = (mono) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 139" width="360" height="139">'
-  + `<g fill="${mono || CORAL}" transform="translate(0 11) scale(0.510417)"><path fill-rule="evenodd" d="${MARK_RING}"/><polygon points="${MARK_RIBBON}"/></g>`
-  + `<path fill="${mono || CREAM}" d="${IBS}"/></svg>`
+// The "dibs" wordmark as SVG markup from the v3 asset (public/dibs-logo-v3/wordmark-on-light.svg, the traced paths in
+// logoArt.js, never redrawn). mono paints the whole wordmark one colour (for the coral top half of the year image, a
+// cream wordmark); the default keeps the coral "d" and the cream "ibs" (posters are on dark). The height is recomputed
+// from this viewBox ratio (WM_RATIO) at each call so the art is not stretched.
+export const WM_RATIO = (() => { const [, , w, h] = WORDMARK.viewBox.split(/\s+/).map(Number); return h / w })()
+const wordmarkSvg = (mono) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK.viewBox}">`
+  + WORDMARK.groups.map((g) => `<path transform="${g.transform}" fill="${mono || (g.role === 'ibs' ? CREAM : CORAL)}" d="${g.d}"/>`).join('')
+  + '</svg>'
 
 // One line, shrunk until it fits maxWidth.
 function fitText(ctx, text, { weight, size, family, maxWidth }) {
@@ -115,8 +118,8 @@ export async function drawPoster({ name, badgeId, t, chips = [] }) {
   }
 
   // Bottom: the wordmark on the left, the handle and the tagline on the right.
-  const wmH = 64
-  const wmW = Math.round(wmH * 360 / 139)
+  const wmW = Math.round(64 * 360 / 139)
+  const wmH = Math.round(wmW * WM_RATIO)
   const bottom = H - 90
   ctx.drawImage(await svgImage(wordmarkSvg()), 90, bottom - wmH, wmW, wmH)
   ctx.textAlign = 'right'
@@ -185,8 +188,8 @@ export async function drawMonthPoster({ stats, monthLabel, logos = [], t, lang }
   ctx.textBaseline = 'alphabetic'
 
   // Wordmark at the top.
-  const wmH = 70
-  const wmW = Math.round(wmH * 360 / 139)
+  const wmW = Math.round(70 * 360 / 139)
+  const wmH = Math.round(wmW * WM_RATIO)
   ctx.drawImage(await svgImage(wordmarkSvg()), (W - wmW) / 2, 96, wmW, wmH)
 
   // Month and year, then the heading.
@@ -420,7 +423,7 @@ export async function drawRewardsPoster({ earned, since, pool, points = [], t, l
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
 
   // Wordmark at the top.
-  const wmH = 70, wmW = Math.round(wmH * 360 / 139)
+  const wmW = Math.round(70 * 360 / 139), wmH = Math.round(wmW * WM_RATIO)
   ctx.drawImage(await svgImage(wordmarkSvg()), (W - wmW) / 2, 96, wmW, wmH)
 
   // Label, then the big total in mint (whole NIM with its plus sign), then the earned-since line in near-white.
@@ -506,7 +509,7 @@ export async function drawYearPoster({ recap, t, lang }) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
 
   // Cream wordmark at the top (one colour, the existing asset).
-  const wmH = 72, wmW = Math.round(wmH * 360 / 139)
+  const wmW = Math.round(72 * 360 / 139), wmH = Math.round(wmW * WM_RATIO)
   ctx.drawImage(await svgImage(wordmarkSvg(CREAM)), (W - wmW) / 2, 104, wmW, wmH)
 
   // Title and the NIM saved.
