@@ -35,8 +35,22 @@ export const BADGES = [
   { id: 'cycle3', group: 'special', glyph: 'iii' },
   { id: 'spread', group: 'special', glyph: 'share' },
 ]
-export const GROUPS = ['way', 'set', 'grow', 'quest', 'special']
+// The monthly challenge badges (lib/monthly.js) form their own group, after the daily Quests group. They are not listed
+// in BADGES (there is one per month, open-ended): their ids are 'month-YYYY-MM' and they are earned from the dibs.monthly
+// marker, so the badge is strictly downstream of the reward.
+export const GROUPS = ['way', 'set', 'grow', 'quest', 'monthly', 'special']
 export const badgeById = (id) => BADGES.find((b) => b.id === id) || null
+export const isMonthBadge = (id) => typeof id === 'string' && /^month-\d{4}-\d{2}$/.test(id)
+export const monthBadgeId = (key) => `month-${key}`
+export const monthBadgeKey = (id) => (isMonthBadge(id) ? id.slice('month-'.length) : null)
+
+// The collection count, from one place: earned and total both include the month badges actually earned (never an
+// unearned future month). Core badges are the fixed BADGES list; month badges come only from what is recorded.
+export function badgeCounts(badges = {}) {
+  const months = Object.keys(badges).filter(isMonthBadge).length
+  const core = BADGES.filter((b) => badges[b.id]).length
+  return { earned: core + months, total: BADGES.length + months }
+}
 
 // Cycle III: the Nimiq Mini Apps Competition runs until the end of November 2026.
 export const CYCLE3_END = Date.parse('2026-12-01T00:00:00Z')
@@ -73,7 +87,7 @@ function hasGap(g) {
 }
 
 // The badges whose condition holds now: [{ id, goalId? }], goalId = the goal that met it when there is one.
-export function evaluate({ goals = [], earnedNim = 0, shared = false, dailyDays = {}, weeklyDone = 0, now = Date.now() }) {
+export function evaluate({ goals = [], earnedNim = 0, shared = false, dailyDays = {}, weeklyDone = 0, monthly = {}, now = Date.now() }) {
   const earned = Number(earnedNim) || 0
   const out = []
   const add = (id, goal) => out.push(goal ? { id, goalId: goal.id } : { id })
@@ -107,6 +121,9 @@ export function evaluate({ goals = [], earnedNim = 0, shared = false, dailyDays 
   if (fullDays >= 1) add('dayone')
   if (fullDays >= 7) add('days7')
   if (dailyQuests + (Number(weeklyDone) || 0) >= 50) add('quests50')
+  // Monthly challenges (lib/monthly.js): one badge per rewarded month, earned from the dibs.monthly marker so it is
+  // never awarded before the reward is granted. Future months are never in the marker, so never earned early.
+  for (const key of Object.keys(monthly || {})) add(monthBadgeId(key))
   if (now < CYCLE3_END) add('cycle3')
   if (shared) add('spread')
   return out
@@ -129,12 +146,12 @@ export const setShared = () => { try { localStorage.setItem(SHARED, '1') } catch
 // a phone (no dibs.badges yet) records everything already met without announcing it: no stamp flood for existing users.
 // Checks run one at a time, so two of them never announce the same badge.
 let chain = Promise.resolve([])
-export function check({ goals = [], earnedNim = 0, dailyDays = {}, weeklyDone = 0, now = Date.now() } = {}) {
+export function check({ goals = [], earnedNim = 0, dailyDays = {}, weeklyDone = 0, monthly = {}, now = Date.now() } = {}) {
   const run = () => {
     const raw = readRaw()
     const first = raw === null
     const have = raw || {}
-    const met = evaluate({ goals, earnedNim, shared: isShared(), dailyDays, weeklyDone, now })
+    const met = evaluate({ goals, earnedNim, shared: isShared(), dailyDays, weeklyDone, monthly, now })
     const fresh = met.filter((m) => !have[m.id])
     if (!fresh.length && !first) return []
     const at = new Date(now).toISOString()

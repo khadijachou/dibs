@@ -2695,3 +2695,30 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
    Dib's speech bubble; the bubble itself is the onboarding one (same voice and speaker badge). */
 .meet-dib { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .meet-dib-t { margin: 0; font: 700 var(--fs-title)/var(--lh-title) var(--font-display); color: var(--cream); text-align: center; }
+
+/* Monthly challenge (Dibs 2.0 part 7a). The badge art: a butter hexagon (the same shape as the medals) with the logo
+   mascot inside and a coral three-letter month tag under it; greyed to 40 % until the month is earned. */
+.mbadge { position: relative; display: inline-block; flex: 0 0 auto; }
+.mbadge-off { opacity: .4; }
+.mbadge-hex { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 0 #C99A1E); }
+.mbadge-m { position: absolute; left: 50%; top: 3%; width: 71%; height: auto; transform: translateX(-50%); }
+.mbadge-tag { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); background: #E8482A; color: #FFF6EC;
+  border-radius: 6px; padding: 1px 5px; font: 800 11px/1.3 var(--font-display); letter-spacing: .06em; white-space: nowrap; box-shadow: 0 2px 0 #B02A10; }
+
+/* The challenge card, above Daily quests: a coral-bordered chunky card with a 7 % coral tint, the badge on the left and
+   the progress with a butter gift tile that turns mint with a tick when the 20 quests are done. */
+.chunk-card.month-card { padding: 16px; border-color: #E8482A; border-radius: 22px; box-shadow: 0 5px 0 #B02A10;
+  background: color-mix(in srgb, #E8482A 7%, var(--card)); display: flex; flex-direction: column; gap: 14px; }
+.month-top { display: flex; align-items: center; gap: 14px; }
+.month-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.month-tag { font: 800 11px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: #E8482A; }
+.month-title { font: 700 20px/1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.month-sub { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.month-bar { display: flex; align-items: center; gap: 10px; }
+.month-bar .month-track { flex: 1; height: 24px; }
+.month-gift { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+  background: #FFC94D; color: #23212B; box-shadow: 0 3px 0 #C99A1E; }
+.month-card.done .month-gift, .month-gift.on { background: #15896A; color: #FFF6EC; box-shadow: 0 3px 0 #0E6A51; }
+
+/* Home's second quest line: this month's challenge progress, muted, under the butter bar. */
+.month-home { font-size: var(--fs-label); line-height: 1.3; color: var(--muted); }

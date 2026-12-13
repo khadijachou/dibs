@@ -23,6 +23,8 @@ import RewardMoment from '../components/RewardMoment.jsx'
 import { LabDibMoments } from '../components/DibMoment.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
 import MeetDib from '../components/MeetDib.jsx'
+import { ChallengeCard, MonthHomeLine } from '../components/QuestCard.jsx'
+import { MONTHLY_TARGET, monthKey } from '../lib/monthly.js'
 import { startUnlockBy } from '../lib/startBy.js'
 
 // v1.11 Weekly plan card samples (Lab-only, in memory, no storage, no chain). Each builds a synthetic saving goal whose
@@ -132,6 +134,10 @@ export default function Lab() {
   const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
   const [doneLab, setDoneLab] = useState(null) // v1.11.8: the Done screen with a synthetic slow / help order
   const [meetDib, setMeetDib] = useState(false) // Dibs 2.0 part 3c: the Meet Dib item inside the What's new sheet frame
+  // Dibs 2.0 part 7a: the monthly challenge card and Home line, driven in memory (no storage, no chain). `fired` counts
+  // how many times the reward would have been granted, to show it fires once as the count crosses 20.
+  const [month, setMonth] = useState({ count: 12, next: false, fired: 0 })
+  const setMonthCount = (n) => setMonth((m) => ({ ...m, count: n, next: false, fired: m.fired + (n >= 20 && m.count < 20 ? 1 : 0) }))
   useEffect(() => () => setLabSample(null), []) // clear the in-memory sample when the Lab leaves
   const [log, setLog] = useState([])
   const [invoice, setInvoice] = useState('')
@@ -467,6 +473,35 @@ export default function Lab() {
         <div className="btns" style={{ flexWrap: 'wrap' }}>
           <button type="button" className="btn small ghost" onClick={() => setMeetDib(true)}>Meet Dib</button>
         </div>
+      </section>
+
+      <section className="card">
+        <h2>Monthly challenge (2.0 part 7a)</h2>
+        <p className="small">The challenge card and the Home month line, driven in memory. Set the count, or jump to the 1st of next month (back to 0, last month's badge kept in the grid). The reward fires once as the count crosses 20. Lab-only; nothing is read or written, no NIM, no badge recorded.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          {[0, 12, 19, 20].map((n) => (
+            <button type="button" key={n} className="btn small ghost" onClick={() => setMonthCount(n)}>Count {n}</button>
+          ))}
+          <button type="button" className="btn small ghost" onClick={() => setMonth((m) => ({ ...m, next: !m.next }))}>{month.next ? 'This month' : '1st of next month'}</button>
+        </div>
+        {(() => {
+          const now = new Date()
+          const nextKey = monthKey(new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime())
+          const done = !month.next && month.count >= MONTHLY_TARGET
+          const view = month.next
+            ? { key: nextKey, count: 0, target: MONTHLY_TARGET, done: false, rewarded: false }
+            : { key: monthKey(now.getTime()), count: month.count, target: MONTHLY_TARGET, done, rewarded: done }
+          return (
+            <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <ChallengeCard view={view} />
+              <div className="quest-strip2" style={{ cursor: 'default' }}>
+                <span className="qs2-tile" aria-hidden="true">★</span>
+                <span className="qs2-tx"><b>Home line</b><MonthHomeLine view={view} /></span>
+              </div>
+              <p className="small">Reward fired: {month.fired} time(s). Reopening or 21+ does not repeat it.</p>
+            </div>
+          )
+        })()}
       </section>
 
       <section className="card">

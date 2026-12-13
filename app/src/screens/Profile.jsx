@@ -5,6 +5,7 @@ import { ChunkyCard, ChunkyButton, ProgressTrack } from '../components/chunky.js
 import QuestCard from '../components/QuestCard.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { Medal } from '../components/Badge.jsx'
+import { MonthBadge } from '../components/MonthBadge.jsx'
 import BadgeSheet from '../components/BadgeSheet.jsx'
 import { listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
@@ -12,7 +13,8 @@ import { profileStats } from '../lib/profileStats.js'
 import { getName } from '../lib/name.js'
 import { fmtEarned, fmtNim } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
-import { BADGES, GROUPS, getBadges, badgeById } from '../lib/badges.js'
+import { BADGES, GROUPS, getBadges, badgeById, badgeCounts, isMonthBadge, monthBadgeKey } from '../lib/badges.js'
+import { monthBadgeName } from '../lib/monthly.js'
 import { profileTiles } from './profileView.js'
 import { RANKS, XP } from '../lib/xp.js'
 import { useXp } from '../lib/useXp.js'
@@ -29,7 +31,6 @@ import { useSwitchGate } from '../components/SwitchPool.jsx'
 import { getStaker } from '../lib/nimiq.js'
 import { stakeSummary } from '../lib/earned.js'
 
-const TOTAL = BADGES.length
 // Short date for the since line ("Nov 3", "3 nov."), with the year when it is not this year.
 const shortDate = (d, lang) => {
   const date = new Date(d)
@@ -79,7 +80,7 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
   const [expanded, setExpanded] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false) // the friend's-eye preview (View as pill)
   const [sheet, setSheet] = useState(null) // badge id
-  useEffect(() => { if (askedBadge && BADGES.some((b) => b.id === askedBadge)) setSheet(askedBadge) }, [askedBadge, badgeAt])
+  useEffect(() => { if (askedBadge && (BADGES.some((b) => b.id === askedBadge) || isMonthBadge(askedBadge))) setSheet(askedBadge) }, [askedBadge, badgeAt])
   useEffect(() => {
     if (section !== 'quests' && section !== 'badges') return undefined
     if (section === 'badges') setExpanded(true)
@@ -95,6 +96,10 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
   const earnedState = usePoolEarned(address)
 
   const earnedList = BADGES.filter((b) => badges[b.id])
+  // The collection count (one place: lib/badges.js) folds in earned month badges; the Monthly group lists only earned
+  // months (newest first), never an unearned future one.
+  const counts = badgeCounts(badges)
+  const earnedMonths = Object.keys(badges).filter(isMonthBadge).sort().reverse()
   // The four newest earned badges for the strip, by when they were recorded (dibs.badges[id].at, ms or ISO).
   const atMs = (v) => (typeof v === 'number' ? v : Date.parse(v)) || 0
   const newest = earnedList.slice().sort((a, b) => atMs(badges[b.id]?.at) - atMs(badges[a.id]?.at)).slice(0, 4)
@@ -217,18 +222,25 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
             <h3>{t('badges_title')}</h3>
             {expanded
               ? <button type="button" className="txt-link" onClick={() => setExpanded(false)}>{t('badges_less')}</button>
-              : <span className="small">{t('badges_count', { n: earnedList.length, total: TOTAL })}</span>}
+              : <span className="small">{t('badges_count', { n: counts.earned, total: counts.total })}</span>}
           </div>
           {!expanded && (newest.length
             ? <div className="bstrip">{newest.map((b) => <BadgeCell key={b.id} id={b.id} earned big pop={popOf(b.id)} onOpen={setSheet} />)}</div>
             : <p className="small">{t('badges_none')}</p>)}
-          {expanded && GROUPS.map((g) => (
-            <div className="bgroup" key={g}>
-              <h4>{t(`badge_g_${g}`)}</h4>
-              <div className="bgrid">{BADGES.filter((b) => b.group === g).map((b) => <BadgeCell key={b.id} id={b.id} earned={Boolean(badges[b.id])} pop={popOf(b.id)} onOpen={setSheet} />)}</div>
-            </div>
-          ))}
-          {!expanded && <ChunkyButton variant="secondary" className="bsee2" onClick={() => setExpanded(true)}>{t('badges_all', { total: TOTAL })} ›</ChunkyButton>}
+          {expanded && GROUPS.map((g) => (g === 'monthly'
+            ? (earnedMonths.length > 0 && (
+              <div className="bgroup" key={g}>
+                <h4>{t('badge_group_monthly')}</h4>
+                <div className="bgrid">{earnedMonths.map((id) => <MonthCell key={id} id={id} onOpen={setSheet} />)}</div>
+              </div>
+            ))
+            : (
+              <div className="bgroup" key={g}>
+                <h4>{t(`badge_g_${g}`)}</h4>
+                <div className="bgrid">{BADGES.filter((b) => b.group === g).map((b) => <BadgeCell key={b.id} id={b.id} earned={Boolean(badges[b.id])} pop={popOf(b.id)} onOpen={setSheet} />)}</div>
+              </div>
+            )))}
+          {!expanded && <ChunkyButton variant="secondary" className="bsee2" onClick={() => setExpanded(true)}>{t('badges_all', { total: counts.total })} ›</ChunkyButton>}
         </section>
 
         {/* Collection (part 6b placeholder, kept out of the build): a slot here for the badge-set collection card. */}
@@ -279,6 +291,18 @@ function BadgeCell({ id, earned, pop = null, onOpen, big = false }) {
     <button type="button" className={`bcell${earned ? '' : ' locked'}${big ? ' big' : ''}${pop != null ? ' bnew' : ''}`} style={Object.keys(style).length ? style : undefined} onClick={() => onOpen(id)}>
       <Medal id={id} earned={earned} size={big ? 64 : 58} />
       <span>{t(`badge_${id}`)}</span>
+    </button>
+  )
+}
+
+// A month-challenge badge cell (Dibs 2.0 part 7a): the butter MonthBadge art and its "December 2026" name. Always earned
+// (the Monthly group only lists earned months). Taps open its sheet.
+function MonthCell({ id, onOpen }) {
+  const { t, lang } = useApp()
+  return (
+    <button type="button" className="bcell" onClick={() => onOpen(id)}>
+      <MonthBadge monthKey={monthBadgeKey(id)} size={58} earned />
+      <span>{monthBadgeName(monthBadgeKey(id), t, lang)}</span>
     </button>
   )
 }

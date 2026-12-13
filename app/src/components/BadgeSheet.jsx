@@ -5,7 +5,9 @@ import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Sheet } from './ui.jsx'
 import { Medal } from './Badge.jsx'
-import { BADGES } from '../lib/badges.js'
+import { MonthBadge } from './MonthBadge.jsx'
+import { BADGES, isMonthBadge, monthBadgeKey } from '../lib/badges.js'
+import { MONTHLY_TARGET, MONTHLY_XP, monthBadgeName } from '../lib/monthly.js'
 import { CLAIM_EMAIL, REWARDS, active as rewardsActive, claimDetails, state as rewardState } from '../lib/rewards.js'
 import { fmtDate, fmtNim } from '../lib/format.js'
 import { itemLabel } from '../lib/itemName.js'
@@ -16,6 +18,28 @@ const longDate = (d, lang) => new Intl.DateTimeFormat(lang, { day: 'numeric', mo
 export default function BadgeSheet({ id, badges, goals, onClose }) {
   const { t, lang, shareBadge } = useApp()
   const [claim, setClaim] = useState(false)
+  // Month-challenge badges (Dibs 2.0 part 7a) are not in BADGES: a small sheet with the art, how it is earned, the date
+  // it was earned and its reward. No share (the share poster only draws the fixed medals) and no claim program.
+  if (isMonthBadge(id)) {
+    const key = monthBadgeKey(id)
+    const monthRec = badges[id]
+    const name = monthBadgeName(key, t, lang)
+    return (
+      <Sheet label={name} onClose={onClose}>
+        <div className="bsheet-head">
+          <MonthBadge monthKey={key} size={104} earned={Boolean(monthRec)} />
+          <h3>{name}</h3>
+          <p>{t('badge_month_how', { n: MONTHLY_TARGET })}</p>
+          {!monthRec && <span className="bsheet-locked">{t('badge_locked')}</span>}
+        </div>
+        <dl className="facts">
+          {monthRec && <div><dt>{t('badge_earned_on')}</dt><dd>{longDate(monthRec.at, lang)}</dd></div>}
+          <div><dt>{t('badge_reward')}</dt><dd>{t('xp_plus', { n: MONTHLY_XP })} XP</dd></div>
+        </dl>
+        <button type="button" className="btn ghost" onClick={onClose}>{t('ob_close')}</button>
+      </Sheet>
+    )
+  }
   const b = BADGES.find((x) => x.id === id)
   const rec = badges[id]
   const earned = Boolean(rec)

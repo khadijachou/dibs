@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { listGoals } from '../lib/goals.js'
 import { checkQuest, currentDaily, dailyState, weeklyXp } from '../lib/quests.js'
-import { XP_EVENT, dayKey } from '../lib/xp.js'
+import { XP_EVENT, dayKey, getDailyDays, getQuestsDone } from '../lib/xp.js'
+import { MONTHLY_TARGET, MONTHLY_XP, getMonthly, lastOfMonth, longMonth, monthState, subMonth, upperMonth } from '../lib/monthly.js'
 import { detailText } from '../lib/itemName.js'
-import { fmtNim } from '../lib/format.js'
+import { fmtNim, fmtDate } from '../lib/format.js'
 import { goalBrand } from '../screens/Home.jsx'
 import { Icon } from './ui.jsx'
 import { ProgressTrack } from './chunky.jsx'
+import { MonthBadge } from './MonthBadge.jsx'
 import DailyQuests from './DailyQuests.jsx'
 
 // Profile, Quests section (v1.2.0, restyled Dibs 2.0 part 6b): the daily quests card (its own "Daily quests" header
@@ -18,9 +20,46 @@ const short = (t, g) => `${goalBrand(g).name} ${detailText(t, g, { short: true }
 export default function QuestCard({ id = undefined }) {
   return (
     <section className="quest" id={id}>
+      <ChallengeCard />
       <DailyQuests />
       <WeekCard />
     </section>
+  )
+}
+
+// This month's challenge (Dibs 2.0 part 7a): finish 20 quests for +50 XP and the month badge. Display only, read from the
+// records the app already keeps (lib/monthly.js). No pressure: nothing counts down and a missed month simply starts over.
+// view is a Lab-only override of the month state; without it the card reads and watches storage.
+export function ChallengeCard({ view = null }) {
+  const { t, lang } = useApp()
+  const read = () => monthState({ days: getDailyDays(), weeklyDone: getQuestsDone(), monthly: getMonthly() })
+  const [st, setSt] = useState(view || read)
+  useEffect(() => {
+    if (view) { setSt(view); return undefined }
+    const on = () => setSt(read())
+    const events = ['dibs:goals', XP_EVENT, 'dibs:badges']
+    events.forEach((e) => window.addEventListener(e, on))
+    return () => events.forEach((e) => window.removeEventListener(e, on))
+  }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const { key, count, done } = st
+  const pct = Math.min(100, Math.round((count / MONTHLY_TARGET) * 100))
+  const sub = t('month_sub', { date: fmtDate(lastOfMonth(key), lang), month: subMonth(key, lang), xp: MONTHLY_XP })
+  return (
+    <div className={`chunk-card month-card${done ? ' done' : ''}`}>
+      <div className="month-top">
+        <MonthBadge monthKey={key} size={76} earned={done} className="month-art" />
+        <div className="month-tx">
+          <span className="month-tag">{t('month_tag', { MONTH: upperMonth(key, lang) })}{done ? ` ${t('month_done')}` : ''}</span>
+          <b className="month-title">{t('month_title', { n: MONTHLY_TARGET })}</b>
+          <p className="month-sub">{sub}</p>
+        </div>
+      </div>
+      <div className="month-bar">
+        <ProgressTrack className="month-track" percent={pct} color="#E8482A" label={`${count} / ${MONTHLY_TARGET}`} />
+        <span className={`month-gift${done ? ' on' : ''}`} aria-hidden="true"><Icon name={done ? 'check' : 'gift'} size={22} stroke={done ? 3 : 2.3} /></span>
+      </div>
+    </div>
   )
 }
 
@@ -81,6 +120,22 @@ export function dailyStrip(goals, now = Date.now()) {
   return { doneCount: st.doneCount, total: st.total, full: st.full }
 }
 
+// Home's second quest line (Dibs 2.0 part 7a): this month's challenge progress, muted, under the butter bar. view is a
+// Lab-only override; without it the line reads and watches storage like the card.
+export function MonthHomeLine({ view = null }) {
+  const { t, lang } = useApp()
+  const read = () => monthState({ days: getDailyDays(), weeklyDone: getQuestsDone(), monthly: getMonthly() })
+  const [m, setM] = useState(view || read)
+  useEffect(() => {
+    if (view) { setM(view); return undefined }
+    const on = () => setM(read())
+    const events = ['dibs:goals', XP_EVENT, 'dibs:badges']
+    events.forEach((e) => window.addEventListener(e, on))
+    return () => events.forEach((e) => window.removeEventListener(e, on))
+  }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <small className="month-home">{t('month_home', { month: longMonth(m.key, lang), done: m.count, n: MONTHLY_TARGET })}</small>
+}
+
 export function QuestStrip({ onOpen }) {
   const { t, address } = useApp()
   const [, redraw] = useState(0)
@@ -100,6 +155,7 @@ export function QuestStrip({ onOpen }) {
       <span className="qs2-tx">
         <b>{t('home_quests_title')}</b>
         <ProgressTrack className="qs2-track" percent={(d.doneCount / d.total) * 100} color="#FFC94D" label={`${d.doneCount} / ${d.total}`} />
+        <MonthHomeLine />
       </span>
       <span className="chev" aria-hidden="true">›</span>
     </button>

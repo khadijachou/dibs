@@ -77,6 +77,10 @@ const EXCEPTIONS = {
   '.diag-box': CODE, // Copy diagnostics readout: 11 px monospace, the approved listed exception (v1.2.8)
   '.splash-greet': 'the splash greeting line: clamp(17px, 5.87vw, 22px) (Dibs 2.0, listed exception; 22 px target, scales to a 17 px floor on narrow screens, no token between heading 18 and title 26)',
   '.ob2-btn': BUTTON, // the chunky onboarding button: 17 px Poppins 700 (Dibs 2.0 part 3a)
+  '.mbadge-tag': 'the month badge tag: 11 px Poppins 800, three-letter month (Dibs 2.0 part 7a, no token under 12)',
+  '.month-tag': 'the monthly challenge overline: 11 px Poppins 800 (Dibs 2.0 part 7a, no token under 12)',
+  '.month-title': 'the monthly challenge title: 20 px Poppins 700 (Dibs 2.0 part 7a, no token between heading 18 and title 26)',
+  '.month-sub': 'the monthly challenge sub line: 12.5 px (Dibs 2.0 part 7a, between label 12 and meta 13)',
   '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)
   '.ob2-dib-big.ob2-kb .ob2-line': ONBOARD, // the name screen with the keyboard up: the big bubble line drops to 17 px
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,

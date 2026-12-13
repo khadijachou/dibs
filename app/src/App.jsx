@@ -67,6 +67,7 @@ import ShareConfirmSheet from './components/ShareConfirmSheet.jsx'
 import { check as checkBadges, getBadges, setShared, shareEarns } from './lib/badges.js'
 import { addSharedId, getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
+import { getMonthly, settleMonthly } from './lib/monthly.js'
 import { shareBadge as sharePoster, shareMonth as sharePosterMonth, shareRewards as sharePosterRewards } from './lib/poster.js'
 import { getName } from './lib/name.js'
 import { bigSheetFor, catchUp14 } from './lib/bigUpdate.js'
@@ -273,7 +274,7 @@ export default function App() {
     // Daily quests (lib/quests.js): keep today's set live and complete the Add NIM quest from the ledger, before the
     // badge check reads the daily records.
     try { checkDaily(listGoals(addr)) } catch { /* display only */ }
-    const ids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length })
+    const ids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly() })
     // Level up (lib/seen.js): a "lvl:N" item in the same queue, after any badge. The first run of this version stores
     // the current level silently.
     let lvl = null
@@ -289,6 +290,15 @@ export default function App() {
     }
     // Quest of the week (lib/quests.js): picked at the first check of the week; a toast the first time it is done.
     try { const w = checkQuest(listGoals(addr)); if (w.justDone) { toastRef.current?.(tRef.current('quest_done_toast', { xp: weeklyXp(w.quest.id) })); playTing() } } catch { /* display only */ }
+    // Monthly challenge (lib/monthly.js): once this month's 20 quests are done, mark the reward (once), then earn the
+    // month badge through the normal badge path so it carries its +50 XP and shows the usual new-badge stamp. Runs after
+    // the daily and weekly checks and on every app start, so a quest finished just before midnight is caught next launch.
+    try {
+      if (settleMonthly()) {
+        const mids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly() })
+        if (mids.length) setStamps((q) => { const [head, ...rest] = q; const next = [...rest, ...mids.filter((id) => !q.includes(id))]; const isLvl = (id) => id.startsWith('lvl:'); return [...(head ? [head] : []), ...next.filter((id) => !isLvl(id)), ...next.filter(isLvl)] })
+      }
+    } catch { /* display only */ }
     // v1.10.3 "Reward moment": the launch snapshot for the landing decision, built once, after this launch's badge check
     // so any newly earned staking badge (group 'grow') can be folded into the popup instead of getting its own band.
     if (launchFactsRef.current && !launchSnapRef.current) {
