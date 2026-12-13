@@ -80,3 +80,75 @@
 @media (prefers-reduced-motion: reduce) {
   .chunk-btn:active, .chunk-chip:active { transition: none; }
 }
+
+/* ============================================================================
+   Dibs 2.0 part 4b: Home (hub) restyle. All display only. Edge/track colours
+   come from the --chunk-* vars above, so both themes follow.
+   ============================================================================ */
+
+/* Dib's line at the top of the hub: a small mascot on the left, the bubble on the right. */
+.home-dib .chunk-says-art { place-items: end center; }
+.home-dib .chunk-says-line { font-size: var(--fs-body); }
+
+/* Goal chips: one chip per goal (logo + face value + percent), then a square sparkle chip (New goal) on the right.
+   The row scrolls sideways once it runs past the screen (more than ~3 goals). */
+.gchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
+.gchips::-webkit-scrollbar { display: none; }
+.gchips .gchip { flex: 0 0 auto; }
+.gchip-new { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; justify-content: center; margin-left: auto; color: var(--gold); }
+
+/* Goal card: the chunky card look, keeping the .hero inner layout. Flip the text to card colours (the navy card's
+   butter title and grey lines go to cream and muted), drop the navy background (ChunkyCard sets var(--card)). */
+.goal-card.gh2 { padding: 16px 18px 18px; color: var(--cream); }
+.goal-card.gh2 .t1, .goal-card.gh2 .n { color: var(--cream); }
+.goal-card.gh2 .t2, .goal-card.gh2 .m { color: var(--muted); }
+.goal-card.gh2 .acts { display: flex; gap: 8px; align-items: stretch; }
+.goal-card.gh2 .acts .chunk-btn { flex: 1; white-space: nowrap; }
+.goal-card.gh2 .acts .chunk-btn-secondary { flex: 0 1 auto; padding: 0 14px; }
+.goal-card.gh2 .acts.solo .chunk-btn-secondary { display: none; }
+/* The Add button's caption, stacked under the label; cap-off hides it when it will not fit (screens/Home.jsx). */
+.goal-card.gh2 .acts .chunk-btn.cap:not(.cap-off) { flex-direction: column; gap: 1px; line-height: 1.15; }
+.goal-card.gh2 .acts .chunk-btn.cap small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; white-space: nowrap; }
+.goal-card.gh2 .acts .chunk-btn.cap.cap-off small { display: none; }
+/* The milestone path sits a little tighter inside the card. */
+.goal-card.gh2 .chunk-path { margin: 2px 14px 6px 10px; }
+
+/* One goal: the single card fills the row (no peek). More than one: each card is a touch narrower so the next peeks. */
+.gwallet.one .gw-card { flex-basis: 100%; }
+
+/* The weekly card (components/HomeWeek.jsx): a mint calendar tile, the weeks-saved title, the Monday-to-Sunday day
+   row (a deposit day is a mint circle with a tick), and "See insights" bottom right. */
+.hw { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.hw-head { display: flex; align-items: center; gap: 12px; }
+.hw-tile { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 3px 0 #0e6a51; }
+.hw-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hw-tx b { font: 700 var(--fs-strong) var(--font-display); color: var(--cream); }
+.hw-tx span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+.hw-days { display: flex; justify-content: space-between; gap: 4px; }
+.hw-day { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1 1 0; min-width: 0; }
+.hw-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--chunk-track); color: #fff6ec; box-sizing: border-box; }
+.hw-day.on .hw-dot { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.hw-day em { font: 600 var(--fs-label) var(--font-display); font-style: normal; color: var(--muted); }
+.hw-day.on em { color: #15896a; }
+.hw-see { align-self: flex-end; display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; cursor: pointer; color: var(--gold); font: 600 var(--fs-meta) var(--font-body); padding: 0; }
+.hw-see .chev { font-style: normal; }
+
+/* Quests strip (components/QuestCard.jsx): a butter flag tile, the title, and a butter progress track with done / 3. */
+.quest-strip2 { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; text-align: left; }
+.quest-strip2:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.qs2-tile { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+.qs2-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.qs2-tx b { font: 700 var(--fs-strong) var(--font-display); }
+.quest-strip2 .qs2-track { height: 18px; }
+.quest-strip2 .qs2-track .chunk-track-lab { color: #23212b; }
+.quest-strip2 .chev { color: var(--muted); font-size: 20px; line-height: 1; }
+
+/* Open in Nimiq Pay (demo): the chunky primary, as an anchor. */
+.np-open .chunk-btn-primary { width: 100%; }
+
+/* ---- Promo banner restyle: radius 20, a solid bottom edge, bigger dots with a coral pill. ---- */
+.promo-track { border-radius: 20px; padding-bottom: 2px; }
+.promo-slide { border-radius: 20px; border: 2px solid #34313f; border-bottom: 4px solid #0c0b10; }
+:root[data-theme="light"] .promo-slide { border: 0; border-bottom: 4px solid #0f0e13; }
+.promo-dots i { width: 10px; height: 10px; border-radius: 999px; }
+.promo-dots i.on { width: 24px; background: #e8482a; }

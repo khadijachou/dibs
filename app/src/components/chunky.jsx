@@ -2,6 +2,7 @@
 // (cards, buttons, chips, the header stats, progress tracks, the milestone path, and Dib with a speech bubble).
 // Edge and track colours come from CSS vars (--chunk-edge, --chunk-track), set per theme in chunky.css.
 // Display only: these draw, they never touch the chain, storage or the network.
+import { forwardRef } from 'react'
 import { BrandLogo, Icon, Mascot } from './ui.jsx'
 import { milestoneNodes, chipClass, MILESTONES } from '../lib/chunky.js'
 
@@ -12,13 +13,14 @@ export function ChunkyCard({ as: Tag = 'div', className = '', children, ...rest 
 
 // A button that sits on a solid edge and sinks onto it when pressed.
 // variant: primary (coral) | secondary (card) | dashed (outline, no edge). size: 52 | 56.
-export function ChunkyButton({ variant = 'primary', size = 52, className = '', children, type = 'button', ...rest }) {
+// Forwards a ref to the button (the Home Add button measures its caption through it).
+export const ChunkyButton = forwardRef(function ChunkyButton({ variant = 'primary', size = 52, className = '', children, type = 'button', ...rest }, ref) {
   return (
-    <button type={type} className={`chunk-btn chunk-btn-${variant} s${size}${className ? ` ${className}` : ''}`} {...rest}>
+    <button ref={ref} type={type} className={`chunk-btn chunk-btn-${variant} s${size}${className ? ` ${className}` : ''}`} {...rest}>
       {children}
     </button>
   )
-}
+})
 
 // A choice chip: a logo tile, a label and a value. selected = coral border, coral value, a coral tint. Presses like
 // a button. Pass a brand (drawn with BrandLogo) or a ready-made logo node.

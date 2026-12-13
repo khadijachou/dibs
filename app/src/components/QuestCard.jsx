@@ -6,6 +6,8 @@ import { XP_EVENT, dayKey } from '../lib/xp.js'
 import { detailText } from '../lib/itemName.js'
 import { fmtNim } from '../lib/format.js'
 import { goalBrand } from '../screens/Home.jsx'
+import { Icon } from './ui.jsx'
+import { ProgressTrack } from './chunky.jsx'
 import DailyQuests from './DailyQuests.jsx'
 
 // Profile, Quests section (v1.2.0): the section title, the Today card (daily quests), then the Quest of the week card.
@@ -95,21 +97,15 @@ export function QuestStrip({ onOpen }) {
   }, [address])
   const d = dailyStrip(listGoals(address))
   if (!d) return null
-  const sub = d.full ? <small className="qs-done">{t('quest_strip_done')}</small> : <small>{t('quest_strip', { n: d.doneCount, total: d.total })}</small>
+  // Dibs 2.0 part 4b: a butter flag tile, "Today's quests", and a butter progress track with "{done} / 3" on it.
   return (
-    <button type="button" className="sheet-row quest-strip" onClick={onOpen}>
-      <span className="si qs-ic" aria-hidden="true"><StarIcon /></span>
-      <span><b>{t('quests_title')}</b>{sub}</span>
-      <span className="qs-bars" aria-hidden="true">
-        {Array.from({ length: d.total }, (_, i) => <i key={i} className={i < d.doneCount ? 'on' : undefined} />)}
+    <button type="button" className="quest-strip2" onClick={onOpen}>
+      <span className="qs2-tile" aria-hidden="true"><Icon name="flag" size={22} stroke={2.4} /></span>
+      <span className="qs2-tx">
+        <b>{t('home_quests_title')}</b>
+        <ProgressTrack className="qs2-track" percent={(d.doneCount / d.total) * 100} color="#FFC94D" label={`${d.doneCount} / ${d.total}`} />
       </span>
       <span className="chev" aria-hidden="true">›</span>
     </button>
   )
 }
-
-const StarIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.1l-5.62 2.96 1.07-6.27L2.9 9.4l6.3-.9z" />
-  </svg>
-)

@@ -160,8 +160,9 @@ export function goalWeekly(goal, now) {
   return { weekly, total8: weekly.reduce((s, n) => s + n, 0) }
 }
 
-// The week BEFORE the current one, for the Home recap. Null when that week had no counted deposit.
-export function recap(goals, now) {
+// The week BEFORE the current one: its Monday, the NIM added, which of the 7 days got a deposit, and how many days.
+// Always an object (nim may be 0): the Home weekly card (components/HomeWeek.jsx) draws the day row even on a quiet week.
+export function lastWeek(goals, now) {
   const deposits = countedDeposits(goals)
   const start = prevWeek(weekStart(now))
   const perDay = new Array(7).fill(false)
@@ -170,8 +171,13 @@ export function recap(goals, now) {
     const di = Math.round((dayStart(dep.at) - start) / DAY)
     if (di >= 0 && di < 7) { nim += dep.nim; perDay[di] = true }
   }
+  return { start, nim, perDay, daysWithDeposit: perDay.filter(Boolean).length }
+}
+
+// The week BEFORE the current one, for the Home recap. Null when that week had no counted deposit.
+export function recap(goals, now) {
+  const { start, nim, daysWithDeposit, perDay } = lastWeek(goals, now)
   if (nim <= 0) return null
-  const daysWithDeposit = perDay.filter(Boolean).length
   const weeksSaved = insights(goals, now).weeksSaved // "{n} of the last 8 weeks saved"
   return { start, nim, daysWithDeposit, perDay, weeksSaved }
 }
