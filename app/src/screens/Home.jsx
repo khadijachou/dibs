@@ -28,6 +28,7 @@ import GoalRing from '../components/GoalRing.jsx'
 import Num from '../components/Num.jsx'
 import PromoBanner from '../components/PromoBanner.jsx'
 import { RecapCard } from '../components/InsightsParts.jsx'
+import FriendsCard from '../components/FriendsCard.jsx'
 import { YearHomeCard } from '../components/YearEntry.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
 import { useReady } from '../components/ReadyState.jsx'
@@ -208,6 +209,9 @@ function Hub({ goals }) {
         {live.length > 1 ? <GoalWallet goals={live} earned={earned} switching={switching} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} switching={switching} />}</>}
         <HomeRewardLine earned={earned} switching={switching} />
         <BoardsOfferCard />
+        {/* Dibs 2.0 part 3c: the Friends card (the friends slide left onboarding), under the goal cards and above the
+            weekly recap. Shown once to a phone that finished the new onboarding with Friends off and a goal. */}
+        <FriendsCard goals={goals} />
         <RecapCard goals={goals} />
         {/* v1.11.1 part 4b: "Your year with Dibs", under the weekly recap, in the recap window, until it has been seen. */}
         <YearHomeCard />

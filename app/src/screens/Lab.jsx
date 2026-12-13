@@ -21,6 +21,7 @@ import Home from './Home.jsx'
 import Done from './Done.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
+import MeetDib from '../components/MeetDib.jsx'
 import { startUnlockBy } from '../lib/startBy.js'
 
 // v1.11 Weekly plan card samples (Lab-only, in memory, no storage, no chain). Each builds a synthetic saving goal whose
@@ -108,12 +109,28 @@ const RM_SAMPLES = [
   { id: 'rm-long', label: 'Reward popup: long pool name', props: { growth: 21, pool: 'nim.re Staking Pool', badge: null } },
 ]
 
+// Dibs 2.0 part 3c: the "Meet Dib" item rendered inside the real What's new sheet frame (bigup), so it can be checked
+// before the 2.0 sheet is defined in the release step. Lab-only; nothing is read or written.
+function MeetDibSheet({ onClose }) {
+  const { t } = useApp()
+  return (
+    <div className="sheet-bg bigup-bg" onClick={onClose}>
+      <div className="sheet bigup" role="dialog" aria-modal="true" aria-label="Meet Dib" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grab" onClick={onClose} aria-hidden="true" />
+        <MeetDib />
+        <button type="button" className="btn bigup-ok" onClick={onClose}>{t('bigup_ok')}</button>
+      </div>
+    </div>
+  )
+}
+
 export default function Lab() {
   const { address, walletAddress, t, lang } = useApp()
   const [sample, setSample] = useState(null) // v1.10 part 2b: a Rewards-page sample open, by index
   const [po3, setPo3] = useState(null) // v1.10 part 3: a real screen open with the Three weeks sample bundle
   const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
   const [doneLab, setDoneLab] = useState(null) // v1.11.8: the Done screen with a synthetic slow / help order
+  const [meetDib, setMeetDib] = useState(false) // Dibs 2.0 part 3c: the Meet Dib item inside the What's new sheet frame
   useEffect(() => () => setLabSample(null), []) // clear the in-memory sample when the Lab leaves
   const [log, setLog] = useState([])
   const [invoice, setInvoice] = useState('')
@@ -438,6 +455,14 @@ export default function Lab() {
       </section>
 
       <section className="card">
+        <h2>Meet Dib (2.0 sheet item)</h2>
+        <p className="small">Dibs 2.0 part 3c: the Meet Dib item inside the What's new sheet frame. Dib waves and the screen 1 voice plays once (Sound rules, speaker badge, autoplay pulse). Not shown in the app yet.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          <button type="button" className="btn small ghost" onClick={() => setMeetDib(true)}>Meet Dib</button>
+        </div>
+      </section>
+
+      <section className="card">
         <h2>Rewards in context (samples)</h2>
         <p className="small">v1.10 part 3: History, Home and a goal screen with the Three weeks sample. Lab-only, in memory.</p>
         <div className="btns" style={{ flexWrap: 'wrap' }}>
@@ -621,6 +646,7 @@ export default function Lab() {
         </div>
       </section>
       {rm && <RewardMoment growth={rm.growth} pool={rm.pool} badge={rm.badge} preview onClose={() => setRm(null)} onSee={() => setRm(null)} />}
+      {meetDib && <MeetDibSheet onClose={() => setMeetDib(false)} />}
     </main>
   )
 }

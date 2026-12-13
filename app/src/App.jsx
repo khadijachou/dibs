@@ -220,6 +220,7 @@ export default function App() {
   const pendingOpenRef = useRef(null) // start() re-runs as the address settles; it reads the intent here each time
   const finishOnboarding = useCallback((opts = {}) => {
     try { localStorage.setItem('dibs.onboarded', '1') } catch { /* private mode */ }
+    try { localStorage.setItem('dibs.ob2', '1') } catch { /* private mode */ } // finished the 2.0 onboarding: the Home Friends card may show (lib/friendsCard.js)
     try { localStorage.setItem('dibs.bigSeen', appVersion) } catch { /* private mode */ } // a fresh arrival has seen this version
     try { localStorage.setItem('dibs.bigSeen14b', '1') } catch { /* private mode */ } // a new user does not need the 1.4 catch-up
     try { localStorage.setItem('dibs.introSeen', '1') } catch { /* private mode */ } // screen 6 already greeted

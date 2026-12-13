@@ -2566,3 +2566,18 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 
 /* Screen 5: the consent card is drawn chunky (a thicker bottom edge) to match the rest of onboarding. */
 .ob2-consent { border-width: 2px; border-bottom-width: 4px; }
+
+/* Dibs 2.0 part 3c: the Friends card on Home (the friends slide left onboarding). The recreated illustration sits
+   small in the left column; the cross is a 44 px tap target in the top-right corner. */
+.frd-card { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; text-align: left; padding-right: 44px; }
+.frd-card-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); line-height: 1; }
+.frd-card-ill { position: relative; width: 104px; height: 72px; flex-shrink: 0; overflow: hidden; }
+.frd-card-ill .ill-friends { position: absolute; top: 0; left: 0; transform: translateY(-9px) scale(.345); transform-origin: top left; }
+.frd-card-tx { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.frd-card-tx b { font: 600 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.frd-card-tx .btn { margin-top: 2px; }
+
+/* Meet Dib, the What's new sheet item (shown in the 2.0 sheet, defined in the release step). The title sits above
+   Dib's speech bubble; the bubble itself is the onboarding one (same voice and speaker badge). */
+.meet-dib { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.meet-dib-t { margin: 0; font: 700 var(--fs-title)/var(--lh-title) var(--font-display); color: var(--cream); text-align: center; }
