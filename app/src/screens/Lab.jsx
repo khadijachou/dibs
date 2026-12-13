@@ -20,6 +20,7 @@ import History from './History.jsx'
 import Home from './Home.jsx'
 import Done from './Done.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
+import { LabDibMoments } from '../components/DibMoment.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
 import MeetDib from '../components/MeetDib.jsx'
 import { startUnlockBy } from '../lib/startBy.js'
@@ -452,6 +453,12 @@ export default function Lab() {
             <button type="button" key={s.id} className="btn small ghost" onClick={() => setRm(s.props)}>{s.label}</button>
           ))}
         </div>
+      </section>
+
+      <section className="card">
+        <h2>Dib moments (2.0 part 4c)</h2>
+        <p className="small">Each button makes Dib react as he would on Home: the pose pops, the bubble switches for 2.5 s, and the voice plays when Sound is on (text only until the voice files land). Display only, no queue, no once-per-goal gate.</p>
+        <LabDibMoments />
       </section>
 
       <section className="card">

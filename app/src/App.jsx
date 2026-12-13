@@ -60,6 +60,7 @@ import { Icon, TabBar, TAB_ROUTES } from './components/ui.jsx'
 import { preloadAvatar } from './components/Avatar.jsx'
 import WelcomeBack from './components/WelcomeBack.jsx'
 import RewardMoment from './components/RewardMoment.jsx'
+import { enqueueMoment } from './lib/dibMoments.js'
 import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
 import ShareConfirmSheet from './components/ShareConfirmSheet.jsx'
@@ -729,7 +730,7 @@ export default function App() {
       {/* Reward moment: after the What's new sheet closes (the popup waits for it), on Home, in place of Welcome back. */}
       {moment && !isLab && !bigSheet && route.name === 'home' && (
         <RewardMoment growth={moment.growth} pool={moment.pool} badge={moment.badge}
-          onClose={() => setMoment(null)} onSee={() => { setMoment(null); go('poolRewards') }} />
+          onClose={() => { enqueueMoment('rewards_in', { amount: moment.growth }); setMoment(null) }} onSee={() => { setMoment(null); go('poolRewards') }} />
       )}
       {intro === 'welcome' && !isLab && <WelcomeBack first onDone={endIntroWelcome} />}
       {intro === 'steps' && !isLab && <HowItWorks onDone={endIntro} />}

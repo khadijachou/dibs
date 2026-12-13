@@ -21,7 +21,12 @@ import { labSample } from '../lib/labSample.js'
 import { getName } from '../lib/name.js'
 import { useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDotLabel, GoalStatus, goalPace } from '../components/GoalStatus.jsx'
-import { ChunkyCard, ChunkyButton, Chip, MilestonePath, DibSays } from '../components/chunky.jsx'
+import { ChunkyCard, ChunkyButton, Chip, MilestonePath } from '../components/chunky.jsx'
+import { DibSaysMoment, useHomeMoment } from '../components/DibMoment.jsx'
+import { takePathCrossings } from '../lib/dibMoments.js'
+import { playTick } from '../lib/sound.js'
+
+const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
 import { dibLine } from '../lib/dibLine.js'
 import HomeWeek from '../components/HomeWeek.jsx'
 import { addCaptionKey } from '../lib/addCaption.js'
@@ -72,6 +77,8 @@ function DibLine({ goal }) {
   const { t } = useApp()
   const name = getName()
   const info = dibLine(goal, name)
+  // The moment reaction is taken from the queue the event screens filled, for whatever goal is on the carousel (4c).
+  const { moment, reduced } = useHomeMoment()
   if (!info) return null
   const brand = goalBrand(goal).name
   // The percent lines carry {pct}; wrap just the number (and its unit, nbsp + % in fr) in <b> so chunky.css paints it
@@ -86,7 +93,7 @@ function DibLine({ goal }) {
     text = t(info.key, { brand })
   }
   const pose = info.key === 'home_dib_ready' ? 'cheer' : info.key === 'home_dib_start' ? 'wave' : 'point'
-  return <DibSays className="home-dib" layout="side" size={64} pose={pose} voice={info.key} text={text} />
+  return <DibSaysMoment moment={moment} reduced={reduced} base={{ text, pose, voice: info.key }} />
 }
 
 // "Call dibs. Save up." -> ["Call dibs.", "Save up."]
@@ -353,6 +360,18 @@ function GoalHero({ goal, earned, switching = false }) {
   const p = planOf(goal)
   const pct = progress(goal)
   const brand = goalBrand(goal)
+  // Milestone pop (4c): which path nodes this goal crossed since Home last showed it, read once per mount. The node
+  // scales and bursts sparkles (chunky.css), once per threshold per goal. Reduced motion records the percent but never
+  // pops: the node just shows done. Display only.
+  const [pop, setPop] = useState([])
+  useEffect(() => {
+    if (reducedMotion()) { takePathCrossings(goal.id, pct * 100); return undefined }
+    const crossed = takePathCrossings(goal.id, pct * 100)
+    if (!crossed.length) return undefined
+    setPop(crossed)
+    const id = setTimeout(() => setPop([]), 700)
+    return () => clearTimeout(id)
+  }, [goal.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = Math.max(1, Math.min(p.remaining, p.pace.amount || p.weekly))
   const cap = addCaptionKey(p, next) // the Add button's caption (display only)
   const savedShown = useCountUp(p.saved)
@@ -449,7 +468,7 @@ function GoalHero({ goal, earned, switching = false }) {
             <GoalStatus goal={goal} earned={earned?.byGoal[goal.id]} ready={rs} partly={earned?.gap != null && !switching} switching={switching} />
           </div>
         </div>
-        <MilestonePath percent={pct * 100} />
+        <MilestonePath percent={pct * 100} pop={pop} />
         <CardIssue goal={goal} />
         <div className="acts" ref={acts}>
           {main}
@@ -546,8 +565,10 @@ function AddButton({ label, caption, onClick }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [label, caption])
-  if (!caption) return <ChunkyButton variant="primary" onClick={onClick}>{label}</ChunkyButton>
-  return <ChunkyButton variant="primary" ref={ref} className="cap" onClick={onClick}><span>{label}</span><small>{caption}</small></ChunkyButton>
+  // Tap feel (4c): the onboarding tick on the Add press, only when Sound is on (playTick is silent otherwise).
+  const tap = () => { playTick(); onClick?.() }
+  if (!caption) return <ChunkyButton variant="primary" onClick={tap}>{label}</ChunkyButton>
+  return <ChunkyButton variant="primary" ref={ref} className="cap" onClick={tap}><span>{label}</span><small>{caption}</small></ChunkyButton>
 }
 
 // The pace band (Goal Details). dot: the status dot at its start; children: the late band's actions.

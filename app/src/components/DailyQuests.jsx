@@ -3,7 +3,8 @@ import { useApp } from '../App.jsx'
 import { listGoals } from '../lib/goals.js'
 import { currentDaily, dailyState, markDailyShown } from '../lib/quests.js'
 import { XP_EVENT } from '../lib/xp.js'
-import { playMilestone, playTing } from '../lib/sound.js'
+import { playMilestone, playTing, playTick } from '../lib/sound.js'
+import { enqueueMoment } from '../lib/dibMoments.js'
 import { HEX } from './Badge.jsx'
 import { goalBrand } from '../screens/Home.jsx'
 
@@ -46,6 +47,8 @@ export default function DailyQuests() {
     if (!fresh.length) return
     fresh.forEach((k) => started.current.add(k))
     markDailyShown(fresh, listGoals(address)) // record now: shown once ever, even if a reload interrupts the animation
+    playTick() // tap feel (4c): a quest ticked done; silent when Sound is off
+    if (st.full) enqueueMoment('quests_done') // Dib cheers all three done on the next Home show (4c)
     if (reducedMotion()) return
     const full = st.full
     if (full) { setHoldRows(true); playMilestone() } else playTing() // one sound per moment

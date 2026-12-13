@@ -21,7 +21,9 @@ import { DEFAULT_POOL, getChoice, rememberPool, sameAddress, setChoice } from '.
 import { confirmPending, expired, pending, stakedLuna, startPending, waitForDeposit } from '../lib/deposit.js'
 import { isRestake } from '../lib/restake.js'
 import { copyText } from '../lib/clipboard.js'
-import { audioContext, playDeposit } from '../lib/sound.js'
+import { audioContext, playDeposit, playTick } from '../lib/sound.js'
+import { depositMoments, enqueueMoment } from '../lib/dibMoments.js'
+import { weekStart } from '../lib/xp.js'
 import GoalRing from '../components/GoalRing.jsx'
 import Num from '../components/Num.jsx'
 import { fmtDate, fmtEarned, fmtNim, fmtPct, fmtUsd, weeksUntil } from '../lib/format.js'
@@ -154,6 +156,21 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
         setPend(null)
         setHasStaker(true); stakerFlag.set(address)
         if (g && g.id === goalId) setGoal(g)
+        // Dib moments (4c): queue what this deposit raised for the next Home show. A real deposit lands here even when the
+        // user is on another goal's screen, so the Dib reacts on the next Home open. Read from the ledger the deposit
+        // just wrote; no new chain read, no money call.
+        if (g && !p.walletError) {
+          const before = Math.min(1, (savedNim(g) - p.nim) / g.targetNim)
+          const real = (d) => d.nim > 0 && d.kind !== 'move' && d.kind !== 'withdraw'
+          const now = Date.now()
+          const wk = weekStart(now)
+          const firstDeposit = (g.deposits || []).filter(real).length === 1
+          const newWeek = listGoals(address).flatMap((x) => (x.deposits || []).filter(real))
+            .filter((d) => d.at && weekStart(new Date(d.at).getTime()) === wk).length === 1
+          for (const m of depositMoments({ before, after: progress(g), firstDeposit, newWeek })) {
+            enqueueMoment(m, { goalId: g.id, amount: m === 'deposit_done' ? p.nim : null })
+          }
+        }
         if (p.walletError) setRecovered({ nim: p.nim })
         else if (p.goalId === goalId) {
           setFlash({ nim: p.nim, tx: String(p.tx || '').slice(0, 6) })
@@ -282,6 +299,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     setProblem(null); setRecovered(null); setUnseen(false); setRpcDown(false)
     const nim = amountNim
     if (invalid || busy || pending.get(address) || switchPaused) return
+    playTick() // tap feel (4c): the onboarding tick on the Add press, silent when Sound is off
     setBusy(true)
     let st
     try {

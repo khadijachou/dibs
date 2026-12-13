@@ -5,6 +5,7 @@ import { getBlockNumber, isDemo, readStaker, unlock, walletNim } from './nimiq.j
 import { listGoals, savedNim, updateGoal } from './goals.js'
 import { toNim } from './config.js'
 import { DONE, sendGated, unlockStateOf } from './unlock.js'
+import { enqueueMoment } from './dibMoments.js'
 
 const started = (goal) => goal.status === 'unlocking' || goal.status === 'ready'
 const hasRemove = (goal) => (goal.unlockSteps || []).some((x) => x.step === 'remove')
@@ -64,6 +65,7 @@ export function settleGoal(address, goal, us, { paused = false } = {}) {
     } else {
       patch.status = 'ready'
       outcome = 'ready'
+      enqueueMoment('card_ready', { goalId: goal.id }) // Dib waves on the next Home show (4c); once per goal, no store = no-op
     }
   } else if (goal.status === 'ready' && (s === 'waiting' || s === 'ready' || s === 'remove')) {
     patch.status = 'unlocking' // the chain still holds NIM in the unlock: the card waits for it

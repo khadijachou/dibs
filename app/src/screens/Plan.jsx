@@ -10,6 +10,7 @@ import { usdToNim } from '../lib/price.js'
 import { targetUsdOf } from '../lib/readyState.js'
 import { poolName } from '../lib/pace.js'
 import { playPop } from '../lib/sound.js'
+import { enqueueMoment } from '../lib/dibMoments.js'
 import Num from '../components/Num.jsx'
 import { addDays, fmtDate, fmtNim, fmtUsd } from '../lib/format.js'
 import { startDayForDays, localDate, SHOW_DAYS } from '../lib/startBy.js'
@@ -205,6 +206,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const makeGoal = () => {
     playPop() // the Dibs! stamp, from this tap
     const goal = createGoal(address, { item, targetNim, deadline, brand: b, nimUsd: prices.nimUsd })
+    enqueueMoment('new_goal', { goalId: goal.id }) // Dib greets the new goal on the next Home show (4c)
     track('goal_created', { goalId: goal.id, brand: b?.key || undefined, itemId: item.id, usd: item.usd, weeks })
     if (giftFor) setGift(goal.id, { friendId: giftFor.id, name: giftFor.name, brandKey: key, state: 'claimed' })
     else if (occ) setTag(goal.id, occ) // v1.11.1 part 2: tag the goal with its occasion (never for a Friends gift)

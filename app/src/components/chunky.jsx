@@ -61,32 +61,40 @@ export function ProgressTrack({ percent = 0, color = '#E8482A', label, className
 
 // The milestone path: the fill reaches `percent`, with a node at each threshold. Passed = coral tick, next = coral
 // outline with its % in coral, later = muted %, last (100) = butter with the gift. States from lib/chunky.js.
-export function MilestonePath({ percent = 0, thresholds = MILESTONES, color = '#E8482A', className = '', ...rest }) {
+// pop: the thresholds crossed since Home last showed this goal (lib/dibMoments.js takePathCrossings). Each listed node
+// scales 0.6 -> 1.15 -> 1 and bursts eight coral/butter sparkles, once. Empty (the default, and always under reduced
+// motion) means no pop: the node just shows its state.
+export function MilestonePath({ percent = 0, thresholds = MILESTONES, color = '#E8482A', pop = [], className = '', ...rest }) {
   const w = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0))
   const nodes = milestoneNodes(percent, thresholds)
   return (
     <div className={`chunk-path${className ? ` ${className}` : ''}`} {...rest}>
       <div className="chunk-path-track"><i style={{ width: `${w}%`, background: color }} /></div>
-      {nodes.map(({ threshold, state }) => (
-        <div key={threshold} className={`chunk-node is-${state}`} style={{ left: `${threshold}%` }}>
-          <span>{state === 'last'
-            ? <Icon name="gift" size={18} stroke={2.4} />
-            : state === 'passed'
-              ? <Icon name="check" size={18} stroke={3} />
-              : `${threshold}%`}</span>
-        </div>
-      ))}
+      {nodes.map(({ threshold, state }) => {
+        const popping = pop.includes(threshold)
+        return (
+          <div key={threshold} className={`chunk-node is-${state}${popping ? ' chunk-node-pop' : ''}`} style={{ left: `${threshold}%` }}>
+            <span>{state === 'last'
+              ? <Icon name="gift" size={18} stroke={2.4} />
+              : state === 'passed'
+                ? <Icon name="check" size={18} stroke={3} />
+                : `${threshold}%`}</span>
+            {popping && <i className="chunk-spark" aria-hidden="true">{Array.from({ length: 8 }).map((_, k) => <b key={k} style={{ '--a': `${k * 45}deg` }} />)}</i>}
+          </div>
+        )
+      })}
     </div>
   )
 }
 
 // Dib with a speech bubble. layout 'side' (Dib left, tail points left) or 'big' (Dib below, tail points down).
 // text may carry a coral-highlighted part: pass a string, or a node (e.g. <>Steam is <b>68%</b> there</>).
-// voice is a sound key wired in 4c; here it is kept on the element for that later step.
-export function DibSays({ pose, text, layout = 'side', size = 104, voice, className = '', children }) {
+// art replaces the plain Mascot with a pose node when Dib reacts to a moment (Dibs 2.0 part 4c); pop plays the pose pop
+// (off under reduced motion). voice keeps the sound key on the element.
+export function DibSays({ pose, text, layout = 'side', size = 104, voice, art = null, pop = false, className = '', children }) {
   return (
-    <div className={`chunk-says chunk-says-${layout}${className ? ` ${className}` : ''}`} data-voice={voice || undefined} data-pose={pose || undefined}>
-      <span className="chunk-says-art" aria-hidden="true" style={{ height: size }}><Mascot className="chunk-says-m" /></span>
+    <div className={`chunk-says chunk-says-${layout}${pop ? ' chunk-says-pop' : ''}${className ? ` ${className}` : ''}`} data-voice={voice || undefined} data-pose={pose || undefined}>
+      <span className="chunk-says-art" aria-hidden="true" style={{ height: size }}>{art || <Mascot className="chunk-says-m" />}</span>
       <div className="chunk-says-bubble">
         <p className="chunk-says-line">{text}{children}</p>
       </div>

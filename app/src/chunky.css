@@ -81,6 +81,30 @@
   .chunk-btn:active, .chunk-chip:active { transition: none; }
 }
 
+/* ---- Dibs 2.0 part 4c: Dib reacts, the milestone pop, the sparkles. All display only. ---- */
+/* Dib reacting to a moment: the pose pops in (the bubble text switches with it). Off under reduced motion. */
+@keyframes dib-pop { 0% { transform: scale(.72); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.chunk-says-pop .chunk-says-art { animation: dib-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; transform-origin: bottom center; }
+.home-dib .dib { height: 100%; width: auto; display: block; }
+
+/* The milestone node just crossed: an overshoot scale, then eight coral/butter sparkles burst from its centre. */
+@keyframes chunk-node-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.chunk-node-pop span { animation: chunk-node-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.chunk-spark { position: absolute; left: 20px; top: 20px; width: 0; height: 0; pointer-events: none; }
+.chunk-spark b { position: absolute; left: 0; top: 0; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #e8482a; animation: chunk-spark .6s ease-out forwards; }
+.chunk-spark b:nth-child(even) { background: #ffc94d; }
+@keyframes chunk-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-22px) scale(.4); }
+}
+
+/* Lab "Dib moments" sample: one button per moment. */
+.lab-moments-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chunk-says-pop .chunk-says-art, .chunk-node-pop span, .chunk-spark b { animation: none; }
+}
+
 /* ============================================================================
    Dibs 2.0 part 4b: Home (hub) restyle. All display only. Edge/track colours
    come from the --chunk-* vars above, so both themes follow.

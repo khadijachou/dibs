@@ -16,6 +16,7 @@ import { fmtNim, fmtDate } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { brandGrad } from '../lib/brands.js'
 import { playPop, playGoalDone, playTing, playClink } from '../lib/sound.js'
+import { enqueueMoment } from '../lib/dibMoments.js'
 import DidYouKnow from '../components/DidYouKnow.jsx'
 import { giftOf, markSent as markGiftSent, sendSent, giftMessageError, giftCardValue, getEncKeys, deliverGift, markDelivered, sendDirectGift, deliverDirectGift, newGiftId, setGift, clearGift } from '../lib/gifts.js'
 import { getState as friendsState, userProfile } from '../lib/friends.js'
@@ -168,6 +169,7 @@ export default function Done({ goalId, mode, lab = null }) {
     playedRef.current = true
     if (wasShown(goalId)) return // reopened this session: everything at once, no entrance, no sound
     markShown(goalId)
+    enqueueMoment('card_redeemed', { goalId }) // Dib cheers the code on the next Home show (4c)
     if (reduced) return
     setEnter(true)
     playPop({ ifUnlocked: true }) // needs an earlier tap; the goal-reached chime lands after it (and after any card-flip reveal)
