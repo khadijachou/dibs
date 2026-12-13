@@ -54,7 +54,7 @@ h1, h2, h3, .title, .tile b, .pick b, .past b, .sec-head h3 { color: var(--cream
 .pill.fix { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
 .cat { color: #b6b2bf; } .cat.on { background: #fff; color: #15141a; border-color: #fff; }
 .chip { background: #2a2733; color: var(--cream); box-shadow: none; border: 1px solid #36323f; }
-.chip.sk::after { background: #35323f; }
+.bal-sk::after { background: #35323f; }
 .on-ink .chip { background: #2a2733; color: var(--cream); }
 .badge-demo { white-space: nowrap; }
 @keyframes light-up { to { color: var(--cream); } }
@@ -409,16 +409,23 @@ a.sheet-row { text-decoration: none; -webkit-tap-highlight-color: transparent; }
 @keyframes bigup-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet.bigup, .sheet-bg.bigup-bg { animation: none; } }
 
-/* Wave 2A: bottom tab bar (Goals, Stake, History, More), Stake, History, More. */
+/* Dibs 2.0 bottom tab bar (Home, Savings, History, Profile, More). Icons only (the label is the button's accessible
+   name and an sr-only span). The active tab sits in a 58x50 bordered box; no sliding pill. Bar = page background with
+   a 2px top edge. Active box look: light (base) coral-tint, dark (default) stronger. */
 .tabbar { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(480px, 100%); z-index: 8; display: flex;
-  background: rgba(21, 20, 26, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid #2b2834;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
-.tab { flex: 1; min-height: 52px; border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font: 600 var(--fs-label) var(--font-body); cursor: pointer; border-radius: 12px; }
-.tab.on { color: var(--gold); }
-.tab:active { background: #201e28; }
-.app.with-tabs { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
-.app.with-tabs .screen > .bottom { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  justify-content: space-around; background: var(--ground); border-top: 2px solid var(--chunk-edge);
+  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.tab { position: relative; width: 58px; height: 50px; border: 2px solid transparent; background: none; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.tab.on { border-color: #ff7a5c; background: #fff1ea; }
+:root:not([data-theme="light"]) .tab.on { border-color: #e8482a; background: rgba(232, 72, 42, .16); }
+.tab:not(.on):active { background: var(--chunk-track); }
+.tab-ico { display: flex; }
+.tab-ico svg { width: 32px; height: 32px; display: block; }
+/* The unread-news dot: a 10 px coral dot at the box's top right, ringed in the bar's background. */
+.tab > .news-dot { top: 6px; right: 8px; width: 10px; height: 10px; }
+.app.with-tabs { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.app.with-tabs .screen > .bottom { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 .app.with-tabs .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 
 .stake-hero { border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
@@ -1483,15 +1490,8 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 }
 
 /* ---- Part 5: UI polish (display only) ---- */
-/* 3) Tab bar: one pill behind the active tab's icon (components/ui.jsx useTabPill), sliding between tabs. */
-.tab-pill { position: absolute; left: 0; top: 0; width: 52px; height: 26px; border-radius: 13px; background: rgba(232, 72, 42, .18);
-  pointer-events: none; opacity: 0; z-index: 0; }
-.tab-pill.slide { transition: transform .25s cubic-bezier(.3, .7, .2, 1); }
-.tab { position: relative; z-index: 1; }
-
-/* Important news not opened yet (lib/newsSeen.js): a 9 px coral dot at the top right of the More icon and of the
-   More > What's new row icon, ringed in the background so it reads on the tab pill. Absolute: the icon and label do not move. */
-.tab-ico { position: relative; display: flex; }
+/* Important news not opened yet (lib/newsSeen.js): a coral dot at the top right of the More tab box and of the
+   More > What's new row icon, ringed in the background so it reads. Absolute, so the icon does not move. */
 .news-dot { position: absolute; top: -2px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--ground); pointer-events: none; }
 .sheet-row .si { position: relative; }
 .sheet-row .si .news-dot { top: 3px; right: 3px; box-shadow: 0 0 0 2px var(--navy-2); }
@@ -1539,7 +1539,6 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .lvl-streak-txt b { font-weight: 600; color: var(--cream); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab-pill.slide { transition: none; }
   .goal-card, .sheet-row, .bcell, .lvl-card, .quest-card, .rw-row, .card.unstake { transition: none; }
   .sheet-row:active, .bcell:active, .rw-row:active, .lvl-card:has(button:active),
   .goal-card:active, .quest-card:active, .card.unstake:active { transform: none; }
@@ -1879,9 +1878,6 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 
 /* v1.3.1 small improvements (base + dark; light overrides live in theme-light.css) */
 /* More header: the round theme button, a sun in dark (tap for light). */
-/* The balance pill is a button (opens Savings); it keeps the chip look (border from .chip), with a pressed state. */
-.chip.bal { font-family: inherit; -webkit-appearance: none; appearance: none; cursor: pointer; text-align: left; }
-.chip.bal:active { transform: scale(.97); }
 /* The ring on a Home goal card opens Details: an invisible button sized to the ring. */
 .ring-tap { display: block; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .ring-tap:active { transform: scale(.97); }
@@ -2445,8 +2441,10 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .dib-m svg { height: 100%; width: auto; }
 @keyframes ob2-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
 
-.ob2-bubble { position: relative; background: var(--card); border: 2px solid #34313f; border-radius: 20px; padding: 14px 16px;
-  font-family: var(--font-display); font-weight: 600; color: var(--cream); animation: ob2-bubble-pop .4s .55s both cubic-bezier(.34, 1.5, .64, 1); }
+/* The bubble skin (card background, edge border, radius, cream text) is shared with DibSays (chunky.css,
+   selector .chunk-says-bubble, .ob2-bubble). Here only the padding, label font and the pop-in animation. */
+.ob2-bubble { position: relative; padding: 14px 16px;
+  font-family: var(--font-display); font-weight: 600; animation: ob2-bubble-pop .4s .55s both cubic-bezier(.34, 1.5, .64, 1); }
 .ob2-dib-big .ob2-bubble { align-self: stretch; }
 .ob2-dib-side .ob2-bubble { flex: 1; margin-top: 8px; }
 @keyframes ob2-bubble-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
@@ -2480,11 +2478,9 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 }
 @keyframes ob2-cross { from { opacity: 0; } to { opacity: 1; } }
 
-/* The chunky primary button: raised 5 px with a darker edge, sinks when pressed. */
-.ob2-btn { width: 100%; height: 56px; border: 0; border-radius: 16px; background: var(--gold); color: #fff6ec;
-  font-family: var(--font-display); font-weight: 700; font-size: 17px; cursor: pointer; box-shadow: 0 5px 0 #b02a10; }
-.ob2-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
-.ob2-btn:disabled { background: #3a3744; color: #8f8a9c; box-shadow: 0 5px 0 #262330; cursor: default; }
+/* The chunky primary button: its coral skin, edge and press are shared with ChunkyButton primary (chunky.css,
+   selector .chunk-btn-primary, .ob2-btn). Here only its onboarding size (full width, 56 px, 17 px label). */
+.ob2-btn { width: 100%; height: 56px; cursor: pointer; font-family: var(--font-display); font-size: 17px; }
 .ob2-secondary { height: 44px; width: 100%; border: 0; background: none; color: var(--muted); font: 600 var(--fs-strong)/1 var(--font-display); cursor: pointer; }
 .ob2-bottom { align-items: stretch; }
 

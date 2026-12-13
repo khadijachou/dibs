@@ -1,0 +1,82 @@
+/* Dibs 2.0 chunky components (components/chunky.jsx): bordered pieces that sit on a solid bottom edge, from the
+   Home v2 reference. Edge and track colours switch per theme; everything else is brand tokens. Display only.
+   Loaded after theme-dark.css and before theme-light.css (main.jsx), so the light theme's :where() overrides win. */
+
+/* Edge (the solid bottom line) and track (the groove a fill runs in). Default = light; dark (the default look,
+   :not light) overrides. Same pattern as the reference's --pvh-edge / --pvh-track. */
+:root { --chunk-edge: #e6dccf; --chunk-track: #efe6da; }
+:root:not([data-theme="light"]) { --chunk-edge: #34313f; --chunk-track: #2f2c38; }
+
+/* ---- Card: 2px border, a solid 4px bottom edge (no blur), radius 20. ---- */
+.chunk-card { border: 2px solid var(--chunk-edge); background: var(--card); border-radius: 20px; box-shadow: 0 4px 0 var(--chunk-edge); }
+
+/* ---- Buttons: raised on an edge, sink onto it when pressed (80 ms). ---- */
+.chunk-btn { width: 100%; border: 0; cursor: pointer; font-family: var(--font-display); display: inline-flex; align-items: center; justify-content: center; gap: 8px; } /* size: the body's 16 px, like the other buttons */
+.chunk-btn.s52 { height: 52px; }
+.chunk-btn.s56 { height: 56px; }
+/* Primary (coral). One source shared with onboarding's chunky button (.ob2-btn). */
+.chunk-btn-primary, .ob2-btn { background: var(--gold); color: #fff6ec; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #b02a10; }
+.chunk-btn-primary:active:not(:disabled), .ob2-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-primary:disabled, .ob2-btn:disabled { background: #3a3744; color: #8f8a9c; box-shadow: 0 5px 0 #262330; cursor: default; }
+/* Secondary: card background, edge-coloured border and edge. */
+.chunk-btn-secondary { background: var(--card); color: var(--cream); border: 2px solid var(--chunk-edge); border-radius: 16px; font-weight: 600; box-shadow: 0 5px 0 var(--chunk-edge); }
+.chunk-btn-secondary:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-secondary:disabled { color: var(--muted); cursor: default; opacity: .55; }
+/* Dashed: outline only, coral text, no edge, transparent. */
+.chunk-btn-dashed { background: transparent; color: var(--gold); border: 2px dashed var(--chunk-edge); border-radius: 16px; font-weight: 700; box-shadow: none; }
+.chunk-btn-dashed:active:not(:disabled) { transform: translateY(2px); transition: transform 80ms; }
+.chunk-btn-dashed:disabled { color: var(--muted); cursor: default; opacity: .55; }
+
+/* ---- Chip: logo tile, label and value. Selected = coral border and value, with an 8% coral tint. ---- */
+.chunk-chip { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 12px 0 6px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-body) var(--font-display); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.chunk-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-chip-logo { width: 30px; height: 30px; flex: 0 0 auto; display: block; }
+.chunk-chip-logo .blogo { width: 30px; height: 30px; border-radius: 9px; }
+.chunk-chip-lab { font-weight: 600; }
+.chunk-chip-val { color: var(--muted); font-weight: 700; }
+.chunk-chip.on { border-color: var(--gold); box-shadow: 0 3px 0 #b02a10; background: color-mix(in srgb, #e8482a 8%, var(--card)); }
+.chunk-chip.on .chunk-chip-val { color: var(--gold); }
+
+/* ---- StatItem: icon tile, value, optional muted second value. No border (header). ---- */
+.chunk-stat { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 2px; border: 0; background: transparent; color: var(--cream); cursor: pointer; }
+.chunk-stat-tile { display: grid; place-items: center; flex: 0 0 auto; }
+.chunk-stat-val { display: inline-flex; align-items: baseline; gap: 5px; }
+.chunk-stat-val b { font: 700 var(--fs-strong) var(--font-display); }
+.chunk-stat-val em { font: 500 var(--fs-meta) var(--font-body); font-style: normal; color: var(--muted); }
+/* Header tiles: a mint square (weeks saved) and a generic gold coin (balance). */
+.chunk-tile-mint { width: 26px; height: 26px; border-radius: 8px; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.chunk-coin { width: 22px; height: 22px; border-radius: 50%; background: #ffc94d; box-shadow: inset 0 0 0 3px #e8a92a, 0 2px 0 #c99a1e; }
+
+/* ---- ProgressTrack: a groove with a fill carrying a soft top highlight, optional centred label. ---- */
+.chunk-track { position: relative; height: 10px; border-radius: 99px; background: var(--chunk-track); overflow: hidden; }
+.chunk-track:has(.chunk-track-lab) { height: 18px; }
+.chunk-track-fill { display: block; height: 100%; border-radius: 99px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25); }
+.chunk-track-lab { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 var(--fs-label) var(--font-display); color: var(--cream); }
+
+/* ---- MilestonePath: the track with a node at each threshold (lib/chunky.js states). ---- */
+.chunk-path { position: relative; height: 52px; margin: 8px 18px 14px 14px; }
+.chunk-path-track { position: absolute; left: 0; right: 0; top: 22px; height: 10px; border-radius: 99px; background: var(--chunk-track); overflow: hidden; }
+.chunk-path-track i { display: block; height: 100%; border-radius: 99px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25); }
+.chunk-node { position: absolute; top: 6px; transform: translateX(-50%); }
+.chunk-node span { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); color: var(--muted); font: 700 var(--fs-label) var(--font-display); }
+.chunk-node.is-passed span { background: #e8482a; border-color: #e8482a; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; }
+.chunk-node.is-next span { border-color: #e8482a; color: #e8482a; }
+.chunk-node.is-last span { background: #ffc94d; border-color: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+
+/* ---- DibSays: Dib with a speech bubble. Bubble skin shared with onboarding's bubble (.ob2-bubble). ---- */
+.chunk-says { display: flex; gap: 10px; }
+.chunk-says-side { flex-direction: row; align-items: flex-end; }
+.chunk-says-big { flex-direction: column-reverse; align-items: center; }
+.chunk-says-art { flex: 0 0 auto; display: grid; place-items: end center; }
+.chunk-says-m { height: 100%; width: auto; display: block; }
+.chunk-says-bubble, .ob2-bubble { background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 20px; color: var(--cream); }
+.chunk-says-bubble { position: relative; flex: 1; padding: 12px 14px; }
+.chunk-says-line { margin: 0; font: 600 var(--fs-strong)/1.35 var(--font-display); }
+.chunk-says-line b { color: var(--gold); }
+/* The tail points at Dib: left (side) or down (big). */
+.chunk-says-side .chunk-says-bubble::after { content: ""; position: absolute; left: -9px; bottom: 16px; width: 14px; height: 14px; background: var(--card); border-left: 2px solid var(--chunk-edge); border-bottom: 2px solid var(--chunk-edge); transform: rotate(45deg); border-bottom-left-radius: 3px; }
+.chunk-says-big .chunk-says-bubble::after { content: ""; position: absolute; left: 50%; margin-left: -7px; bottom: -9px; width: 14px; height: 14px; background: var(--card); border-right: 2px solid var(--chunk-edge); border-bottom: 2px solid var(--chunk-edge); transform: rotate(45deg); border-bottom-right-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chunk-btn:active, .chunk-chip:active { transition: none; }
+}

@@ -47,6 +47,22 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* Header */
 .header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px 8px; }
+/* A long (7-digit) balance is tight when the row is narrow (320-360 px) or when a side button (back, or the
+   fullscreen button inside Nimiq Pay) takes ~44 px. The fiat has already hidden (useValueFits); trim the rest so
+   the lockup, weeks and balance still fit. The last step is the lockup mascot dropping to 36 px, never below. */
+@media (max-width: 384px) { .header { gap: 5px; padding-left: 6px; padding-right: 10px; } }
+.header:has(.icon-btn) { gap: 5px; padding-right: 10px; }
+.header:has(.icon-btn) .lockup-m { height: 36px; }
+.header:has(.icon-btn) .hstats { gap: 2px; }
+.header:has(.icon-btn) .hstats .chunk-stat { gap: 4px; padding: 0 1px; }
+@media (max-width: 384px) {
+  .header .lockup-m { height: 36px; }
+  .hstats { gap: 2px; }
+  .hstats .chunk-stat { gap: 4px; padding: 0 1px; }
+}
+/* The Demo badge is a desktop/testing affordance only (never shown inside Nimiq Pay). Below 340 px a 7-digit
+   balance needs its room, so drop it there; the lockup, weeks and balance keep their place. */
+@media (max-width: 340px) { .header .badge-demo { display: none; } }
 .header h1 { flex: 1; margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.012em; line-height: 1; }
 .header h1 .mark { color: var(--gold); }
 .icon-btn { width: 44px; height: 44px; border: 0; background: transparent; border-radius: 22px; display: grid; place-items: center; cursor: pointer; }
@@ -142,15 +158,19 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .lockup { display: flex; align-items: flex-end; gap: 6px; }
 .lockup-m { height: 44px; width: auto; display: block; }
 .lockup-w.wordmark { height: 25px; margin-bottom: 3px; }
-.chip.sk { color: transparent; position: relative; min-width: 96px; }
-.chip.sk::after { content: ""; position: absolute; inset: 9px 12px; border-radius: 6px; background: #eee9e1; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .5 } }
 .on-ink .chip { background: var(--navy-2); color: var(--ground); box-shadow: none; }
-/* Header balance value ("25,145 NIM · $6.05", components/ui.jsx Header). .bal-m is the hidden copy of the final
-   value the fit check measures; it takes no room and is never read aloud. */
-.chip.bal { position: relative; }
-.chip.bal .bal-v { font-weight: 500; opacity: .7; }
-.chip.bal .bal-m { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: pre; font-weight: 500; }
+/* Header stats (components/ui.jsx Header, built on StatItem): weeks saved (mint) and the balance (gold coin), no
+   pill border. .bal-m is the hidden copy of the final balance value the fit check measures; it takes no room and is
+   never read aloud. .bal-v is the fiat next to the NIM, hidden first when the row is tight (useValueFits). */
+.hstats { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.hstats .chunk-stat:active { transform: scale(.96); }
+.hstat-weeks .chunk-stat-val b { color: var(--teal); }
+.hstat-bal .chunk-stat-val { position: relative; }
+.hstat-bal .bal-v { font-weight: 500; color: var(--muted); }
+.hstat-bal .bal-m { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: pre; font-weight: 500; }
+.bal-sk { color: transparent; position: relative; }
+.bal-sk::after { content: ""; position: absolute; inset: 3px 0; border-radius: 6px; background: #eee9e1; animation: pulse 1.2s ease-in-out infinite; }
 .btn small { display: block; font: 500 var(--fs-label) var(--font-body); opacity: .9; margin-top: 2px; }
 .btn.tall { height: auto; min-height: 56px; padding: 10px 18px; }
 .sec-label { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0; }

@@ -11,6 +11,9 @@ import { host } from '../lib/nimiq.js'
 import { useUnreadNews } from '../lib/newsSeen.js'
 import { getTheme, THEME_EVENT } from '../lib/theme.js'
 import { MASCOT, WORDMARK } from './logoArt.js'
+import { StatItem } from './chunky.jsx'
+import { listGoals } from '../lib/goals.js'
+import { insights } from '../lib/insights.js'
 import FullscreenSheet from './FullscreenSheet.jsx'
 
 const PATHS = {
@@ -66,51 +69,27 @@ const TABS = [
 ]
 export const TAB_ROUTES = TABS.map((x) => x.route)
 
-// The pill behind the active tab's icon: measured on the icon (not the label), slides to the new tab (250 ms, like
-// the catalogue chip highlight). The first placement and reduced motion jump.
-const PILL_W = 52
-const PILL_H = 26
-function useTabPill(current) {
-  const bar = useRef(null)
-  const pill = useRef(null)
-  const placed = useRef(false)
-  useLayoutEffect(() => {
-    const place = () => {
-      const nav = bar.current
-      const icon = nav?.querySelector('.tab.on svg')
-      const el = pill.current
-      if (!nav || !el) return
-      if (!icon) { el.style.opacity = '0'; return }
-      const n = nav.getBoundingClientRect()
-      const r = icon.getBoundingClientRect()
-      const x = r.left - n.left + r.width / 2 - PILL_W / 2
-      const y = r.top - n.top + r.height / 2 - PILL_H / 2
-      el.classList.toggle('slide', placed.current)
-      el.style.transform = `translate(${x}px, ${y}px)`
-      el.style.opacity = '1'
-      placed.current = true
-    }
-    place()
-    const onResize = () => { placed.current = false; place() }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [current])
-  return { bar, pill }
+// The five tab glyphs, each a filled 32 px drawing (home-v2-reference.jsx TI), keyed by route (savings = Stake).
+// Coloured like the app icon, so the same in both themes. Decorative: the button carries the accessible name.
+const TAB_ICONS = {
+  home: <svg viewBox="0 0 32 32"><path d="M4 15.5 16 5l12 10.5V27a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#E8482A" /><path d="M4 15.5 16 5l12 10.5" fill="none" stroke="#B02A10" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /><rect x="12.5" y="18" width="7" height="11" rx="2" fill="#FFF6EC" /></svg>,
+  stake: <svg viewBox="0 0 32 32"><ellipse cx="16" cy="24" rx="10" ry="4" fill="#C99A1E" /><rect x="6" y="18" width="20" height="6" fill="#C99A1E" /><ellipse cx="16" cy="18" rx="10" ry="4" fill="#FFC94D" /><ellipse cx="16" cy="15" rx="10" ry="4" fill="#C99A1E" /><rect x="6" y="9" width="20" height="6" fill="#C99A1E" /><ellipse cx="16" cy="9" rx="10" ry="4" fill="#FFD976" /><ellipse cx="16" cy="9" rx="5" ry="1.8" fill="#C99A1E" opacity=".45" /></svg>,
+  history: <svg viewBox="0 0 32 32"><circle cx="16" cy="16.5" r="12" fill="#15896A" /><circle cx="16" cy="16.5" r="8.5" fill="#E2F3EC" /><path d="M16 11v6l4 2.5" fill="none" stroke="#15896A" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  profile: <svg viewBox="0 0 32 32"><circle cx="16" cy="11.5" r="6.5" fill="#FF7A5C" /><path d="M4.5 28c1-6.5 5.6-10 11.5-10s10.5 3.5 11.5 10z" fill="#FF7A5C" /><path d="M8 27.5c1.3-4.3 4.4-6.4 8-6.4" fill="none" stroke="#FFF1EA" strokeWidth="2" strokeLinecap="round" opacity=".7" /></svg>,
+  more: <svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="7" fill="#8E86A0" /><circle cx="10" cy="16" r="2.6" fill="#FFF6EC" /><circle cx="16" cy="16" r="2.6" fill="#FFF6EC" /><circle cx="22" cy="16" r="2.6" fill="#FFF6EC" /></svg>,
 }
 
 export function TabBar({ current }) {
   const { t, reset } = useApp()
-  const { bar, pill } = useTabPill(current)
   const unread = useUnreadNews() // important news not opened yet: a coral dot on the More icon
   return (
-    <nav className="tabbar" aria-label={t('tabs_label')} ref={bar}>
-      <i className="tab-pill" ref={pill} aria-hidden="true" />
+    <nav className="tabbar" aria-label={t('tabs_label')}>
       {TABS.map((x) => (
-        <button type="button" key={x.route} className={`tab${x.route === current ? ' on' : ''}`} aria-current={x.route === current ? 'page' : undefined}
+        <button type="button" key={x.route} className={`tab${x.route === current ? ' on' : ''}`} aria-label={t(x.label)} aria-current={x.route === current ? 'page' : undefined}
           onClick={() => { if (x.route !== current) { reset(x.route); window.scrollTo(0, 0) } }}>
-          <span className="tab-ico"><Icon name={x.icon} size={22} stroke={x.icon === 'tabMore' ? 2.6 : 1.9} />
-            {x.route === 'more' && unread && <i className="news-dot" aria-hidden="true" />}</span>
-          <span>{t(x.label)}</span>
+          <span className="tab-ico" aria-hidden="true">{TAB_ICONS[x.route]}</span>
+          {x.route === 'more' && unread && <i className="news-dot" aria-hidden="true" />}
+          <span className="sr-only">{t(x.label)}</span>
           {x.route === 'more' && unread && <span className="sr-only">{t('news_new')}</span>}
         </button>
       ))}
@@ -319,7 +298,7 @@ const onTheme = (cb) => { window.addEventListener(THEME_EVENT, cb); return () =>
 export const useThemeLook = () => useSyncExternalStore(onTheme, getTheme, () => 'dark')
 
 export function Header({ onBack, onInk = false, langChip = false }) {
-  const { t, balance, demo, lang, reset, isBlocked } = useApp()
+  const { t, balance, demo, lang, reset, isBlocked, go, address } = useApp()
   // The balance pill opens Savings from any screen that shows it; on Savings itself it does nothing visible.
   // While a Nimiq Pay request is open (a deposit, an unlock step, a payment) back is blocked, so the pill is too:
   // leaving the waiting screen would strand the deposit (the goal never records it, dibs:pending stays).
@@ -329,6 +308,10 @@ export function Header({ onBack, onInk = false, langChip = false }) {
     try { name = window.history.state?.route?.name } catch { /* no history state */ }
     if (name !== 'stake') { reset('stake'); window.scrollTo(0, 0) }
   }
+  // Weeks saved out of the last 8 (lib/insights.js), read from the ledger. Taps to Insights, the same destination
+  // as the Savings and recap links; blocked while a Nimiq Pay request is open, like the balance.
+  const weeksSaved = insights(listGoals(address), Date.now()).weeksSaved
+  const openInsights = () => { if (isBlocked?.()) return; go('insights') }
   const balanceShown = useCountUp(balance)
   const fs = useFullscreen()
   const [fsAsk, setFsAsk] = useState(false)
@@ -352,15 +335,22 @@ export function Header({ onBack, onInk = false, langChip = false }) {
       </div>
       {demo && <span className="badge-demo">{t('demo')}</span>}
       {langChip && <LangChip />}
-      {balance == null
-        ? <span className="chip sk" aria-label={t('goal_reading')}>000,000 NIM</span>
-        : (
-          <button type="button" className="chip bal" aria-label={t('balance_open')} onClick={openSavings}>
-            {fmtNim(Math.round(balanceShown), lang)} NIM
-            {valueShown && <span className="bal-v"><span aria-hidden="true">{' · '}</span>{valueShown}</span>}
-            {finalValue && <span className="bal-m" aria-hidden="true">{' · '}{finalValue}</span>}
-          </button>
-        )}
+      <div className="hstats">
+        <StatItem className="hstat-weeks" onClick={openInsights} aria-label={t('recap_weeks', { n: weeksSaved })}
+          tile={<span className="chunk-tile-mint"><Icon name="calendar" size={17} stroke={2.6} /></span>} value={weeksSaved} />
+        {balance == null
+          ? <StatItem className="hstat-bal" aria-label={t('goal_reading')}
+              tile={<span className="chunk-coin" />} value={<span className="bal-sk">000,000 NIM</span>} />
+          : (
+            <StatItem className="hstat-bal" onClick={openSavings} aria-label={t('balance_open')}
+              tile={<span className="chunk-coin" />}
+              value={<>
+                {fmtNim(Math.round(balanceShown), lang)} NIM
+                {valueShown && <span className="bal-v">{' · '}{valueShown}</span>}
+                {finalValue && <span className="bal-m" aria-hidden="true">{' · '}{finalValue}</span>}
+              </>} />
+          )}
+      </div>
       {/* Only inside Nimiq Pay, and hidden in full screen: Nimiq Pay shows its own exit button there. */}
       {fs.supported && !fs.on && (
         <button type="button" className="icon-btn fs-btn" aria-label={t('fs_btn')} onClick={() => setFsAsk(true)}><Icon name="expand" size={20} /></button>

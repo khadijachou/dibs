@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 
 const SRC = new URL('../', import.meta.url)
-const CSS = ['styles.css', 'theme-dark.css', 'theme-light.css']
+const CSS = ['styles.css', 'theme-dark.css', 'theme-light.css', 'chunky.css']
 const read = (f) => readFileSync(new URL(f, SRC), 'utf8')
 
 // Rules as { file, selector, body } (comments removed; @media and @keyframes blocks are walked into).
