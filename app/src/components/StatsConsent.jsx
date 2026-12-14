@@ -2,6 +2,7 @@
 // Nothing is sent until the user taps Share stats (lib/stats.js). No pre-ticked choice anywhere.
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
+import { Icon } from './ui.jsx'
 import { consent, numbersPageUrl, publicNumbers, setConsent } from '../lib/stats.js'
 import { fmtNim } from '../lib/format.js'
 
@@ -38,10 +39,17 @@ export function StatsSetting() {
   const { t } = useApp()
   const [on, setOn] = useState(() => consent() === 'yes')
   const toggle = () => { const next = !on; setConsent(next ? 'yes' : 'no'); setOn(next) }
+  // Dibs 2.0 part 20: the Preferences Privacy row in the reading-pages style (a grey chart tile, the "See Dibs in
+  // numbers" link in mint). Display only: the toggle keeps its role, label and handler; consent still sends nothing
+  // until the switch is turned on (lib/stats.js).
   return (
-    <div className="set-row stats-row">
-      <span><b>{t('stats_setting')}</b><small>{t('stats_setting_sub')}</small><a className="sc-link" href={numbersPageUrl()} target="_blank" rel="noopener noreferrer">{t('bj_numbers')} ›</a></span>
-      <button type="button" role="switch" aria-checked={on} aria-label={t('stats_setting')} className={`switch${on ? ' on' : ''}`} onClick={toggle}><i /></button>
+    <div className="rd-row">
+      <span className="rd-tile grey" aria-hidden="true"><Icon name="chart" size={20} stroke={2.4} /></span>
+      <span className="rd-row-tx">
+        <b>{t('stats_setting')}</b><small>{t('stats_setting_sub')}</small>
+        <a className="rd-numbers" href={numbersPageUrl()} target="_blank" rel="noopener noreferrer">{t('bj_numbers')} ›</a>
+      </span>
+      <button type="button" role="switch" aria-checked={on} aria-label={t('stats_setting')} className={`rd-sw${on ? ' on' : ''}`} onClick={toggle}><i /></button>
     </div>
   )
 }

@@ -117,6 +117,8 @@ const EXCEPTIONS = {
   '.unl2-h1': 'the Unlock title: 28 px Poppins 700 (Dibs 2.0 part 17, above the 26 title token, this screen only)',
   '.unl2-change': 'the What changes rows: 14.5 px Poppins 600 (Dibs 2.0 part 17, between body 14 and strong 15)',
   '.title.pay-title': 'the Redeem title: 28 px Poppins 700 (Dibs 2.0 part 18, above the 26 title token, this screen only)',
+  '.rd-title': 'the reading-pages title: 28 px Poppins 800 (Dibs 2.0 part 20, above the 26 title token, these screens only)',
+  '.rd-legal-short p': 'the Privacy/Terms short-version sentence: 16 px Poppins 600 (Dibs 2.0 part 20, between strong 15 and heading 18)',
   '.pay2-node': GLYPH, // the step path node digit: 16 px Poppins 700 inside a 44x42 tile (Dibs 2.0 part 18)
   '.pay2-brand-name': 'the Redeem card brand name: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',
   '.pay2-price': 'the Redeem card price: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',

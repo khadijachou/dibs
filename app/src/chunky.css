@@ -860,3 +860,156 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 /* Light theme: the coral title keeps #e8482a; butter text needs the readable shade; the disabled edge lightens. */
 :where(:root[data-theme="light"]) .pay2-rows .extra b, :where(:root[data-theme="light"]) .pay2-moved { color: #906607; }
 :where(:root[data-theme="light"]) .chunk-btn.pay2-btn:disabled { box-shadow: 0 5px 0 #e0d5c6; }
+
+/* ============================================================================
+   Dibs 2.0 part 20: the reading pages (Preferences, Your accounts, FAQ, What's
+   new, Privacy, Terms) in the 2.0 style. Display only. Shared template first,
+   then one block per page. Edge/track colours from the --chunk-* vars so both
+   themes follow; coral, mint, butter and grey are brand tokens. The few light
+   swaps follow at the end. The six screens lay their blocks out in normal flow
+   (vertical margins collapse) so the title/heading spacing is exact.
+   ============================================================================ */
+
+/* ---- Shared template ---- */
+.screen:has(.rd-title) { display: block; }
+.rd-title { margin: 4px 0 14px; font: 800 28px/1.12 var(--font-display); letter-spacing: -.01em; color: var(--cream); }
+.rd-gh { margin: 18px 0 8px; font: 700 var(--fs-meta)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+/* Icon tiles: 36 px, radius 11, a solid 2 px edge. White icons (ink on butter). */
+.rd-tile { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff6ec; }
+.rd-tile.coral { background: #e8482a; box-shadow: 0 2px 0 #b02a10; }
+.rd-tile.mint { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.rd-tile.butter { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.rd-tile.grey { background: #8a8494; box-shadow: 0 2px 0 #6b6676; }
+
+/* Card rows: split by a 2 px edge divider (70% opacity), 14 px inset from the card padding. */
+.chunk-card.rd-card { padding: 0 14px; }
+.rd-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; }
+.rd-row + .rd-row { border-top: 2px solid color-mix(in srgb, var(--chunk-edge) 70%, transparent); }
+.rd-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-row-tx > b { font: 600 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.rd-row-tx > small { font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--muted); }
+.rd-row.rd-row-col { flex-direction: column; align-items: stretch; gap: 12px; }
+.rd-row-top { display: flex; align-items: center; gap: 12px; }
+.rd-row-link { cursor: pointer; }
+.rd-row-link:active { opacity: .7; }
+.rd-row-link .chev { color: var(--muted); font-size: var(--fs-heading); line-height: 1; }
+
+/* Segmented choices become separate chunky buttons: 40 px, radius 12, 2 px edge, gap 6. */
+.rd-seg { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+/* The right-aligned Language seg holds 2-letter codes: keep its buttons compact so the row label fits at 320 px. */
+.rd-seg:not(.rd-seg-full) { gap: 5px; }
+.rd-seg:not(.rd-seg-full) .rd-choice { width: 36px; padding: 0; }
+.rd-seg.rd-seg-full { display: flex; width: 100%; }
+.rd-seg.rd-seg-full .rd-choice { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+.rd-choice { height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 700 var(--fs-body) var(--font-display); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.rd-choice:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.rd-choice.on { border-color: #e8482a; color: #e8482a; box-shadow: 0 3px 0 #b02a10; background: rgba(232, 72, 42, .14); }
+.rd-choice-ico { display: inline-flex; flex: 0 0 auto; }
+
+/* Toggle: 56 x 34 track, mint on with a bottom inset, a white 28 px knob. Same role / label / handler as before. */
+.rd-sw { position: relative; flex: 0 0 auto; width: 56px; height: 34px; border: 0; padding: 0; border-radius: 999px; background: var(--chunk-track); cursor: pointer; transition: background 120ms; }
+.rd-sw.on { background: #15896a; box-shadow: inset 0 -3px 0 #0e6a51; }
+.rd-sw i { position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .15); transition: transform 120ms; }
+.rd-sw.on i { transform: translateX(22px); }
+
+/* Sound: the test button is a small chunky icon button beside the toggle. "See Dibs in numbers" stays, mint bold. */
+.rd-sound-ctl { display: inline-flex; align-items: center; gap: 8px; }
+.rd-sound-test { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); display: grid; place-items: center; cursor: pointer; }
+.rd-sound-test:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.rd-numbers { display: inline-block; margin-top: 4px; font: 700 var(--fs-meta) var(--font-display); color: #2bc48f; text-decoration: none; }
+
+/* ---- Your accounts ---- */
+.rd-acc-dib { margin: 6px 0 18px; }
+.rd-acc-list { margin: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+.chunk-card.rd-acc { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.rd-acc-logo { flex: 0 0 44px; width: 44px; height: 44px; }
+.rd-acc-logo .blogo { width: 44px; height: 44px; border-radius: 12px; }
+.rd-acc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-acc-top { display: flex; align-items: center; gap: 8px; }
+.rd-acc-np { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rd-acc-np b { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.rd-acc-pill { padding: 2px 9px; border-radius: 999px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.5 var(--font-display); }
+.rd-acc-change { flex: 0 0 auto; border: 0; background: none; padding: 4px 2px; color: var(--gold); font: 700 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-acc-main small { font: 400 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); margin-top: 1px; }
+.rd-acc-add { margin: 0; }
+.chunk-card.rd-region { margin: 16px 0 0; padding: 16px; }
+.rd-region-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.rd-region-head h3 { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: var(--cream); }
+.rd-region > p { margin: 0 0 12px; font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--muted); }
+.rd-region-email { display: inline-block; max-width: 100%; overflow-wrap: anywhere; text-align: left; border: 0; padding: 8px 12px; border-radius: 10px; background: var(--chunk-track); color: var(--cream); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-region-email:active { opacity: .6; }
+
+/* ---- FAQ: each question a chunky row (native <details>/<summary> toggle, unchanged), the open one mint-bordered. ---- */
+.rd-faq-list { margin: 14px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.rd-faq { border: 2px solid var(--chunk-edge); border-radius: 18px; background: var(--card); box-shadow: 0 4px 0 var(--chunk-edge); }
+.rd-faq[open] { border-color: #15896a; box-shadow: 0 4px 0 #0e6a51; }
+.rd-faq-q { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.rd-faq-q::-webkit-details-marker { display: none; }
+.rd-faq-badge { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff6ec; font: 700 var(--fs-strong)/1 var(--font-display); }
+.rd-faq.tone-0 .rd-faq-badge { background: #e8482a; box-shadow: 0 2px 0 #b02a10; }
+.rd-faq.tone-1 .rd-faq-badge { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.rd-faq.tone-2 .rd-faq-badge { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.rd-faq-qt { flex: 1; min-width: 0; font: 700 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.rd-faq-pm { position: relative; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--chunk-edge); background: var(--card); }
+.rd-faq-pm::before, .rd-faq-pm::after { content: ""; position: absolute; left: 50%; top: 50%; background: var(--muted); border-radius: 2px; }
+.rd-faq-pm::before { width: 12px; height: 2.4px; transform: translate(-50%, -50%); }
+.rd-faq-pm::after { width: 2.4px; height: 12px; transform: translate(-50%, -50%); }
+.rd-faq[open] .rd-faq-pm { border-color: #15896a; }
+.rd-faq[open] .rd-faq-pm::before { background: #15896a; }
+.rd-faq[open] .rd-faq-pm::after { display: none; }
+.rd-faq-a { margin: 0; padding: 2px 16px 14px 44px; font: 400 var(--fs-body)/1.55 var(--font-body); color: var(--muted); }
+
+/* ---- What's new: a mint "on v…" pill, then the releases on a vertical path. ---- */
+.rd-news { display: flex; flex-direction: column; gap: 14px; }
+.rd-news-on { align-self: flex-start; margin: 0; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(21, 137, 106, .12); color: #2bc48f; font: 700 var(--fs-meta) var(--font-display); }
+.rd-news-on i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.rd-news-tl { list-style: none; margin: 0; padding: 0; position: relative; }
+.rd-news-tl::before { content: ""; position: absolute; left: 15px; top: 12px; bottom: 12px; width: 4px; border-radius: 2px; background: var(--chunk-track); }
+.rd-news-rel { position: relative; padding-left: 46px; }
+.rd-news-rel + .rd-news-rel { margin-top: 14px; }
+.rd-news-node { position: absolute; left: 17px; top: 6px; transform: translateX(-50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; z-index: 1; background: var(--card); border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); color: var(--muted); }
+.rd-news-rel.current .rd-news-node { background: #e8482a; border-color: #e8482a; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .2); }
+.chunk-card.rd-news-card { padding: 12px 14px; }
+.rd-news-rel.current .rd-news-card { border-color: #e8482a; box-shadow: 0 4px 0 #b02a10; }
+.rd-news-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.rd-news-when { display: inline-flex; align-items: center; gap: 8px; }
+.rd-news-pill { padding: 3px 9px; border-radius: 999px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.4 var(--font-display); }
+.rd-news-rel.current .rd-news-pill { background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+.rd-news-date { color: var(--muted); font: 500 var(--fs-meta) var(--font-body); }
+.rd-news-date.solo { font-weight: 600; }
+.rd-news-new { margin-left: auto; padding: 3px 9px; border-radius: 999px; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; font: 700 var(--fs-label)/1.4 var(--font-display); }
+.rd-news-items { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.rd-news-items li { font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--cream); }
+.rd-news-more { margin: 2px 0 0; }
+
+/* ---- Privacy and Terms ---- */
+.rd-legal { display: flex; flex-direction: column; gap: 12px; }
+.rd-legal-updated { margin: 0; color: var(--muted); font: 500 var(--fs-meta) var(--font-body); }
+.rd-legal-short { padding: 16px; border-radius: 18px; background: #15896a; box-shadow: 0 4px 0 #0e6a51; }
+.rd-legal-short-lab { display: block; margin-bottom: 6px; font: 800 var(--fs-meta) var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: #fff6ec; opacity: .85; }
+.rd-legal-short p { margin: 0; font: 600 16px/1.4 var(--font-display); color: #fff6ec; }
+.rd-legal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-legal-chip { padding: 8px 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-legal-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-card.rd-legal-sec { padding: 16px; scroll-margin-top: calc(var(--fs-inset, 0px) + 12px); }
+.rd-legal-sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rd-legal-sec-head h3 { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: var(--cream); }
+.rd-legal-sec > p { margin: 0; font: 400 var(--fs-body)/1.55 var(--font-body); color: var(--cream); }
+.rd-legal-sec.legal-friends { gap: 12px; }
+.rd-legal-sec.legal-friends .lf-grp { display: flex; flex-direction: column; gap: 4px; }
+.rd-legal-sec.legal-friends .lf-lead { color: var(--cream); font-weight: 600; font-size: var(--fs-body); line-height: var(--lh-body); }
+.rd-legal-sec.legal-friends .lf-list { margin: 0; padding-left: 18px; list-style: disc; color: var(--cream); }
+.rd-legal-sec.legal-friends .lf-list li { font-size: var(--fs-body); line-height: var(--lh-body); }
+.rd-legal-sec.legal-friends .lf-list li + li { margin-top: 4px; }
+.rd-legal-sec.legal-friends .lf-grp p { margin: 0; font: 400 var(--fs-body)/1.55 var(--font-body); color: var(--cream); }
+.rd-legal-foot { margin: 2px 0 0; color: var(--muted); font: 400 var(--fs-meta)/1.4 var(--font-body); }
+
+/* ---- Light-theme swaps: the choice tint, the mint texts, and the "on v…" pill text go to the readable shade. ---- */
+:where(:root[data-theme="light"]) .rd-choice.on { background: #fff1ea; }
+:where(:root[data-theme="light"]) .rd-numbers { color: #15896a; }
+:where(:root[data-theme="light"]) .rd-news-on { color: #15896a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-sw, .rd-sw i, .rd-choice:active, .rd-sound-test:active, .rd-legal-chip:active { transition: none; }
+}
