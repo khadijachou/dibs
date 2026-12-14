@@ -42,19 +42,19 @@ function useGoalBurst(goalId, full, onLiveReach) {
 // the saved part solid, the part still needed in the same colour at 30 %, and "+{gap}" over "NIM to add". No burst.
 const R = 52
 const C = 2 * Math.PI * R
-function ReadyRing({ rs }) {
+function ReadyRing({ rs, size = 100, stroke = 12 }) {
   const { t, lang } = useApp()
   const savedPart = rs.kind === 'covered' ? 1 : Math.max(0, Math.min(1, rs.saved / rs.price))
   const label = rs.kind === 'covered' ? '100%' : `+${fmtNim(rs.gap, lang)} ${t('ready_to_add')}`
   return (
     <div className={`ring-wrap ready ready-${rs.kind}`}>
-      <svg role="img" aria-label={label} width={100} height={100} viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={R} fill="none" stroke="#35323f" strokeWidth={12} />
+      <svg role="img" aria-label={label} width={size} height={size} viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r={R} fill="none" stroke="#35323f" strokeWidth={stroke} />
         {savedPart < 1 && (
-          <circle cx="60" cy="60" r={R} fill="none" stroke="var(--rs)" strokeOpacity={0.3} strokeWidth={12}
+          <circle cx="60" cy="60" r={R} fill="none" stroke="var(--rs)" strokeOpacity={0.3} strokeWidth={stroke}
             strokeDasharray={`${(C * (1 - savedPart)).toFixed(1)} ${C.toFixed(1)}`} strokeDashoffset={(-C * savedPart).toFixed(1)} transform="rotate(-90 60 60)" />
         )}
-        <circle cx="60" cy="60" r={R} fill="none" stroke="var(--rs)" strokeWidth={12} strokeLinecap={savedPart < 1 ? 'butt' : 'round'}
+        <circle cx="60" cy="60" r={R} fill="none" stroke="var(--rs)" strokeWidth={stroke} strokeLinecap={savedPart < 1 ? 'butt' : 'round'}
           strokeDasharray={`${(C * savedPart).toFixed(1)} ${C.toFixed(1)}`} transform="rotate(-90 60 60)" />
       </svg>
       <div className="pct" aria-hidden="true">
@@ -64,9 +64,9 @@ function ReadyRing({ rs }) {
   )
 }
 
-export default function GoalRing({ goal, pct, milestone = null, ready = null }) {
-  if (ready) return <ReadyRing rs={ready} />
-  return <ProgressRing goal={goal} pct={pct} milestone={milestone} />
+export default function GoalRing({ goal, pct, milestone = null, ready = null, size = 100, stroke = 12 }) {
+  if (ready) return <ReadyRing rs={ready} size={size} stroke={stroke} />
+  return <ProgressRing goal={goal} pct={pct} milestone={milestone} size={size} stroke={stroke} />
 }
 
 // The user's goal-ring style (lib/looks.js), live. A style never outlives its rank: getLook replaces a locked or
@@ -95,13 +95,13 @@ const STYLE = {
   dots: { paint: CORAL, cap: 'round', dash: '0.8 4' },
   sunset: { paint: 'gradient', cap: 'round', grad: ['#E8482A', '#FFC94D'] },
 }
-export function StyleRing({ value, size = 100, style = 'gold' }) {
+export function StyleRing({ value, size = 100, style = 'gold', stroke = 12 }) {
   const uid = useId().replace(/[^a-z0-9]/gi, '')
   const cfg = STYLE[style] || STYLE.gold
   const v = Math.max(0, Math.min(1, value))
   const maskId = `lkm-${uid}`
   const gradId = `lkg-${uid}`
-  const stroke = cfg.paint === 'gradient' ? `url(#${gradId})` : cfg.paint
+  const paint = cfg.paint === 'gradient' ? `url(#${gradId})` : cfg.paint
   return (
     <svg role="img" aria-label={`${Math.round(v * 100)}%`} width={size} height={size} viewBox="0 0 120 120">
       <defs>
@@ -111,21 +111,21 @@ export function StyleRing({ value, size = 100, style = 'gold' }) {
           </linearGradient>
         )}
         <mask id={maskId}>
-          <circle cx="60" cy="60" r={R} fill="none" stroke="#fff" strokeWidth={13} pathLength={100}
+          <circle cx="60" cy="60" r={R} fill="none" stroke="#fff" strokeWidth={stroke + 1} pathLength={100}
             strokeDasharray={`${(v * 100).toFixed(2)} 100`} strokeLinecap="butt" transform="rotate(-90 60 60)"
             style={{ transition: 'stroke-dasharray 600ms ease' }} />
         </mask>
       </defs>
-      <circle cx="60" cy="60" r={R} fill="none" stroke="#35323f" strokeWidth={12} />
+      <circle cx="60" cy="60" r={R} fill="none" stroke="#35323f" strokeWidth={stroke} />
       <g mask={`url(#${maskId})`} className={cfg.glow ? 'lk-ring-glow' : undefined}>
-        <circle cx="60" cy="60" r={R} fill="none" stroke={stroke} strokeWidth={12} pathLength={100}
+        <circle cx="60" cy="60" r={R} fill="none" stroke={paint} strokeWidth={stroke} pathLength={100}
           strokeDasharray={cfg.dash || undefined} strokeLinecap={cfg.cap} transform="rotate(-90 60 60)" />
       </g>
     </svg>
   )
 }
 
-function ProgressRing({ goal, pct, milestone }) {
+function ProgressRing({ goal, pct, milestone, size = 100, stroke = 12 }) {
   const { address } = useApp()
   const full = pct >= 1
   // A deposit this session that takes this goal to 100 % arms the one-time leaderboards offer (lib/boards.js decides
@@ -137,8 +137,8 @@ function ProgressRing({ goal, pct, milestone }) {
   return (
     <div className={`ring-wrap${milestone ? ' ms-pulse' : ''}${phase === 'go' ? ' burst' : ''}${styled ? ` lk-ring lk-ring-${ring}` : ''}`}>
       {styled
-        ? <StyleRing value={pct} size={100} style={ring} />
-        : <Ring value={pct} size={100} label={`${Math.round(pct * 100)}%`} track="#35323f" color={mint ? MINT : CORAL} />}
+        ? <StyleRing value={pct} size={size} style={ring} stroke={stroke} />
+        : <Ring value={pct} size={size} stroke={stroke} label={`${Math.round(pct * 100)}%`} track="#35323f" color={mint ? MINT : CORAL} />}
       <div className="pct">{Math.round(pct * 100)}%</div>
       {phase === 'go' && (
         <div className="burst-dots" aria-hidden="true">

@@ -72,7 +72,8 @@ const EXCEPTIONS = {
   '.dq-done-h': 'the Day done stamp title: 22 px (v1.2.0, listed exception, no token sits between heading 18 and title 26)',
   '.recap-amt': 'the weekly recap amount: 22 px (v1.3.0, listed exception, never wraps, no token between heading 18 and title 26)',
   '.done-stamp': 'the Dibs! stamp on the code screen: 56 px (v1.2.1, listed exception, above the display token)',
-  '.ring-wrap .pct': RING,'.hero .ring-wrap .pct': RING, '.ring-wrap.ready .pct .gap': RING, '.ring-wrap.ready .pct small': RING,
+  '.ring-wrap .pct': RING,'.hero .ring-wrap .pct': RING, '.gd2 .ring-wrap .pct': RING, '.ring-wrap.ready .pct .gap': RING, '.ring-wrap.ready .pct small': RING,
+  '.gd2 .n': 'the Goal details saved amount: 25 px (Dibs 2.0 part 8a, no token between heading 18 and title 26)',
   '.code-box': CODE, '.lab .log': CODE, '.acct b': CODE, '.codecard .face.b .code-box': CODE, '.tl-tx': CODE, '.rw-box': CODE, '.tk-code': CODE,
   '.diag-box': CODE, // Copy diagnostics readout: 11 px monospace, the approved listed exception (v1.2.8)
   '.splash-greet': 'the splash greeting line: clamp(17px, 5.87vw, 22px) (Dibs 2.0, listed exception; 22 px target, scales to a 17 px floor on narrow screens, no token between heading 18 and title 26)',

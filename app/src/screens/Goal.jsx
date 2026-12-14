@@ -34,13 +34,15 @@ import { DeleteSheet, GiftPickerSheet, ManageSheet, MoveSheet } from './GoalMana
 import { useCountUp } from '../lib/useCountUp.js'
 import { useDuplicateText } from '../components/useDuplicateText.js'
 import { CardFlip, GiftFace, useCardFlip } from '../components/CardFlip.jsx'
+import { ChunkyCard, MilestonePath } from '../components/chunky.jsx'
+import { DibRow } from '../components/GoalDib.jsx'
 import { CardIssue } from '../components/CardIssue.jsx'
 import { goalCardIssue, payLockedFor, readyReturnPatch } from '../lib/availability.js'
 import { goalVersion } from '../lib/version.js'
 import { stakeSummary } from '../lib/earned.js'
 import { track } from '../lib/stats.js'
 import { txHash } from '../lib/history.js'
-import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
+import { useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDot, GoalStatus } from '../components/GoalStatus.jsx'
 import { getUnlockState, settleGoal } from '../lib/unlockFlow.js'
 import { resumeBanner } from '../lib/resumeBanner.js'
@@ -505,42 +507,45 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
           </div>
         )}
         <CardFlip flip={flip} back={<GiftFace brand={brand} label={t('flip_gift')} title={t('flip_face', { brand: brandName, amount: detailText(t, goal, { short: true }) })} />}>
-        <section className="hero">
+        {/* Dibs 2.0 part 8a: the top card is a chunky card (card colours, not navy). Same content as before, restyled. */}
+        <ChunkyCard as="section" className="hero goal-detail gd2">
           <div className="top">
-            <BrandLogo brand={brand} />
+            <span className="gd-logo"><BrandLogo brand={brand} /></span>
             <div className="grow"><div className="t1">{keepTail(itemLabel(t, goal))}</div><div className="t2">{giftTag ? <span className="gift-pill">{t('frd_gift_for', { name: giftTag.name })}</span> : <OccasionPill goalId={goal.id} />}{fmtDate(goal.deadline, lang)} · {t(p.daysLeft === 1 ? 'days_left_one' : 'days_left_other', { count: p.daysLeft })}</div></div>
-            {canManage && <button type="button" className="more-btn" aria-label={t('manage_btn')} aria-haspopup="dialog" onClick={() => setSheet('manage')}>
+            {canManage && <button type="button" className="gd-more" aria-label={t('manage_btn')} aria-haspopup="dialog" onClick={() => setSheet('manage')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
             </button>}
           </div>
           <div className="mid">
-            <GoalRing goal={goal} pct={pct} milestone={milestone} ready={rs} />
+            <GoalRing goal={goal} pct={pct} milestone={milestone} ready={rs} size={128} stroke={14} />
             <div>
               <div className="n"><Num value={fmtNim(Math.round(savedShown), lang)} /> NIM</div>
               {rs
                 ? <div className="m">{t('ready_saved_line')}<br />{t('ready_card_about', { price: fmtNim(rs.price, lang) })}</div>
-                : <div className="m">{t('goal_of2', { target: fmtNim(goal.targetNim, lang) })}<br />{t('goal_to_go', { amount: fmtNim(Math.round(remainingShown), lang) })}</div>}
+                : <div className="m">{t('goal_of2', { target: fmtNim(goal.targetNim, lang) })} · {t('goal_to_go', { amount: fmtNim(Math.round(remainingShown), lang) })}</div>}
               <GoalStatus goal={goal} earned={earned} ready={rs} partly={partly && !gate.paused} switching={gate.paused} />
             </div>
           </div>
           {rs && rs.kind !== 'covered' && <ReadyBox rs={rs} compact={goal.status !== 'ready'} /> /* unlocking: the short lines (the NIM is not back yet). Covered: no box (v1.1.12) */}
-          <MilestoneLine milestone={milestone} />
+          {/* The milestone path replaces the milestone banner on this screen (app thresholds, same as the Home v2 cards). */}
+          <MilestonePath percent={pct * 100} />
           {goal.status === 'unlocking' && unlockSt?.state === 'waiting' && unlockSt.releaseAt != null && <DidYouKnow list="U" />}
-          {/* v1.11: the account row is two columns, "Saving from" + address on the left, "Pool" + pool on the right. */}
+          {/* "Saving from" + address and "Pool" + pool as two soft boxes. Same data and taps as the v1.11 account row. */}
           {saved > 0 && stakerAddress && (
-            <div className="acct">
-              <div className="acct-col">
-                <span className="acct-lab">{t('goal_account', { address: '' }).trim()}</span>
-                <button type="button" className="acct-addr" aria-label={t('addr_copy')} onClick={async () => { if (await copyText(stakerAddress)) toast(t('addr_copied')) }}>{shortAddress(stakerAddress)}</button>
-              </div>
-              <div className="acct-col acct-pool">
-                <span className="acct-lab">{t('stake_pool')}</span>
-                <span className="pool">● {pool}</span>
+            <div className="gd-acct">
+              <button type="button" className="gd-box gd-box-addr" aria-label={t('addr_copy')} onClick={async () => { if (await copyText(stakerAddress)) toast(t('addr_copied')) }}>
+                <span className="gd-box-lab">{t('goal_account', { address: '' }).trim()}</span>
+                <span className="gd-box-val gd-addr">{shortAddress(stakerAddress)}</span>
+              </button>
+              <div className="gd-box">
+                <span className="gd-box-lab">{t('stake_pool')}</span>
+                <span className="gd-box-val gd-pool">● {pool}</span>
               </div>
             </div>
           )}
-        </section>
+        </ChunkyCard>
         </CardFlip>
+        <DibRow goal={goal} plan={p} />
         {/* v1.11 Weekly plan card: the week dots, the pace state and (at 2+ weeks to catch up) Move / Get my NIM back. */}
         {goal.status === 'saving' && (
           <WeeklyPlan goal={goal} canManage={canManage} startUnlockBy={startUnlockBy(goal)}

@@ -238,3 +238,77 @@
   .hp-node { opacity: 1; transform: none; }
   .hp-list.go .hp-node { animation: none; }
 }
+
+/* ============================================================================
+   Dibs 2.0 part 8a: Goal details, top half. All display only. The top card is a
+   ChunkyCard reusing the .hero inner layout (card colours like the Home v2 card),
+   Dib's line, then the weekly plan card. Edge/track colours from the --chunk-* vars.
+   ============================================================================ */
+
+/* ---- Top card: radius 22, padding 16. Card colours (flip the navy hero's text like the Home goal card). ---- */
+.gd2 { border-radius: 22px; padding: 16px; gap: 14px; }
+.gd2 .t1 { color: var(--cream); }
+.gd2 .t2 { color: var(--muted); }
+.gd2 .m { color: var(--muted); }
+.gd2 .n { font: 700 25px/1.1 var(--font-display); color: var(--cream); } /* saved amount: no token between heading 18 and title 26 */
+.gd2 .mid { align-items: center; gap: 14px; }
+.gd2 .ring-wrap { width: 128px; height: 128px; }
+.gd2 .ring-wrap .pct { font: 700 24px/1 var(--font-display); } /* ring readout */
+.gd2 .chunk-path { margin: 2px 16px 4px 10px; } /* keep the 100 % node off the clipped right edge */
+
+/* Logo tile 44 px (2 px border, radius 12) and the ⋯ as a 42 px chunky square button (radius 14, 3 px edge). */
+.gd-logo { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; display: block; }
+.gd-logo .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.gd-more { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.gd-more:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+
+/* "Saving from" + address and "Pool" + pool as two soft boxes (track fill, radius 14). They stack before they clip. */
+.gd-acct { display: flex; flex-wrap: wrap; gap: 8px; }
+.gd-box { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: 14px; background: var(--chunk-track); border: 0; text-align: left; }
+button.gd-box-addr { cursor: pointer; }
+button.gd-box-addr:active { opacity: .6; }
+.gd-box-lab { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+.gd-box-val { color: var(--cream); font-weight: 600; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.gd-addr { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+.gd-pool { color: var(--teal); white-space: nowrap; }
+
+/* ---- Dib's line under the top card (components/GoalDib.jsx): a 60 px pose and a side bubble, dates/amounts coral. ---- */
+.goal-dib .chunk-says-line { font-size: var(--fs-body); }
+.goal-dib .dib { height: 100%; width: auto; display: block; }
+
+/* ---- Weekly plan: a section header outside the card, then the chunky card. ---- */
+.gd-plan { display: flex; flex-direction: column; gap: 10px; }
+.gd-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gd-sec h3 { margin: 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.gd-sec-r { color: var(--muted); font: 500 var(--fs-label)/var(--lh-label) var(--font-body); white-space: nowrap; }
+.wp2 { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Three stat boxes, each a 30 px icon tile (calendar coral, coins butter, flag mint), the value and a muted caption. */
+.wp2-stats { display: flex; gap: 8px; }
+.wp2-stat { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px; border-radius: 14px; background: var(--chunk-track); }
+.wp2-tile { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff6ec; }
+.wp2-tile.tile-cal { background: #e8482a; box-shadow: 0 2px 0 #b02a10; }
+.wp2-tile.tile-coin { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.wp2-tile.tile-flag { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.wp2-stat b { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.wp2-cap { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+.wp2-fiat { font-style: normal; color: var(--muted); font-size: var(--fs-label); margin-left: 4px; }
+.wp2-tone-mint { color: var(--teal); }
+.wp2-tone-butter { color: #ffc94d; }
+:where(:root[data-theme="light"]) .wp2-tone-butter { color: #906607; }
+
+/* The week row: 28 px round dots with the number under each. covered = mint + tick, current = coral ring, last = butter
+   + gift, future = track. No connectors (the 2.0 look). Long plans (> 12 weeks) fall back to <WeekDots> above. */
+.wp2-weeks { display: flex; justify-content: space-between; gap: 4px; }
+.wp2-week { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
+.wp2-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--chunk-track); color: #fff6ec; box-sizing: border-box; }
+.wp2-dot.covered { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.wp2-dot.current { outline: 3px solid rgba(232, 72, 42, .35); outline-offset: 2px; }
+.wp2-dot.last { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.wp2-num { font: 600 var(--fs-label)/1 var(--font-display); color: var(--muted); }
+.wp2-num.now { color: #e8482a; font-weight: 700; }
+
+/* The late buttons (chunky secondary, side by side) and the note after a 2 px track line. */
+.wp2-acts { display: flex; gap: 8px; }
+.wp2-acts .chunk-btn { flex: 1; }
+.wp2-note { margin: 0; padding-top: 14px; border-top: 2px solid var(--chunk-track); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
