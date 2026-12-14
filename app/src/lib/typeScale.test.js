@@ -111,6 +111,14 @@ const EXCEPTIONS = {
   '.plan-source': 'the Bitrefill price note: 12.5 px (Dibs 2.0 part 16, between label 12 and meta 13)',
   '.unl2-h1': 'the Unlock title: 28 px Poppins 700 (Dibs 2.0 part 17, above the 26 title token, this screen only)',
   '.unl2-change': 'the What changes rows: 14.5 px Poppins 600 (Dibs 2.0 part 17, between body 14 and strong 15)',
+  '.title.pay-title': 'the Redeem title: 28 px Poppins 700 (Dibs 2.0 part 18, above the 26 title token, this screen only)',
+  '.pay2-node': GLYPH, // the step path node digit: 16 px Poppins 700 inside a 44x42 tile (Dibs 2.0 part 18)
+  '.pay2-brand-name': 'the Redeem card brand name: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',
+  '.pay2-price': 'the Redeem card price: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',
+  '.chunk-btn.pay2-change': BUTTON, // the small Change card button: 12.5 px Poppins 700 (Dibs 2.0 part 18)
+  '.pay2-total-main b': 'the Redeem pay total: 40 px Poppins 700 (Dibs 2.0 part 18, the page headline figure, above the 32 display token)',
+  '.pay2-rows > div': 'the Redeem pay inner rows: 13.5 px (Dibs 2.0 part 18, between meta 13 and body 14)',
+  '.pay2-email input.email': FIELD,
   '.gtile-pill': 'the delivery tag on a gift tile: 11 px Poppins 700 (Dibs 2.0 part 15, under the 12 label token)',
   '.gtile.big .gtile-bot b': 'the big gift tile name: 16 px Poppins 700 (Dibs 2.0 part 15, between strong 15 and heading 18)',
   '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)

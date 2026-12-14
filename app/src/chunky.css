@@ -786,3 +786,77 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 
 /* Light theme: the butter gap card swaps to warm cream (the dark card is a translucent butter tint). */
 :where(:root[data-theme="light"]) .chunk-card.unl2-gap { border-color: #f3d98e; box-shadow: 0 4px 0 #ebcb70; background: #fff8e6; }
+
+/* ===== Dibs 2.0 part 18: Redeem (screens/Redeem.jsx, API mode) in the chunky style. Display only; no handler,
+   guard or money-call change. New pay2-* classes; the manual-mode fallback keeps the old .pay-sum / .pay-nim. ===== */
+
+/* Step 1 title: "Pay for your {brand}", the brand in coral, on one line where it fits and wrapping otherwise. */
+.title.pay-title { font: 700 28px/1.18 var(--font-display); }
+.pay-title span { display: inline; }
+.pay-title-2 { color: #e8482a; }
+
+/* The step path: Receipt / Pay / Your code as round nodes on a 5 px track, with labels under. */
+.pay2-path { list-style: none; margin: 12px 0 0; padding: 0; display: flex; }
+.pay2-step { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pay2-step::before { content: ''; position: absolute; top: 19px; right: 50%; left: -50%; height: 5px; background: var(--chunk-track); z-index: 0; }
+.pay2-step:first-child::before { display: none; }
+.pay2-node { position: relative; z-index: 1; width: 44px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 var(--font-display); background: var(--chunk-track); color: var(--muted); box-shadow: 0 4px 0 var(--chunk-edge); }
+.pay2-lab { font: 600 var(--fs-meta)/1.2 var(--font-display); color: var(--muted); text-align: center; }
+.pay2-step.is-done .pay2-node { background: #15896a; color: #fff6ec; box-shadow: 0 4px 0 #0e6a51; }
+.pay2-step.is-done .pay2-lab { color: #15896a; }
+.pay2-step.is-now .pay2-node { background: #e8482a; color: #fff6ec; box-shadow: 0 4px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .2); outline-offset: 3px; }
+.pay2-step.is-now .pay2-lab { color: var(--cream); }
+.pay2-step.is-code .pay2-node { background: #ffc94d; color: #23212b; box-shadow: 0 4px 0 #c99a1e; }
+
+/* The card summary: logo, name and value, with the price and a small Change card button on the right. */
+.chunk-card.pay2-card { padding: 14px; }
+.pay2-card-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pay2-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.blogo.pay2-logo { width: 48px; height: 48px; border-radius: 13px; border: 2px solid var(--chunk-edge); }
+.pay2-brand-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pay2-brand-name { font: 700 16px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay2-brand-sub { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
+.pay2-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; text-align: right; }
+.pay2-price { font: 700 16px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; }
+.chunk-btn.pay2-change { position: relative; width: auto; height: 32px; padding: 0 12px; border-radius: 10px; font: 700 12.5px var(--font-display); }
+.chunk-btn.pay2-change::before { content: ''; position: absolute; inset: -6px; } /* tap area >= 44 px */
+
+/* Step 1 email: the section title outside, a 56 px field with the envelope inside, a helper line under it. */
+.pay2-sec-h { display: block; margin: 0; font: 700 var(--fs-heading)/1.3 var(--font-display); color: var(--cream); }
+.pay2-email { position: relative; display: flex; align-items: center; margin-top: 8px; }
+.pay2-email-ico { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
+.pay2-email input.email { height: 56px; border-width: 2px; border-color: var(--chunk-edge); border-radius: 16px; padding-left: 42px; font-size: 16px; }
+.pay2-email input.email:focus { outline: none; border-color: #e8482a; }
+.pay2-email-why { margin: 8px 2px 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
+
+/* Step 2 pay: the NIM total, then the price/pay details in the plan target card's inner-list style. */
+.chunk-card.pay2-you { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.pay2-total { display: flex; flex-direction: column; gap: 2px; }
+.pay2-total-main { display: flex; align-items: baseline; gap: 6px; }
+.pay2-total-main b { font: 700 40px/1 var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; }
+.pay2-total-unit { font: 600 var(--fs-heading)/1 var(--font-body); color: var(--muted); }
+.pay2-approx { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
+.pay2-rows { margin: 0; padding: 4px 12px; border: 2px solid var(--chunk-edge); border-radius: 14px; background: var(--card); display: flex; flex-direction: column; }
+.pay2-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13.5px; line-height: 1.3; }
+.pay2-rows > div + div { border-top: 2px solid var(--chunk-track); }
+.pay2-rows span { color: var(--muted); flex-shrink: 0; }
+.pay2-rows b { color: var(--cream); font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.pay2-rows .extra b { color: var(--butter); }
+.pay2-rows .receipt b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay2-moved { margin: 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--butter); }
+.pay2-lock { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: 1.3; color: var(--teal); }
+.pay2-lock svg { flex-shrink: 0; }
+
+/* The NIM-or-USDT note, and the trust line in a small bordered card with a mint shield tile (no bottom edge). */
+.pay2-note { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
+.pay2-note svg { flex-shrink: 0; color: var(--teal); margin-top: 1px; }
+.pay2-trust { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); }
+.pay2-trust-ic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.pay2-trust p { margin: 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
+
+/* The main button's disabled look: a track-fill button on a muted edge (the bar itself reuses .gd-bar). */
+.chunk-btn.pay2-btn:disabled { background: var(--chunk-track); color: #8a8494; box-shadow: 0 5px 0 #25232d; }
+
+/* Light theme: the coral title keeps #e8482a; butter text needs the readable shade; the disabled edge lightens. */
+:where(:root[data-theme="light"]) .pay2-rows .extra b, :where(:root[data-theme="light"]) .pay2-moved { color: #906607; }
+:where(:root[data-theme="light"]) .chunk-btn.pay2-btn:disabled { box-shadow: 0 5px 0 #e0d5c6; }
