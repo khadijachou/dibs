@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
-import { BrandLogo, Sheet } from './ui.jsx'
+import { BrandLogo, Icon, Sheet } from './ui.jsx'
+import { ChunkyButton, ChunkyCard } from './chunky.jsx'
 import { SINGLE_COUNTRY, brandGrad, brandRegion } from '../lib/brands.js'
 import { getPref, readPrefs } from '../lib/prefs.js'
 import { getCurrency } from '../lib/currency.js'
@@ -10,13 +11,6 @@ import { HELP_EMAIL } from './LegalText.jsx'
 import { detailText } from '../lib/itemName.js'
 import { fmtNim } from '../lib/format.js'
 import { valueNim } from '../screens/planView.js'
-
-// Outline globe: "My region isn't here" (top right of the Region card, on every brand).
-const GlobeIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" />
-  </svg>
-)
 
 // Brand sheet (catalogue tiles, Home "Call dibs on something else"): the card as a big gift card, what it is, the
 // Region card and the Card values card, then how the shop delivers it.
@@ -55,6 +49,9 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
   const valuesTitle = t(items.length > 1 ? 'bs_values_title' : 'bs_value_title')
   const single = SINGLE_COUNTRY.includes(version?.key)
   const instore = brand.delivers === 'instore'
+  // The Region row value: the chosen version (multi-region brands update it live as a chip is tapped); a single-country
+  // card reads "X only"; no version at all shows a dash.
+  const regionLabel = !version ? '-' : single ? t('region_only', { region: t(`region_${version.key}`) }) : t(`region_${version.key}`)
   return (
     <Sheet label={brand.name} onClose={onClose}>
       <div className="bs-card" style={{ background: brandGrad(brand.key) }}>
@@ -69,38 +66,41 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
         </div>
       </div>
       {brand.about && <p className="bs-lead">{t(brand.about)}</p>}
-      <section className="bs-box">
-        <div className="bs-box-head">
-          <span>{t('about_region')}</span>
-          <button type="button" className="bs-globe" aria-label={t('region_missing_link')} onClick={() => setMissing(true)}><GlobeIcon /></button>
+      <ChunkyCard className="bs2-region">
+        <div className="bs2-region-row">
+          <span className="bs2-region-tile" aria-hidden="true"><Icon name="globe" size={22} stroke={2} /></span>
+          <div className="bs2-region-tx">
+            <span className="bs2-lab">{t('about_region')}</span>
+            <b className="bs2-region-val">{regionLabel}</b>
+          </div>
+          <button type="button" className="bs2-help" aria-label={t('region_missing_link')} onClick={() => setMissing(true)}>?</button>
         </div>
-        {regions.length > 1 ? (
-          <div className="pills bs-region-pills" role="group" aria-label={t('about_region')}>
+        {single && <p className="bs2-note">{t('region_not_eu')}</p>}
+        {instore && <p className="bs2-note instore">{t('instore_only', { store: brand.store || brand.name })}</p>}
+        {regions.length > 1 && (
+          <div className="bs2-choices" role="group" aria-label={t('about_region')}>
             {regions.map((r) => (
-              <button type="button" key={r.key} className={`pill${r.key === version?.key ? ' on' : ''}`} aria-pressed={r.key === version?.key} onClick={() => pickRegion(r.key)}>
-                {t(`region_${r.key}`)}
+              <button type="button" key={r.key} className={`bs2-choice${r.key === version?.key ? ' on' : ''}`} aria-pressed={r.key === version?.key} onClick={() => pickRegion(r.key)}>
+                <b>{t(`region_${r.key}`)}</b>
               </button>
             ))}
           </div>
-        ) : (
-          <b className="bs-box-val">{!version ? '-' : single ? t('region_only', { region: t(`region_${version.key}`) }) : t(`region_${version.key}`)}</b>
         )}
-        {single && <span className="bs-box-note">{t('region_not_eu')}</span>}
-        {instore && <span className="bs-box-note instore">{t('instore_only', { store: brand.store || brand.name })}</span>}
-      </section>
+      </ChunkyCard>
       {!pref && items.length > 0 && (
-        <section className="bs-box">
-          <div className="bs-box-head">
-            <span>{valuesTitle}</span>
+        <ChunkyCard className="bs2-vals">
+          <div className="bs2-vals-head">
+            <span className="bs2-vals-h">{valuesTitle}</span>
             {brand.delivers && <span className="bs-deliv">{t('about_delivered')} <b>{t(`delivers_${brand.delivers}`)}</b></span>}
           </div>
-          <div className="bs-val-pills" role="group" aria-label={valuesTitle}>
+          <div className="bs2-choices grid" role="group" aria-label={valuesTitle}>
             {items.map((it) => {
               const nim = prices ? valueNim(it, prices.nimUsd) : null
               const on = it.id === picked?.id
+              const label = detailText(t, it, { short: true })
               return (
-                <button type="button" key={it.id} className={`pill bs-vpill${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setValueId(it.id)}>
-                  <b>{detailText(t, it, { short: true })}</b>
+                <button type="button" key={it.id} className={`bs2-choice${on ? ' on' : ''}${label.length > 7 ? ' long' : ''}`} aria-pressed={on} onClick={() => setValueId(it.id)}>
+                  <b>{label}</b>
                   {nim != null && <small>{t('bs_nim', { nim: fmtNim(nim, lang) })}</small>}
                 </button>
               )
@@ -111,30 +111,30 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
               <i aria-hidden="true">i</i>{t('price_chip')}
             </button>
           )}
-        </section>
+        </ChunkyCard>
       )}
       {!pref && brand.delivers && (
         <p className="bs-how">
-          <i aria-hidden="true" />
+          <i className="bs-how-ic" aria-hidden="true"><Icon name="check" size={15} stroke={3} /></i>
           <span>{instore ? t('instore_how', { store: brand.store || brand.name }) : t(brand.delivers === 'link' ? 'bs_how_link2' : `bs_how_${brand.delivers}`)}</span>
         </p>
       )}
       {pref ? (
         <div className="bs-acts">
-          <button type="button" className="btn tall" disabled={!version} onClick={() => onSave?.(version.key)}>
+          <ChunkyButton size={64} className="bs2-cta" disabled={!version} onClick={() => onSave?.(version.key)}>
             {t(saved ? 'pref_save_cta' : 'pref_add_cta')}<small>{t('pref_cta_sub', { brand: brand.name, version: version ? t(`region_${version.key}`) : '' })}</small>
-          </button>
-          <button type="button" className="btn ghost" onClick={onClose}>{t('manage_cancel')}</button>
+          </ChunkyButton>
+          <ChunkyButton variant="secondary" onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
           {saved && onRemove && <button type="button" className="btn-text-danger" onClick={onRemove}>{t('pref_remove')}</button>}
         </div>
       ) : (
       <div className="bs-acts">
         {onPick && (
-          <button type="button" className="btn tall" onClick={() => onPick(version?.key || null, picked?.id || null)}>
+          <ChunkyButton size={64} className="bs2-cta" onClick={() => onPick(version?.key || null, picked?.id || null)}>
             {t('cat_cta', { brand: brand.name })}{picked && <small>{t('bs_cta_sub', { value: detailText(t, picked, { short: true }) })}</small>}
-          </button>
+          </ChunkyButton>
         )}
-        <button type="button" className="btn ghost" onClick={onClose}>{t('ob_close')}</button>
+        <ChunkyButton variant="secondary" onClick={onClose}>{t('ob_close')}</ChunkyButton>
       </div>
       )}
       {missing && <RegionMissingSheet onClose={() => setMissing(false)} />}

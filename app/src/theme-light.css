@@ -175,13 +175,16 @@
 
 /* ---- Sheets, overlays, tab bar ---- */
 :where(:root[data-theme="light"]) .sheet-bg { background: rgba(35, 33, 43, .38); }
-:where(:root[data-theme="light"]) .sheet { background: var(--card); border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .sheet-grab { background: #d9d0c3; }
+:where(:root[data-theme="light"]) .sheet { --chunk-edge: #e6dccf; --chunk-track: #efe6da; background: var(--card); border: 2px solid var(--chunk-edge); border-bottom: 0; }
 :where(:root[data-theme="light"]) .sheet-row.pick-goal.on { background: #fff1ea; }
 :where(:root[data-theme="light"]) .sheet-row .radio { border: 2px solid #b9b1a5; }
 :where(:root[data-theme="light"]) .sheet-row.on .radio { box-shadow: inset 0 0 0 4px #fff1ea; }
 :where(:root[data-theme="light"]) .bs-facts > div, :where(:root[data-theme="light"]) .bs-val { background: var(--card-2); border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .bs-acts { background: var(--card); border-top: 1px solid var(--line); }
+:where(:root[data-theme="light"]) .bs-acts { background: var(--card); border-top: 2px solid var(--chunk-edge); }
+/* Dibs 2.0 part 21: the Card sheet choice buttons and in-store note in light. */
+:where(:root[data-theme="light"]) .bs2-choice small { color: #15896a; }
+:where(:root[data-theme="light"]) .bs2-choice.on { background: #fff1ea; }
+:where(:root[data-theme="light"]) .bs2-note.instore { color: #a86a00; }
 /* Reward moment (v1.10.3): a cream veil, the card pale mint to white, the amount #137b5f, leaves #15896A and a darker butter. */
 :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .62); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .92); } }
@@ -290,7 +293,7 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .if-av .avatar { box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(35, 33, 43, .2); }
 :where(:root[data-theme="light"]) .gtile { box-shadow: 0 5px 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); }
 :where(:root[data-theme="light"]) .gtile:active { box-shadow: 0 0 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); }
-:where(:root[data-theme="light"]) .bs-card { box-shadow: 0 18px 40px rgba(35, 33, 43, .20); }
+:where(:root[data-theme="light"]) .bs-card { box-shadow: 0 5px 0 #0d131b; }
 :where(:root[data-theme="light"]) .bstamp { box-shadow: 0 14px 36px rgba(35, 33, 43, .20); }
 /* Done.jsx ticket (v1.2.1): soft shadow on light (the dark-theme shadow would be too heavy). */
 :where(:root[data-theme="light"]) .ticket { box-shadow: 0 18px 40px rgba(35, 33, 43, .14); }
@@ -348,8 +351,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .dyk-tile { background: #fff3d6; color: #a86a00; }
 :where(:root[data-theme="light"]) .dyk-label { color: #a86a00; }
 
-/* Big-update sheet: the butter icon needs the readable light shade (the mint tile uses var(--teal), the coral stays). */
-:where(:root[data-theme="light"]) .bigup-tile.butter { color: #906607; }
+/* Big-update sheet (Dibs 2.0 part 21): tiles are now solid coral / mint / butter with ink or cream glyphs, so the old
+   light butter-text override is gone. */
 
 /* v1.2.9 Savings gap: butter softens to the readable light shades (band #fff6e0, border #e9c877, tile #ffeec4, text
    #a86a00); the wallet row fill and bar segment keep the light yellow fill #d99a0b (like the Unlocking row). */

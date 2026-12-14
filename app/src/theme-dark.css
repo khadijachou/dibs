@@ -352,8 +352,11 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
 .more-btn { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; border: 1px solid #3a3744; background: #2a2733; color: var(--cream); font: 700 18px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
 .more-btn:active { transform: scale(.95); }
 .sheet-bg { position: fixed; inset: 0; z-index: 20; background: rgba(10, 9, 14, .62); display: flex; align-items: flex-end; justify-content: center; animation: sheet-fade .18s ease-out; }
-.sheet { width: min(480px, 100%); max-height: 88vh; overflow-y: auto; background: #1c1a23; color: var(--cream); border: 1px solid #2b2834; border-bottom: 0; border-radius: 22px 22px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; animation: sheet-up .22s ease-out; }
-.sheet-grab { width: 40px; height: 4px; border-radius: 2px; background: #3a3744; margin: 0 auto 4px; }
+/* Dibs 2.0 part 21: the 2.0 edge / track vars are set on the sheet itself (sheets render outside the screen in a
+   portal), so every chunky piece inside a sheet and the sheet's own 2 px edge follow the theme. 2 px edge, no bottom
+   border, top radius 28. */
+.sheet { --chunk-edge: #34313f; --chunk-track: #2f2c38; width: min(480px, 100%); max-height: 88vh; overflow-y: auto; background: #1c1a23; color: var(--cream); border: 2px solid var(--chunk-edge); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 10px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; animation: sheet-up .22s ease-out; }
+.sheet-grab { width: 48px; height: 6px; border-radius: 3px; background: var(--chunk-edge); margin: 0 auto 4px; }
 .sheet-title { margin: 0; font: 600 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
 .sheet-label { margin-top: 2px; }
 .sheet-list { display: flex; flex-direction: column; gap: 8px; }
@@ -399,24 +402,33 @@ a.sheet-row { text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .sheet-bg.bigup-bg { animation: bigup-fade .32s ease-out; }
 .bigup .sheet-grab { cursor: pointer; }
 .bigup-head { display: flex; align-items: center; gap: 10px; }
-.bigup-pill { background: var(--gold); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); line-height: var(--lh-label); border-radius: 999px; padding: 4px 11px; }
+/* Dibs 2.0 part 21: the version pill is coral with a solid bottom edge; Poppins 800 13. */
+.bigup-pill { background: var(--gold); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-meta); line-height: var(--lh-meta); border-radius: 999px; padding: 3px 11px; box-shadow: 0 2px 0 #b02a10; }
 .bigup-when { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
 .bigup-title { margin: 0; font: 700 var(--fs-title)/var(--lh-title) var(--font-display); color: var(--cream); letter-spacing: -0.01em; }
+/* Hero head: a waving Dib on the left, the pill / month / title / Dib line stacked on the right. */
+.bigup-hero { display: flex; align-items: flex-end; gap: 12px; }
+.bigup-hero-dib { flex: 0 0 auto; display: block; }
+.bigup-hero-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-bottom: 2px; }
+.bigup-hero .bigup-title { font-weight: 800; }
+.bigup-hero-line { margin: 0; font: 600 var(--fs-body)/1.35 var(--font-display); color: var(--muted); }
 .bigup-rows { display: flex; flex-direction: column; gap: 10px; }
-.bigup-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; color: var(--cream); font: inherit; }
+/* Rows are chunky cards: 2 px edge, a solid 4 px bottom edge, radius 18. */
+.bigup-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); padding: 12px 14px; color: var(--cream); font: inherit; }
 .bigup-row.go { cursor: pointer; }
-.bigup-tile { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; }
-.bigup-tile.coral { background: rgba(232, 72, 42, .15); color: var(--gold); }
-.bigup-tile.mint { background: rgba(21, 137, 106, .15); color: var(--teal); }
-.bigup-tile.butter { background: rgba(255, 201, 77, .15); color: var(--butter); }
+.bigup-row.go:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.bigup-tile { width: 38px; height: 38px; flex-shrink: 0; border-radius: 11px; display: grid; place-items: center; }
+.bigup-tile.coral { background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+.bigup-tile.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.bigup-tile.butter { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
 .bigup-tx { flex: 1; min-width: 0; }
-.bigup-tx b { display: block; font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }
+.bigup-tx b { display: block; font: 700 16px/1.25 var(--font-display); }
 .bigup-tx small { display: block; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); margin-top: 2px; }
-.bigup-show { flex-shrink: 0; display: flex; align-items: center; gap: 3px; color: var(--teal); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; }
+.bigup-show { flex-shrink: 0; display: flex; align-items: center; gap: 3px; color: var(--teal); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 700; }
 .bigup-show i { font-style: normal; }
 .bigup-since { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
-.btn.bigup-ok { width: 100%; }
-.bigup-all { align-self: center; background: none; border: 0; padding: 4px 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); text-decoration: underline; cursor: pointer; }
+.bigup-ok { margin-top: 2px; }
+.bigup-all { align-self: center; background: none; border: 0; padding: 4px 0 0; color: var(--muted); font: 700 var(--fs-body)/var(--lh-body) var(--font-display); cursor: pointer; }
 @keyframes bigup-up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes bigup-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet.bigup, .sheet-bg.bigup-bg { animation: none; } }
@@ -992,15 +1004,15 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .cat-none { margin: 12px 0; }
 
 /* Brand sheet (components/BrandSheet.jsx). */
-.bs-card { position: relative; overflow: hidden; flex-shrink: 0; aspect-ratio: 1.9; border-radius: 22px; padding: 18px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 18px 40px rgba(0, 0, 0, .45); }
+.bs-card { position: relative; overflow: hidden; flex-shrink: 0; aspect-ratio: 1.9; border-radius: 22px; padding: 18px; color: #fff; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 5px 0 #0d131b; }
 .bs-card-top { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.bs-card .blogo { width: 52px; height: 52px; border-radius: 14px; box-shadow: 0 4px 10px rgba(0, 0, 0, .25); }
+.bs-card .blogo { width: 50px; height: 50px; border-radius: 14px; box-shadow: 0 4px 10px rgba(0, 0, 0, .25); }
 .bs-card .blogo.letter { font-size: 24px; }
 .bs-card-kind { font: 600 var(--fs-label)/var(--lh-label) var(--font-body); letter-spacing: .16em; color: rgba(255, 255, 255, .85); }
 .bs-card-bot { position: relative; display: flex; flex-direction: column; gap: 2px; }
 .bs-card-bot b { font: 600 var(--fs-title)/var(--lh-title) var(--font-display); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
 .bs-card-bot span { font: 500 var(--fs-meta)/var(--lh-meta) var(--font-body); color: rgba(255, 255, 255, .85); }
-.bs-lead { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--cream); }
+.bs-lead { margin: 0; font: 500 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
 .bs-facts { display: grid; grid-template-columns: 1fr 1fr .7fr; gap: 8px; }
 .bs-facts > div, .bs-val { background: #26242e; border: 1px solid #2f2c38; border-radius: 14px; padding: 10px 12px; min-width: 0; }
 .bs-facts > div { display: flex; flex-direction: column; gap: 2px; }
@@ -1016,9 +1028,13 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
   border-radius: 999px; background: rgba(255, 246, 236, .1); color: var(--cream); font: 600 var(--fs-label) var(--font-body); white-space: nowrap; cursor: pointer; }
 .bs-vals .price-chip > i { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 246, 236, .22);
   font: 700 9px/1 var(--font-body); font-style: normal; }
-.bs-how { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.bs-how > i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); transform: translateY(-1px); }
-.bs-acts { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 12px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: #1c1a23; border-top: 1px solid #2b2834; display: flex; flex-direction: column; gap: 8px; }
+.bs-how { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+/* Dibs 2.0 part 21: a 24 px mint check tile (was an 8 px dot) before the delivery line. */
+.bs-how > i { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.bs-acts { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 0 -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 14px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: #1c1a23; border-top: 2px solid var(--chunk-edge); display: flex; flex-direction: column; gap: 10px; }
+/* The CTA: a chunky primary 64 px with its label over a muted sub line. */
+.bs2-cta { flex-direction: column; gap: 1px; line-height: 1.15; }
+.bs2-cta small { display: block; font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; }
 
 /* Nimiq avatar (components/Avatar.jsx) */
 .avatar { position: relative; display: inline-grid; place-items: center; flex: none; }
@@ -1648,11 +1664,10 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
   .goal-card:active, .quest-card:active, .card.unstake:active { transform: none; }
 }
 
-/* Card versions (USA, Europe, UK, Nigeria): brand sheet chips, Plan values 3 per row, works-with lines. */
+/* Card versions (USA, Europe, UK, Nigeria): Plan values 3 per row, works-with lines. (The brand sheet chips moved to
+   the chunky .bs2-choice buttons in Dibs 2.0 part 21.) */
 .bs-facts.versions { grid-template-columns: 1fr 1fr; }
 .bs-facts > .bs-region { grid-column: 1 / -1; gap: 6px; }
-.bs-region-pills { flex-wrap: wrap; gap: 6px; overflow: visible; }
-.bs-region-pills .pill { flex: 1 1 auto; min-width: max-content; white-space: nowrap; padding: 0 12px; height: auto; min-height: 44px; font-size: 13px; }
 .works-line { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .pills.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; }
 .pills.grid3 .pill, .pills.grid3 .pill.tall { min-width: 0; white-space: normal; padding: 9px 4px; overflow-wrap: anywhere; }
@@ -1718,12 +1733,35 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .bs-deliv { min-width: 0; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); text-align: right; }
 .bs-deliv b { font-weight: 600; color: var(--cream); }
 .bs-box-val { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
-.bs-val-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.pill.bs-vpill { height: auto; min-height: 50px; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; }
-.pill.bs-vpill b { font: 600 14px var(--font-body); color: var(--cream); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.pill.bs-vpill small, .pill.bs-vpill.on small { margin: 0; font-size: 11.5px; font-weight: 500; color: var(--teal); white-space: nowrap; }
-.bs-est { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: none; color: var(--muted); font: 500 var(--fs-label)/var(--lh-label) var(--font-body); cursor: pointer; }
-.bs-est > i { width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; font: 700 9px/1 var(--font-body); font-style: normal; }
+/* ---- Dibs 2.0 part 21: the Card sheet (components/BrandSheet.jsx) in the chunky look. Region and Card values are
+   ChunkyCards; the region "?" help and the value / region choices are chunky buttons. Edge/track from the sheet's
+   own --chunk-* vars (set on .sheet). ---- */
+.bs2-region, .bs2-vals { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.bs2-region-row { display: flex; align-items: center; gap: 11px; }
+.bs2-region-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.bs2-region-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bs2-lab { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.bs2-region-val { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.bs2-help { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 13px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--muted); box-shadow: 0 3px 0 var(--chunk-edge); font: 700 var(--fs-heading)/1 var(--font-display); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.bs2-help:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.bs2-note { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.bs2-note.instore { color: var(--butter); font-weight: 600; }
+.bs2-vals-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 22px; }
+.bs2-vals-h { font: 700 var(--fs-meta)/var(--lh-meta) var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* Choice buttons: region row (flex, under the row) and values (3-col grid). Radius 14, 2 px edge, a 3 px bottom edge. */
+.bs2-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.bs2-choices.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bs2-choice { min-width: 0; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 7px 4px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.bs2-choices:not(.grid) .bs2-choice { flex: 1 1 auto; }
+.bs2-choice:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.bs2-choice b { font: 800 17px/1.1 var(--font-display); color: var(--cream); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.bs2-choice.long b { font-size: var(--fs-strong); }
+.bs2-choice small { font: 500 var(--fs-label)/1 var(--font-body); color: #2bc48f; white-space: nowrap; }
+.bs2-choice.on { border-color: #e8482a; background: rgba(232, 72, 42, .14); box-shadow: 0 3px 0 #e8482a; }
+.bs2-choice.on b { color: #e8482a; }
+/* Dibs 2.0 part 21: "Price at checkout" as a chip on the track fill with a small i circle. */
+.bs-est { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px 4px 5px; border: 0; border-radius: 999px; background: var(--chunk-track); color: var(--muted); font: 500 var(--fs-label)/var(--lh-label) var(--font-body); cursor: pointer; }
+.bs-est > i { width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; font: 700 9px/1 var(--font-body); font-style: normal; }
 
 /* Dibs 2.0 part 16: the Plan page (.plan-*, .pt-*, .pf-*, .pth-*, the options, the bottom bar) now lives in chunky.css. */
 

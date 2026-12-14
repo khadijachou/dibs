@@ -57,6 +57,8 @@ const PATHS = {
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" /></>,
   coins: <><ellipse cx="8.5" cy="7.5" rx="5.5" ry="3" /><path d="M3 7.5v4c0 1.66 2.46 3 5.5 3" /><path d="M10 8.7c2.6.4 4.5 1.6 4.5 3.3 0 1.66-2.46 3-5.5 3M14.5 12v4c0 1.66-2.46 3-5.5 3-1.14 0-2.2-.19-3-.5" /></>,
   flag: <path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6" />,
+  // Dibs 2.0 part 21: the Card sheet Region tile (and the "My region isn't here" GlobeIcon, which reuses this).
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" /></>,
 }
 
 // Bottom tab bar on the four top-level screens (App.jsx decides where it shows).
