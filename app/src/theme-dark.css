@@ -162,8 +162,29 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
 .splash-glow { position: absolute; left: 50%; top: 100px; transform: translate(-50%, -50%); width: 300px; height: 300px; border-radius: 50%; pointer-events: none; z-index: 0;
   background: radial-gradient(circle, rgba(255, 122, 92, .55) 0%, rgba(255, 122, 92, .22) 45%, rgba(255, 122, 92, 0) 70%); }
 /* The squirrel pops in, then hops on a loop (transform-origin bottom centre) from 0.7 s; its ground shadow pulses with it. */
-.splash-mascot { position: relative; z-index: 1; width: 228px; height: auto; transform-origin: bottom center; animation: sp-pop .55s cubic-bezier(.2, 1.4, .4, 1) both, sp-hop 1.6s ease-in-out .7s infinite; }
-.splash-shadow { position: relative; z-index: 1; width: 150px; height: 18px; margin-top: -6px; border-radius: 50%; background: rgba(176, 42, 16, .45); animation: sp-shadow 1.6s ease-in-out .7s infinite; }
+.splash-mascot { position: relative; z-index: 3; width: 228px; height: auto; transform-origin: bottom center; animation: sp-pop .55s cubic-bezier(.2, 1.4, .4, 1) both, sp-hop 1.6s ease-in-out .7s infinite; }
+.splash-shadow { position: relative; z-index: 3; width: 150px; height: 18px; margin-top: -6px; border-radius: 50%; background: rgba(176, 42, 16, .45); animation: sp-shadow 1.6s ease-in-out .7s infinite; }
+/* Holiday: the squirrel wears a hat, 8 % larger so the hat fits; same hop, glow and ground shadow. */
+.splash-hat { width: 246px; }
+/* Late night: the sleep pose, same size, no ground shadow (the pose has its own pillow); a slow breathing scale, no hop. */
+.splash-sleep { animation: sp-pop .55s cubic-bezier(.2, 1.4, .4, 1) both, sp-breathe 3s ease-in-out .7s infinite; }
+
+/* Floating gift cards (all year): four cream cards around the squirrel, behind it (z 2, over the glow at z 0), each
+   with a brand logo and a short strip. The outer .spc places and tilts a card from the splash centre; the inner
+   .spc-card bobs 10 px up and 3 deg on a 4 s loop (per-card delay). */
+.splash-cards { position: absolute; left: 50%; top: 100px; z-index: 2; width: 0; height: 0; }
+.spc { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)); }
+.spc-card { position: relative; width: 78px; height: 54px; border-radius: 12px; background: #FFF6EC; box-shadow: 0 5px 0 rgba(120, 30, 10, .35);
+  display: flex; align-items: center; justify-content: center; animation: spc-bob 4s ease-in-out infinite; }
+.spc-logo.blogo { width: 36px; height: 36px; border-radius: 8px; margin-top: -3px; }
+.spc-line { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 4px; border-radius: 2px; background: rgba(35, 33, 43, .18); }
+/* On a narrow phone, scale the whole cards layer down so they stay inside the screen. */
+@media (max-width: 360px) { .splash-cards { transform: scale(.85); } }
+
+/* Snow (December): 36 cream flakes falling top to bottom with a sideways sway, behind the cards and text (z 1, over
+   the glow). The layer is centred on the squirrel and covers the screen. */
+.splash-snow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 100vw; height: 100vh; z-index: 1; pointer-events: none; overflow: hidden; }
+.splash-flake { position: absolute; top: 0; border-radius: 50%; background: #FFF6EC; animation: snow-fall var(--dur) linear infinite; }
 
 .splash-word { height: 40px; margin-top: 16px; animation: sp-rise .45s ease-out .25s both; } /* cream wordmark, 16 px under the squirrel */
 /* One cream line, centred. 22 px on phones 375 px and wider, scaling to a 17 px floor on narrower ones; if it still
@@ -207,6 +228,9 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
   30% { transform: scaleX(.8); opacity: .65; }
 }
 @keyframes sp-dot { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-8px); opacity: 1; } }
+@keyframes sp-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+@keyframes spc-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10px) rotate(3deg); } }
+@keyframes snow-fall { 0% { transform: translate(0, -5vh); } 50% { transform: translate(var(--sway), 50vh); } 100% { transform: translate(0, 105vh); } }
 
 /* Onboarding */
 .ob-top { padding: 14px 20px 6px; }
@@ -318,8 +342,14 @@ svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f
 .header > :first-child { flex-shrink: 0; }
 .header .badge-demo { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Reduced motion (and the Lab's reduced sample, .splash.reduced): a static squirrel and cards, no snow, no hop. */
+.splash.reduced .splash-mascot, .splash.reduced .splash-shadow, .splash.reduced .splash-dots, .splash.reduced .splash-dots i,
+.splash.reduced .splash-word, .splash.reduced .splash-greet, .splash.reduced .spc-card { animation: none; }
+.splash.reduced .splash-snow { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .splash-mascot, .splash-shadow, .splash-dots, .splash-dots i, .splash-word, .splash-greet, .splash-slow, .gcard, .coin, .ccard { animation: none; }
+  .splash-mascot, .splash-shadow, .splash-dots, .splash-dots i, .splash-word, .splash-greet, .splash-slow, .spc-card, .gcard, .coin, .ccard { animation: none; }
+  .splash-snow { display: none; }
   .splash-loading { display: block; }
   .ob-track, .ob-slide .ob-ill > * { transition: none; }
   .ob-slide .ob-ill > .ill-ring { transform: none; }

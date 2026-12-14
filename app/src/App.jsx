@@ -31,6 +31,8 @@ import Redeem from './screens/Redeem.jsx'
 import Done from './screens/Done.jsx'
 import Lab from './screens/Lab.jsx'
 import Splash from './screens/Splash.jsx'
+import { MIN_SPLASH_MS } from './lib/splashTiming.js'
+import { saveSplashBrands } from './lib/splashBrands.js'
 import Onboarding from './screens/Onboarding.jsx'
 import Stake from './screens/Stake.jsx'
 import PoolRewards from './screens/PoolRewards.jsx'
@@ -203,7 +205,7 @@ export default function App() {
   const launchFactsRef = useRef(null)
   const splashGoneAt = useRef(null)
   useEffect(() => { if (splashGone && splashGoneAt.current == null) splashGoneAt.current = performance.now() }, [splashGone])
-  useEffect(() => { const id = setTimeout(() => setSplashMin(true), 900); return () => clearTimeout(id) }, [])
+  useEffect(() => { const id = setTimeout(() => setSplashMin(true), MIN_SPLASH_MS); return () => clearTimeout(id) }, [])
   // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
   // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
   // appears later. HowItWorks stays mounted on the (now unreachable) 'steps' branch and is still used by Home.
@@ -384,6 +386,9 @@ export default function App() {
   // nothing on screen changes in this part. Reads the staker itself, then lists its transactions through the same
   // endpoint. Guarded so it runs once per wallet per launch.
   useEffect(() => { if (ready && address) primePayouts(address) }, [ready, address])
+  // The splash cards read their brands from localStorage so they never wait for the catalogue; save the current
+  // popular picks once the app is ready (the catalogue has loaded by then) for the next launch. Display only.
+  useEffect(() => { if (ready) saveSplashBrands() }, [ready])
   // Friends: the one-time "profile is back" sheet (a restore fires dibs:friends:back), and the once-per-launch
   // upload of shared data when Friends is on. Both are no-ops with Friends off or friendsUrl empty.
   const [backSheet, setBackSheet] = useState(false)

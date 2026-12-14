@@ -10,7 +10,7 @@ import { CURRENCY_EVENT, effectiveCurrency, getCurrency } from '../lib/currency.
 import { host } from '../lib/nimiq.js'
 import { useUnreadNews } from '../lib/newsSeen.js'
 import { getTheme, THEME_EVENT } from '../lib/theme.js'
-import { MASCOT, WORDMARK } from './logoArt.js'
+import { MASCOT, MASCOT_HAT, WORDMARK } from './logoArt.js'
 import { StatItem } from './chunky.jsx'
 import { listGoals } from '../lib/goals.js'
 import { insights } from '../lib/insights.js'
@@ -149,6 +149,16 @@ export function Mascot({ className = '' }) {
   return (
     <svg className={className} aria-hidden="true" viewBox={MASCOT.viewBox}>
       {MASCOT.groups.map((g, i) => <path key={i} transform={g.transform} fill={g.fill} d={g.d} />)}
+    </svg>
+  )
+}
+
+// The holiday squirrel (Dib wearing a hat), traced art from public/dibs-logo-v3/mascot-hat.svg as data in logoArt.js
+// (MASCOT_HAT, each path byte for byte). Only the December splash uses it; drawn inline like Mascot, sized by CSS.
+export function MascotHat({ className = '' }) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox={MASCOT_HAT.viewBox}>
+      {MASCOT_HAT.groups.map((g, i) => <path key={i} transform={g.transform} fill={g.fill} d={g.d} />)}
     </svg>
   )
 }

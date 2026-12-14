@@ -16,6 +16,7 @@ import { setLabSample } from '../lib/labSample.js'
 import { labYearSamples } from '../lib/labYearSample.js'
 import { labYearOn, setLabYear } from '../lib/yearRecap.js'
 import YearRecap from './YearRecap.jsx'
+import Splash from './Splash.jsx'
 import History from './History.jsx'
 import Home from './Home.jsx'
 import Done from './Done.jsx'
@@ -134,6 +135,7 @@ export default function Lab() {
   const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
   const [doneLab, setDoneLab] = useState(null) // v1.11.8: the Done screen with a synthetic slow / help order
   const [meetDib, setMeetDib] = useState(false) // Dibs 2.0 part 3c: the Meet Dib item inside the What's new sheet frame
+  const [splashView, setSplashView] = useState(null) // Dibs 2.0 part 13a: the real Splash in a forced mode (preview)
   // Dibs 2.0 part 7a: the monthly challenge card and Home line, driven in memory (no storage, no chain). `fired` counts
   // how many times the reward would have been granted, to show it fires once as the count crosses 20.
   const [month, setMonth] = useState({ count: 12, next: false, fired: 0 })
@@ -397,6 +399,17 @@ export default function Lab() {
   }
   // v1.11.1 part 4b: the real YearRecap screen with a sample's inputs (preview: no dibs.yearSeen write).
   if (yrView) return <YearRecap inputs={yrView} onClose={() => setYrView(null)} />
+  // Dibs 2.0 part 13a: the real Splash in a forced mode. preview overrides the clock, so it never exits; Back returns.
+  if (splashView) {
+    return (
+      <>
+        <div style={{ position: 'fixed', top: 'calc(8px + env(safe-area-inset-top, 0px))', left: 8, zIndex: 10 }}>
+          <button type="button" className="btn small ghost" onClick={() => setSplashView(null)}>← Back to Lab</button>
+        </div>
+        <Splash preview={splashView} />
+      </>
+    )
+  }
   // v1.10 part 3: a real screen (History / Home) with the Three weeks sample. labSample() is set before render.
   if (po3 === 'home') return <Home />
   if (po3) return <History focus={po3 === 'historyRw' ? 'rewards' : undefined} />
@@ -408,6 +421,22 @@ export default function Lab() {
     <main className="screen lab">
       <h2 className="title">Lab</h2>
       <p className="small">Checks 1 to 3 from the build plan. Use small amounts. Network: {host.network()}</p>
+
+      <section className="card">
+        <h2>Splash modes</h2>
+        <p className="small">Dibs 2.0 part 13a: the real Splash in each look. Back returns to the Lab; the preview never exits.</p>
+        <div className="row-wrap" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          {[
+            { label: 'Normal', v: { night: false, holiday: false } },
+            { label: 'Holiday', v: { night: false, holiday: true } },
+            { label: 'Night', v: { night: true, holiday: false } },
+            { label: 'Holiday night', v: { night: true, holiday: true } },
+            { label: 'Reduced motion', v: { night: false, holiday: false, reduced: true } },
+          ].map((m) => (
+            <button type="button" key={m.label} className="btn small ghost" onClick={() => setSplashView(m.v)}>{m.label}</button>
+          ))}
+        </div>
+      </section>
 
       <section className="card">
         <h2>Weekly plan card (samples)</h2>
