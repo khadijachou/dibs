@@ -567,3 +567,75 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 
 /* ---- A row with no brand logo (reward, pool payout): a butter sparkle tile in the 44 px slot (ink icon). ---- */
 .tl-row.reward .tl-ic, .po-rw-ic { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+
+/* ============================================================================
+   Dibs 2.0 part 14: the shared Notice (components/ui.jsx) and the toast (App.jsx)
+   in the chunky look. Display only. One card, four tones (info / wait / stop / ok),
+   a safe line, chunky action buttons; the toast is a chunky pill. Edge and tonal
+   colours switch per theme through the tokens below (light in :root, dark in
+   :not light, the same pattern as --chunk-edge). Placement unchanged. No !important.
+   ============================================================================ */
+
+/* Tonal tokens: the light value first (:root), the dark look overrides (:not light). */
+:root {
+  --n-ink-bg: #23212b; --n-ink-fg: #fff6ec; --n-ink-edge: #000;
+  --n-stop-card: #fde8e6; --n-stop-border: #f6c9c3; --n-stop-edge: #f0b3aa;
+  --n-stop-icon: #b42318; --n-stop-icon-edge: #7d150c; --n-stop-sub: #5c2a24;
+  --n-stop-sec-bg: #ffffff; --n-stop-sec-fg: #b42318; --n-stop-sec-edge: #f0b3aa;
+  --n-ok-card: #e2f3ec; --n-ok-border: #bfe6d6; --n-ok-edge: #a8dcc6;
+  --n-safe-r-bg: #ffffff; --n-safe-r-fg: #b42318;
+  --n-toast-bg: #23212b; --n-toast-border: #23212b; --n-toast-edge: #000; --n-toast-soft: rgba(35, 33, 43, .25);
+}
+:root:not([data-theme="light"]) {
+  --n-ink-bg: #fff6ec; --n-ink-fg: #23212b; --n-ink-edge: #b9b0a5;
+  --n-stop-card: #2a1a18; --n-stop-border: #6b2b24; --n-stop-edge: #4a1d18;
+  --n-stop-icon: #e5493b; --n-stop-icon-edge: #8f2a21; --n-stop-sub: #f3c8c2;
+  --n-stop-sec-bg: #3a201d; --n-stop-sec-fg: #ffb4a9; --n-stop-sec-edge: #6b2b24;
+  --n-ok-card: #12302a; --n-ok-border: #1f5c48; --n-ok-edge: #174a3a;
+  --n-safe-r-bg: #3a201d; --n-safe-r-fg: #ff9b8e;
+  --n-toast-bg: var(--card); --n-toast-border: #34313f; --n-toast-edge: #34313f; --n-toast-soft: rgba(0, 0, 0, .45);
+}
+
+/* ---- Card: 2 px border on a solid 4 px bottom edge, radius 20, icon + text at gap 12. ---- */
+.notice { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--chunk-edge); border-radius: 20px; padding: 14px; background: var(--card); box-shadow: 0 4px 0 var(--chunk-edge); }
+.n-stop { background: var(--n-stop-card); border-color: var(--n-stop-border); box-shadow: 0 4px 0 var(--n-stop-edge); }
+.n-ok { background: var(--n-ok-card); border-color: var(--n-ok-border); box-shadow: 0 4px 0 var(--n-ok-edge); }
+
+/* ---- Icon tile: 38 px, radius 12, its own 3 px edge, Poppins 800 glyph (wait has none). ---- */
+.notice .ic { position: relative; flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font: 800 17px var(--font-display); }
+.n-info .ic { background: var(--n-ink-bg); color: var(--n-ink-fg); box-shadow: 0 3px 0 var(--n-ink-edge); }
+.n-wait .ic { background: var(--chunk-track); box-shadow: 0 3px 0 var(--chunk-edge); }
+.n-stop .ic { background: var(--n-stop-icon); color: #fff; box-shadow: 0 3px 0 var(--n-stop-icon-edge); }
+.n-ok .ic { background: #15896a; color: #fff; box-shadow: 0 3px 0 #0e6a51; }
+/* wait: a coral ring spins inside the track-coloured tile; reduced motion slows it (below), never removes it. */
+.n-wait .ic::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 3px solid rgba(232, 72, 42, .25); border-top-color: #e8482a; animation: spin 1s linear infinite; }
+
+/* ---- Title Poppins 700 15 (strong token), sub Inter 13 (meta token) muted (tone colours below). ---- */
+.notice .nt { font: 700 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.notice .ns { font-size: var(--fs-meta); line-height: 1.45; margin-top: 3px; }
+.n-info .ns, .n-wait .ns { color: var(--muted); }
+.n-stop .ns { color: var(--n-stop-sub); }
+.n-ok .ns { color: var(--teal); }
+
+/* ---- Safe line: a filled block, no border. Green = track + mint with the dot; red = white + red. ---- */
+.notice .safe { display: block; margin-top: 10px; padding: 8px 10px; border-radius: 12px; font: 600 12.5px var(--font-display); }
+.notice .safe.g { background: var(--chunk-track); color: var(--teal); }
+.notice .safe.r { background: var(--n-safe-r-bg); color: var(--n-safe-r-fg); }
+
+/* ---- Actions: chunky buttons, the first is primary. Long labels wrap but stay >= 44 px. ---- */
+.nacts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.nbtn { display: inline-flex; align-items: center; justify-content: center; text-align: center; max-width: 100%; min-height: 44px; padding: 0 13px; border: 2px solid var(--chunk-edge); border-radius: 14px; font: 700 13.5px/1.2 var(--font-display); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.nbtn.pri { background: var(--n-ink-bg); color: var(--n-ink-fg); border-color: var(--n-ink-edge); box-shadow: 0 3px 0 var(--n-ink-edge); }
+.n-stop .nbtn { background: var(--n-stop-sec-bg); color: var(--n-stop-sec-fg); border-color: var(--n-stop-sec-edge); box-shadow: 0 3px 0 var(--n-stop-sec-edge); }
+.n-stop .nbtn.pri { background: var(--n-stop-icon); color: #fff; border-color: var(--n-stop-icon-edge); box-shadow: 0 3px 0 var(--n-stop-icon-edge); }
+.n-ok .nbtn.pri { background: #15896a; color: #fff; border-color: #0e6a51; box-shadow: 0 3px 0 #0e6a51; }
+.nbtn:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+
+/* ---- Toast (App.jsx): a chunky pill above the tab bar, and above the Goal details bar when it shows. ---- */
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 30; width: min(440px, calc(100% - 40px)); display: flex; gap: 10px; align-items: center; padding: 10px 8px 10px 12px; border: 2px solid var(--n-toast-border); border-radius: 18px; background: var(--n-toast-bg); color: #fff6ec; font: 600 var(--fs-body)/1.35 var(--font-display); box-shadow: 0 4px 0 var(--n-toast-edge), 0 12px 28px var(--n-toast-soft); cursor: pointer; animation: toast-in .2s ease-out; }
+.toast i { flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; background: #15896a; color: #fff; display: grid; place-items: center; font: 700 13px var(--font-display); font-style: normal; box-shadow: 0 2px 0 #0e6a51; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+/* The Goal details Add NIM bar (.gd-bar) is fixed at the bottom: lift the toast above it (bar height + the gap). */
+.app:has(.gd-bar) .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+/* Reduced motion: the toast does not slide, the wait spinner slows to 2 s (it is never removed). */
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .n-wait .ic::before { animation-duration: 2s; } }

@@ -89,20 +89,8 @@ input.email, textarea.invoice { background: var(--card); color: var(--cream); bo
 .step.done .n { background: var(--teal-deep); }
 .step.current .n { color: #fff; }
 
-/* Error handling: same four tones, dark surfaces. Coral is still never an error colour. */
-.notice .nt { color: var(--cream); }
-.n-info, .n-wait { background: var(--card); border-color: #2b2834; }
-.n-info .ic { background: #35323f; color: var(--cream); }
-.n-info .ns, .n-wait .ns { color: var(--muted); }
-.n-stop { background: var(--red-soft); border-color: #6b2b24; } .n-stop .ic { background: #e5493b; } .n-stop .ns { color: #f3c8c2; }
-.n-ok { background: var(--teal-soft); border-color: #1f5c48; } .n-ok .ic { background: var(--teal-deep); } .n-ok .ns { color: #b9e9d4; }
-.notice .safe.g { background: #1f5c48; color: #c6f0de; }
-.notice .safe.r { background: #2a1a18; color: #ff9b8e; border-color: #6b2b24; }
-.nbtn { background: #2a2733; border-color: #36323f; color: var(--cream); }
-.nbtn.pri { background: #fff; color: #15141a; border-color: #fff; }
+/* Error handling: the Notice and toast look (both themes) is the 2.0 chunky one in chunky.css (part 14). */
 .ferr { color: var(--red); } .ferr::before { background: var(--red); }
-.toast { background: #16352c; color: #c6f0de; border: 1px solid #1f5c48; box-shadow: 0 16px 40px rgba(0, 0, 0, .4); }
-.toast i { background: var(--teal-deep); color: #fff; }
 
 /* Rings: a darker track everywhere */
 svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f"] { stroke: #2f2c38; }

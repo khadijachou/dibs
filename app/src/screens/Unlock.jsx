@@ -124,7 +124,7 @@ export default function Unlock({ goalId, mode: modeParam }) {
   const estReleaseAt = !step1 && readyAt == null && us?.block > 0 ? releaseIfStartedNow(us.block) : null
   const earlyText = (at) => {
     const clock = clockOf(at - Date.now())
-    return clock.due ? `${t('err_UNL_NOT_RELEASED_title')}. ${t('stake_release_due')}.` : t('err_UNL_NOT_RELEASED_toast', { time: readyTimeText(at, lang), duration: leftText(t, clock) })
+    return clock.due ? `${t('err_UNL_NOT_RELEASED_title')}. ${t('stake_release_due')}.` : t('err_UNL_NOT_RELEASED_when', { time: readyTimeText(at, lang), duration: leftText(t, clock) })
   }
 
   const run = async () => {

@@ -116,8 +116,7 @@
 :where(:root[data-theme="light"]) .cat.on { background: #23212b; color: #ffffff; border-color: #23212b; } /* active filter chip */
 :where(:root[data-theme="light"]) .chip, :where(:root[data-theme="light"]) .on-ink .chip { background: var(--card); border: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .bal-sk::after { background: #e9e1d6; }
-:where(:root[data-theme="light"]) .nbtn { background: var(--card); border-color: var(--line); }
-:where(:root[data-theme="light"]) .nbtn.pri { background: #23212b; color: #ffffff; border-color: #23212b; }
+/* Notice / toast light values moved to chunky.css (part 14), keyed on the tonal tokens there. */
 :where(:root[data-theme="light"]) .lang-seg { border: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .lang-seg button.on { background: #23212b; color: #ffffff; }
 /* Dibs 2.0 part 12 More: the X tile is an ink tile with the cream glyph in light (cream tile in dark); Rewards keeps its gold tint. */
@@ -203,7 +202,6 @@
 :where(:root[data-theme="light"]) .po-m-acts .btn:focus-visible { outline-color: #23212b; }
 :where(:root[data-theme="light"]) .hiw { background: rgba(35, 33, 43, .38); }
 :where(:root[data-theme="light"]) .hiw-card { background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(35, 33, 43, .16); }
-:where(:root[data-theme="light"]) .toast { background: var(--teal-soft); color: var(--cream); border: 1px solid #bfe3d4; box-shadow: 0 16px 40px rgba(35, 33, 43, .12); }
 html.is-fullscreen:where([data-theme="light"]) body::before { background: linear-gradient(var(--ground) 0, var(--ground) var(--fs-inset), rgba(251, 246, 239, 0) 100%); }
 
 /* ---- Notices and bands ---- */
@@ -211,14 +209,7 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .band-warn { background: #fff1d6; color: #906607; }
 :where(:root[data-theme="light"]) .band-warn .goal-dot { border-color: #fff1d6; }
 :where(:root[data-theme="light"]) .err { color: var(--red); }
-:where(:root[data-theme="light"]) .n-info, :where(:root[data-theme="light"]) .n-wait { border-color: var(--line); }
-:where(:root[data-theme="light"]) .n-info .ic { background: #efe8de; }
-:where(:root[data-theme="light"]) .n-stop { border-color: #f3c2b9; }
-:where(:root[data-theme="light"]) .n-stop .ns { color: var(--red); }
-:where(:root[data-theme="light"]) .n-ok { border-color: #bfe3d4; }
-:where(:root[data-theme="light"]) .n-ok .ns { color: var(--teal); }
-:where(:root[data-theme="light"]) .notice .safe.g { background: var(--teal-soft); color: var(--teal); }
-:where(:root[data-theme="light"]) .notice .safe.r { background: var(--red-soft); color: var(--red); border-color: #f3c2b9; }
+/* Notice tones and the safe line are themed via the tonal tokens in chunky.css (part 14). */
 :where(:root[data-theme="light"]) .ms-line { background: rgba(217, 154, 11, .10); border: 1px solid rgba(217, 154, 11, .30); }
 
 /* ---- Goal status, plan, weeks ---- */
