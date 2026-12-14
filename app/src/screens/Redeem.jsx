@@ -35,7 +35,7 @@ const clearPayLock = (goalId) => { try { if (readPayLock(goalId)) localStorage.r
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''))
 
 export default function Redeem({ goalId }) {
-  const { t, lang, address, prices, refreshBalance, back, go, reset, toast } = useApp()
+  const { t, lang, address, prices, refreshBalance, back, go, reset, toast, refreshing } = useApp()
   const gate = useSwitchGate(address) // Switch pool (v1.9): the purchase's first step is paused while a switch is on
   const goal = getGoal(address, goalId)
   const item = goal && findItem(goal.itemId)
@@ -382,9 +382,9 @@ export default function Redeem({ goalId }) {
           {expired ? (
             <button type="button" className="btn" disabled={busy} onClick={() => { setOrder(null); setLeft(null) }}>{t('err_PAY_EXPIRED_cta')}</button>
           ) : apiMode && !order ? (
-            <button type="button" className="btn" disabled={busy || emailBad || gate.paused} onClick={getInvoice}>{busy ? t('loading_short') : t('redeem_continue')}</button>
+            <button type="button" className="btn" disabled={busy || emailBad || gate.paused || refreshing} onClick={getInvoice}>{busy ? t('loading_short') : t('redeem_continue')}</button>
           ) : (
-            <button type="button" className="btn" disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused} onClick={pay}>
+            <button type="button" className="btn" disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused || refreshing} onClick={pay}>
               {busy ? t('redeem_paying') : locked ? t('err_PAY_UNKNOWN_cta') : apiMode ? t('redeem_pay_btn', { nim: fmtNim(payNim, lang) }) : t('redeem_pay')}
             </button>
           )}

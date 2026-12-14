@@ -267,9 +267,14 @@ export const useCurrencyChoice = () => useSyncExternalStore(onCurrency, getCurre
 // The rate for NIM values in the Currency choice (in Auto the Nimiq Pay currency): only with a live rate; a missing
 // rate falls back to USD, then to null (lib/fiatValue.js pickFiat). One path for the header pill and Savings.
 export function useFiat() {
-  const { prices } = useApp()
+  const { prices, refreshing, snap } = useApp()
   useCurrencyChoice()
-  return prices?.live ? pickFiat(prices.rates, effectiveCurrency(host.fiat())) : null
+  const live = prices?.live ? pickFiat(prices.rates, effectiveCurrency(host.fiat())) : null
+  if (live) return live
+  // Instant Home (13b): while start() refreshes, show the snapshot rate (display only, faded with its value) so the
+  // balance and to-go fiat still render; the real rate replaces it the moment prices land.
+  if (refreshing && Number.isFinite(snap?.fiatRate)) return { code: effectiveCurrency(host.fiat()) || 'USD', rate: snap.fiatRate }
+  return null
 }
 
 // The look in effect ('dark' or 'light'), live: re-renders on any theme change (a tap, the Appearance row, or a live
@@ -278,7 +283,7 @@ const onTheme = (cb) => { window.addEventListener(THEME_EVENT, cb); return () =>
 export const useThemeLook = () => useSyncExternalStore(onTheme, getTheme, () => 'dark')
 
 export function Header({ onBack, onInk = false }) {
-  const { t, balance, demo, lang, reset, isBlocked, go, address } = useApp()
+  const { t, balance, demo, lang, reset, isBlocked, go, address, refreshing, snap } = useApp()
   // The balance pill opens Savings from any screen that shows it; on Savings itself it does nothing visible.
   // While a Nimiq Pay request is open (a deposit, an unlock step, a payment) back is blocked, so the pill is too:
   // leaving the waiting screen would strand the deposit (the goal never records it, dibs:pending stays).
@@ -295,7 +300,11 @@ export function Header({ onBack, onInk = false }) {
   const weeksSaved = ins.weeksSaved
   const everDeposited = ins.hasAny
   const openInsights = () => { if (isBlocked?.()) return; go('insights') }
-  const balanceShown = useCountUp(balance)
+  // Instant Home (13b): until the real balance lands, show the snapshot balance faded, with a small coral spinner; the
+  // count-up then runs from the snapshot to the fresh figure. baseBal is the number on screen (real, else snapshot).
+  const baseBal = balance != null ? balance : (refreshing ? (Number.isFinite(snap?.balance) ? snap.balance : null) : null)
+  const balLoading = refreshing && balance == null && baseBal != null
+  const balanceShown = useCountUp(baseBal)
   const fs = useFullscreen()
   const [fsAsk, setFsAsk] = useState(false)
   const headerRef = useRef(null)
@@ -303,7 +312,7 @@ export function Header({ onBack, onInk = false }) {
   // rate; a missing rate falls back to USD, then to nothing (lib/fiatValue.js pickFiat).
   const choice = useCurrencyChoice()
   const fiat = useFiat()
-  const finalValue = balance == null ? null : fmtFiatValue(balance, fiat, lang)
+  const finalValue = baseBal == null ? null : fmtFiatValue(baseBal, fiat, lang)
   const fits = useValueFits(headerRef, finalValue, [lang, choice, demo, onBack ? 1 : 0, fs.supported && !fs.on])
   const valueShown = finalValue && fits ? fmtFiatValue(Math.round(balanceShown), fiat, lang) : null
   return (
@@ -322,15 +331,18 @@ export function Header({ onBack, onInk = false }) {
           <StatItem className="hstat-weeks" onClick={openInsights} aria-label={t('recap_weeks', { n: weeksSaved })}
             tile={<span className="chunk-tile-mint"><Icon name="calendar" size={17} stroke={2.6} /></span>} value={weeksSaved} />
         )}
-        {balance == null
+        {baseBal == null
           ? <StatItem className="hstat-bal" aria-label={t('goal_reading')}
               tile={<span className="chunk-coin" />} value={<span className="bal-sk">000,000 NIM</span>} />
           : (
-            <StatItem className="hstat-bal" onClick={openSavings} aria-label={t('balance_open')}
+            <StatItem className={`hstat-bal${balLoading ? ' bal-loading' : ''}`} onClick={balLoading ? undefined : openSavings} aria-label={t('balance_open')}
               tile={<span className="chunk-coin" />}
               value={<>
-                {fmtNim(Math.round(balanceShown), lang)} NIM
-                {valueShown && <span className="bal-v">{' · '}{valueShown}</span>}
+                <span className="bal-num">
+                  {fmtNim(Math.round(balanceShown), lang)} NIM
+                  {valueShown && <span className="bal-v">{' · '}{valueShown}</span>}
+                </span>
+                {balLoading && <span className="bal-spin" aria-hidden="true" />}
                 {finalValue && <span className="bal-m" aria-hidden="true">{' · '}{finalValue}</span>}
               </>} />
           )}

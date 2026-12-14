@@ -68,7 +68,7 @@ const resumeDismissed = new Set()
 // mode: 'details' (hero, pace band, About this card, history) or 'add' (amount and the Add button).
 // Without a mode: a new goal (created) opens on Add, anything else on Details.
 export default function Goal({ goalId, created, amount: preset, moveFrom = null, mode: modeParam, topUp = false }) {
-  const { t, lang, address, balance, refreshBalance, back, canGoBack, go, reset, toast } = useApp()
+  const { t, lang, address, balance, refreshBalance, back, canGoBack, go, reset, toast, refreshing } = useApp()
   // Switch pool (v1.9): paused read from the chain (moving, ready and recovery all pause), so recovery pauses too.
   const gate = useSwitchGate(address)
   const [goal, setGoal] = useState(() => getGoal(address, goalId))
@@ -497,18 +497,19 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   // Dibs 2.0 part 8b: the bottom action is a fixed bar holding one chunky primary button. Same label logic, disabled
   // states and handlers as before; no bar (and no reserved space) in the states that had no button today.
   const unlockBtn = (goal.status === 'unlocking' && !withdrawing) || (goal.status === 'saving' && reached)
+  // Instant Home (13b): while start() refreshes behind the snapshot, every money action is disabled (refreshing).
   const bottomBtn = goal.status === 'saving' && !reached
-    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={switchPaused} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</ChunkyButton>
+    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={switchPaused || refreshing} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</ChunkyButton>
     : withdrawing
-    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" onClick={() => go('unlock', { goalId: goal.id, mode: 'withdraw' })}>{t('manage_back')}</ChunkyButton>
+    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={refreshing} onClick={() => go('unlock', { goalId: goal.id, mode: 'withdraw' })}>{t('manage_back')}</ChunkyButton>
     : unlockBtn
     ? (otherUnlock
         ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled>{t('goal_unlock')}</ChunkyButton>
         : unlockSt?.state === 'waiting' && unlockSt.releaseAt != null
         ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled>{t('card_get')}</ChunkyButton>
-        : <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={switchPaused} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</ChunkyButton>)
+        : <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={switchPaused || refreshing} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</ChunkyButton>)
     : goal.status === 'ready' && !goalCardIssue(goal)
-    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn cap" onClick={flip.start}><span>{t('goal_buy', { name: itemName(t, goal) })}</span>{rs?.kind === 'short' && <small>{t('ready_buy_sub')}</small>}</ChunkyButton>
+    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn cap" disabled={refreshing} onClick={flip.start}><span>{t('goal_buy', { name: itemName(t, goal) })}</span>{rs?.kind === 'short' && <small>{t('ready_buy_sub')}</small>}</ChunkyButton>
     : null
   return (
     <>

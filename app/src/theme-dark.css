@@ -1124,33 +1124,27 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .blogo.img.fill { background: transparent; }
 .blogo.img.fill > img.blogo-glyph { width: 100%; height: 100%; object-fit: cover; }
 
-/* Welcome back (components/WelcomeBack.jsx): over a blurred Goals screen, once per launch.
-   z-index 9: above the tab bar (8), below the toast (10). */
-.wb { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(21, 20, 26, .55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: wb-in .3s ease-out; transition: opacity .35s ease-in; cursor: pointer; }
-.wb.out { opacity: 0; }
-/* The mark is centred a little above the middle (margin-bottom), and the text hangs under it (absolute), so the mark
-   never moves when line 3 gets its earned sentence. */
-.wb-card { position: relative; margin-bottom: 120px; }
-.wb-mark { position: relative; }
-.wb-mark svg { display: block; overflow: visible; }
-.wb-av { position: absolute; width: 92px; height: 92px; animation: wb-av .45s .1s cubic-bezier(.34, 1.56, .64, 1) both; }
-.wb-ring { animation: wb-draw .6s .4s cubic-bezier(.3, .7, .2, 1) both; }
-.wb-ribbon { animation: wb-drop .55s .8s cubic-bezier(.3, 1.22, .6, 1) both; }
-.wb-lines { position: absolute; top: calc(100% + 18px); left: 50%; transform: translateX(-50%); width: min(340px, calc(100vw - 40px));
-  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.wb-lines p { margin: 0; animation: wb-up .35s ease-out both; }
-.wb-title { font: 600 var(--fs-title)/var(--lh-title) var(--font-display); color: var(--cream); animation-delay: 1.15s !important; text-wrap: balance; }
-.wb-kept { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: #FFC94D; animation-delay: 1.35s !important; }
-.wb-status { font: 400 var(--fs-body)/var(--lh-body) var(--font-body); color: #c9c6d0; max-width: 290px; animation-delay: 1.55s !important; text-wrap: pretty; }
-.wb-status b { font-weight: 600; color: var(--cream); }
+/* wb-in / wb-pop keyframes are kept: the How it works pop-up (.hiw) below uses them. The Welcome back pop-up itself
+   (.wb*, components/WelcomeBack.jsx) was removed in Dibs 2.0 part 13b; Dib now welcomes the user back on Home. */
 @keyframes wb-in { from { opacity: 0; } }
 @keyframes wb-pop { from { opacity: 0; transform: translateY(8px) scale(.94); } } /* the How it works card */
-@keyframes wb-av { from { opacity: 0; transform: scale(.4); } }
-@keyframes wb-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-@keyframes wb-drop { from { transform: translateY(var(--drop)); } }
-@keyframes wb-up { from { opacity: 0; transform: translateY(10px); } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .wb { background: rgba(21, 20, 26, .9); } }
-@media (prefers-reduced-motion: reduce) { .wb, .wb-av, .wb-ring, .wb-ribbon, .wb-lines p { animation: none; } .wb { transition: none; } }
+
+/* Instant Home (Dibs 2.0 part 13b): a same-day snapshot paints Home while start() refreshes behind it. A 4 px coral
+   indeterminate bar runs across the very top; the snapshot balance and each goal's saved amount / percent sit at 38 %,
+   with a small coral spinner by the balance; the numbers return to 100 % (and count up) once the refresh lands. */
+.refresh-bar { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 11; background: rgba(232, 72, 42, .18); overflow: hidden; pointer-events: none; }
+.refresh-bar span { position: absolute; top: 0; bottom: 0; width: 40%; background: #E8482A; border-radius: 2px; animation: refresh-run 1.1s ease-in-out infinite; }
+@keyframes refresh-run { 0% { left: -42%; } 100% { left: 100%; } }
+.refresh-fail { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 11; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 14px; background: #B42318; color: #FFF6EC; font-size: var(--fs-meta); line-height: var(--lh-meta); box-shadow: 0 10px 24px rgba(0, 0, 0, .35); }
+.refresh-fail .btn { flex: 0 0 auto; min-height: 36px; margin: 0; }
+.app.refreshing .hstat-bal .bal-num { opacity: .38; }
+.app.refreshing .goal-card .n, .app.refreshing .goal-card .pct { opacity: .38; transition: opacity .3s ease; }
+.bal-spin { display: inline-block; width: 13px; height: 13px; margin-left: 6px; vertical-align: -1px; border-radius: 50%;
+  border: 2px solid rgba(232, 72, 42, .3); border-top-color: #E8482A; animation: bal-spin .7s linear infinite; }
+@keyframes bal-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .refresh-bar span, .bal-spin { animation: none; } }
+
 /* How Dibs works: steps (components/HowSteps.jsx), the first-run pop-up (HowItWorks.jsx) and Home before the first goal */
 .hiw { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 20px; background: rgba(21, 20, 26, .6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: wb-in .3s ease-out; transition: opacity .3s ease-in; }
 .hiw.out { opacity: 0; }

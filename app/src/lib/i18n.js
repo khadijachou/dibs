@@ -591,6 +591,8 @@ const en = {
   home_dib_start: "Let's start {brand}.",
   home_dib_pct: "{brand} is {pct}% there. Nice pace, {name}.",
   home_dib_pct_noname: "{brand} is {pct}% there. Nice pace.",
+  home_dib_back: 'Welcome back! {brand} is {pct}% there.',
+  home_dib_back_nogoal: 'Welcome back!',
   // Dib reacts to a moment on Home (Dibs 2.0 part 4c). deposit_done and rewards_in are shown after a "+X NIM. " prefix.
   dib_m_deposit_done: "Nice! Every nut counts.",
   dib_m_first_deposit: "Your first nut is in. Here we go!",
@@ -2625,6 +2627,8 @@ const fr = {
   home_dib_start: "On commence {brand}.",
   home_dib_pct: "{brand} est à {pct} %. Beau rythme, {name}.",
   home_dib_pct_noname: "{brand} est à {pct} %. Beau rythme.",
+  home_dib_back: 'Bon retour ! {brand} est à {pct} %.',
+  home_dib_back_nogoal: 'Bon retour !',
   // Dib reagit a un moment sur l'accueil (Dibs 2.0 partie 4c). deposit_done et rewards_in suivent un prefixe "+X NIM. ".
   dib_m_deposit_done: "Bien joué ! Chaque noisette compte.",
   dib_m_first_deposit: "Première noisette à l’abri. C’est parti !",
@@ -4603,6 +4607,8 @@ const es = {
   home_dib_start: "Empecemos {brand}.",
   home_dib_pct: "{brand} va al {pct} %. Buen ritmo, {name}.",
   home_dib_pct_noname: "{brand} va al {pct} %. Buen ritmo.",
+  home_dib_back: '¡Qué bueno verte! {brand} va al {pct} %.',
+  home_dib_back_nogoal: '¡Qué bueno verte!',
   // Dib reacciona a un momento en el inicio (Dibs 2.0 parte 4c). deposit_done y rewards_in llevan antes "+X NIM. ".
   dib_m_deposit_done: "¡Bien! Cada nuez cuenta.",
   dib_m_first_deposit: "Tu primera nuez está guardada. ¡Vamos!",

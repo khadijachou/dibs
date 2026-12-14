@@ -107,6 +107,13 @@ export function takeMoment(store = local()) {
   return best ? { ...best, pose: poseOf(best.m) } : null
 }
 
+// Is a Dib moment waiting in the queue? Peeks without consuming, so the welcome back line (13b) can stand aside when a
+// moment is about to play (the moment wins).
+export function momentsQueued(store = local()) {
+  if (!store) return false
+  return readJSON(store, QUEUE_KEY, []).length > 0
+}
+
 // The milestone-path pop (step 4): which of 25/50/75/100 a goal crossed since Home last showed it, recorded so each pops
 // once per goal and never again after a reload. First sight of a goal records its percent with no pop. Percent only
 // climbs while saving; a flat or lower reading pops nothing.

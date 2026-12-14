@@ -37,7 +37,7 @@ const whenText = (iso, lang) => {
 // page, every 30 s and after each send. Nothing saved locally can lock or skip a step; hashes are display only.
 // mode 'withdraw': same three steps, but the goal ends 'withdrawn' (NIM back in the wallet, no card).
 export default function Unlock({ goalId, mode: modeParam }) {
-  const { t, lang, address, refreshBalance, back, reset, toast } = useApp()
+  const { t, lang, address, refreshBalance, back, reset, toast, refreshing } = useApp()
   const gate = useSwitchGate(address) // Switch pool (v1.9): unlocking is paused while a switch (or recovery) is on
   const [goal, setGoal] = useState(() => getGoal(address, goalId))
   const mode = modeParam || goal?.unlockMode || 'card'
@@ -270,7 +270,7 @@ export default function Unlock({ goalId, mode: modeParam }) {
         {current === 'retire' && !relKnown && us && <section className="card unstake"><ReleaseClock goal={goal} chainAt={null} retired={false} /></section>}
         <div className="bottom">
           {current && (
-            <button type="button" className={`btn ${waiting ? 'waiting' : withdraw ? 'mint' : 'gold'}`} disabled={Boolean(busy) || !us || blocked || waiting} onClick={run}>
+            <button type="button" className={`btn ${waiting ? 'waiting' : withdraw ? 'mint' : 'gold'}`} disabled={Boolean(busy) || !us || blocked || waiting || refreshing} onClick={run}>
               {waiting && readyAt != null ? t('unl_retire_btn') : t('unlock_go', { n: stepN(current) })}
             </button>
           )}

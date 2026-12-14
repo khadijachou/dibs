@@ -18,6 +18,8 @@ import { planOf } from '../lib/pace.js'
 import { fmtDate, fmtEarned, fmtNim } from '../lib/format.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { useEarned } from '../lib/earned.js'
+import { insights } from '../lib/insights.js'
+import { writeSnap } from '../lib/homeSnap.js'
 import { earnedAtLaunch, launchGrowth, steps, useEarnLog } from '../lib/earnLog.js'
 import { showEarned } from '../lib/greeting.js'
 import { labSample } from '../lib/labSample.js'
@@ -26,7 +28,8 @@ import { useGoalMilestone } from '../components/Milestone.jsx'
 import { GoalDotLabel, GoalStatus, goalPace } from '../components/GoalStatus.jsx'
 import { ChunkyCard, ChunkyButton, Chip, MilestonePath, DibSays } from '../components/chunky.jsx'
 import { DibSaysMoment, useHomeMoment } from '../components/DibMoment.jsx'
-import { takePathCrossings } from '../lib/dibMoments.js'
+import { takePathCrossings, momentsQueued } from '../lib/dibMoments.js'
+import { takeWelcomeBack } from '../lib/welcomeBack.js'
 import { playTick } from '../lib/sound.js'
 
 const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
@@ -68,27 +71,38 @@ function OpenInNimiqPay({ compact = false }) {
 // Dib's line at the top of the hub (Dibs 2.0 part 4b): the mascot on the left, a bubble on the right. The subject is the
 // goal shown in the carousel right now, so it changes on a swipe or a chip tap. The percent is highlighted in coral; the
 // line is always an invite or a cheer, never a scold (lib/dibLine.js picks the key). Voice arrives in 4c (data-voice).
+// Wrap the {pct} number (and its unit, nbsp + % in fr) in <b> so chunky.css paints it coral. A sentinel stands in for
+// {pct} so the split survives the fr no-break space before %.
+function pctText(t, key, vars, pct) {
+  const parts = t(key, { ...vars, pct: '[[PCT]]' }).split('[[PCT]]')
+  const afterRaw = parts[1] ?? ''
+  const m = afterRaw.match(/^(\s*%)([\s\S]*)$/)
+  return <>{parts[0]}<b>{pct}{m ? m[1] : '%'}</b>{m ? m[2] : afterRaw}</>
+}
+
 function DibLine({ goal }) {
   const { t } = useApp()
   const name = getName()
   const info = dibLine(goal, name)
   // The moment reaction is taken from the queue the event screens filled, for whatever goal is on the carousel (4c).
   const { moment, reduced } = useHomeMoment()
+  // Welcome back (13b): the first Dib line this session when the last visit was 3+ days ago, unless a moment is queued
+  // (the moment wins). Wave pose, no voice; it returns to the normal line after 4 s.
+  const [wb, setWb] = useState(() => takeWelcomeBack() && !momentsQueued())
+  useEffect(() => { if (!wb) return undefined; const id = setTimeout(() => setWb(false), 4000); return () => clearTimeout(id) }, [wb])
   if (!info) return null
   const brand = goalBrand(goal).name
-  // The percent lines carry {pct}; wrap just the number (and its unit, nbsp + % in fr) in <b> so chunky.css paints it
-  // coral. A sentinel stands in for {pct} so the split survives the fr no-break space before %.
+  const showWb = wb && !moment
   let text
-  if (info.pct != null) {
-    const parts = t(info.key, { brand, name, pct: '[[PCT]]' }).split('[[PCT]]')
-    const afterRaw = parts[1] ?? ''
-    const m = afterRaw.match(/^(\s*%)([\s\S]*)$/)
-    text = <>{parts[0]}<b>{info.pct}{m ? m[1] : '%'}</b>{m ? m[2] : afterRaw}</>
+  if (showWb) {
+    text = pctText(t, 'home_dib_back', { brand }, Math.round(progress(goal) * 100))
+  } else if (info.pct != null) {
+    text = pctText(t, info.key, { brand, name }, info.pct)
   } else {
     text = t(info.key, { brand })
   }
-  const pose = info.key === 'home_dib_ready' ? 'cheer' : info.key === 'home_dib_start' ? 'wave' : 'point'
-  return <DibSaysMoment moment={moment} reduced={reduced} base={{ text, pose, voice: info.key }} />
+  const pose = showWb ? 'wave' : info.key === 'home_dib_ready' ? 'cheer' : info.key === 'home_dib_start' ? 'wave' : 'point'
+  return <DibSaysMoment moment={showWb ? null : moment} reduced={reduced} base={{ text, pose, voice: showWb ? null : info.key }} />
 }
 
 // A bubble line with a {hl}...{/hl} coral-highlighted span (the "call dibs" words). t() has already put {name} in;
@@ -105,7 +119,11 @@ function hlParts(s) {
 function HomeHello() {
   const { t } = useApp()
   const name = getName()
-  const text = hlParts(name ? t('home_empty_hi', { name }) : t('home_empty_hi_noname'))
+  // Welcome back (13b): on the empty Home, Dib's first line this session is a plain welcome back after 3+ days away,
+  // unless a moment is queued. Dib already waves here; it reverts to the usual hello after 4 s.
+  const [wb, setWb] = useState(() => takeWelcomeBack() && !momentsQueued())
+  useEffect(() => { if (!wb) return undefined; const id = setTimeout(() => setWb(false), 4000); return () => clearTimeout(id) }, [wb])
+  const text = wb ? t('home_dib_back_nogoal') : hlParts(name ? t('home_empty_hi', { name }) : t('home_empty_hi_noname'))
   const art = (
     <span className="he-dib-wrap">
       <Dib pose="wave" size={170} />
@@ -246,10 +264,19 @@ function BoardsOfferCard() {
 
 // Returning user (Dibs 2.0 part 4b): Dib's line, the goal chips, the goal carousel, then the hub cards and New goal.
 function Hub({ goals }) {
-  const { t, address, go } = useApp()
+  const { t, address, go, balance } = useApp()
   const realEarned = useEarned(address)
   const earned = labSample()?.earned ?? realEarned
   const switching = useSwitchGate(address).paused // "Moving pools" status on the goal cards, incl. recovery
+  // Instant Home (13b): save a display snapshot (balance, fiat rate, earned, weeks) whenever Home has fresh data, so the
+  // next same-day launch paints at once (lib/homeSnap.js). Only a full, finite set is written; the Lab sample never is.
+  const fiat = useFiat()
+  useEffect(() => {
+    if (labSample()) return
+    const e = earned?.earned
+    if (balance == null || !Number.isFinite(fiat?.rate) || !Number.isFinite(e)) return
+    writeSnap({ balance, fiatRate: fiat.rate, earned: e, weeks: insights(listGoals(address), Date.now()).weeksSaved, at: Date.now() })
+  }, [balance, fiat?.rate, earned?.earned, address])
   const isPast = (g) => g.status === 'redeemed' || g.status === 'withdrawn'
   const live = goals.filter((g) => !isPast(g))
   const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
