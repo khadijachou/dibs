@@ -136,7 +136,7 @@
 :where(:root[data-theme="light"]) input.email, :where(:root[data-theme="light"]) textarea.invoice { border-color: var(--line); }
 :where(:root[data-theme="light"]) .screen > .bottom { background: linear-gradient(rgba(251, 246, 239, 0), var(--ground) 14px); }
 :where(:root[data-theme="light"]) .acc-row, :where(:root[data-theme="light"]) .sheet-row, :where(:root[data-theme="light"]) .name-input { border: 1.5px solid var(--line); }
-:where(:root[data-theme="light"]) .empty-row, :where(:root[data-theme="light"]) .timeline, :where(:root[data-theme="light"]) .faq,
+:where(:root[data-theme="light"]) .empty-row, :where(:root[data-theme="light"]) .faq,
 :where(:root[data-theme="light"]) .set-row, :where(:root[data-theme="light"]) .help-card, :where(:root[data-theme="light"]) .prof-tile,
 :where(:root[data-theme="light"]) .consent-card, :where(:root[data-theme="light"]) .numbers-card, :where(:root[data-theme="light"]) .cat-search,
 :where(:root[data-theme="light"]) .hiw-panel, :where(:root[data-theme="light"]) .wk-card, :where(:root[data-theme="light"]) .facts > div,
@@ -538,6 +538,9 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-home-ic, :where(:root[data-theme="light"]) .po-home .chev { color: #137b5f; }
 :where(:root[data-theme="light"]) .po-rw-gap-tx b, :where(:root[data-theme="light"]) .po-rw-gap-ic { color: #15896a; }
 :where(:root[data-theme="light"]) .tl-row.reward .tl-amt { color: #15896a; }
+
+/* Dibs 2.0 part 10: the day total as a mint pill (light: teal-soft background, teal text). */
+:where(:root[data-theme="light"]) .tl-day-sum { background: var(--teal-soft); color: var(--teal); }
 
 /* v1.10.2 "Rewards, part two", light mode: the pill is ink with cream text, the guide a dark hairline; mint lines. */
 :where(:root[data-theme="light"]) .po-pill { background: #23212b; color: #fff6ec; box-shadow: 0 1px 5px rgba(35, 33, 43, .22); }

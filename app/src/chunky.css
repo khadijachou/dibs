@@ -513,3 +513,57 @@ button.sv-fact-val:active { opacity: .6; }
 .sv-empty .chunk-says-line { text-align: center; }
 .sv-empty .dib { height: 100%; width: auto; display: block; }
 .sv-empty-cta { max-width: 300px; }
+
+/* ============================================================================
+   Dibs 2.0 part 10: History restyled (screens/History.jsx). Display only; the
+   rows, grouping, filters and taps are unchanged. Edge/track colours from the
+   --chunk-* vars so both themes follow; coral, mint and butter are brand tokens.
+   The light day-pill colours live in theme-light.css.
+   ============================================================================ */
+
+/* ---- Your cards: section title to 700; the no-card Dib; a bought card as a chunky row. ---- */
+.hist-cards .sec-head h3 { font-weight: 700; } /* Poppins 700 18 (the title token stays) */
+.hist-cards-dib { margin-top: 2px; }
+.hist-cards-dib .chunk-says-line { font: 600 var(--fs-body)/1.35 var(--font-display); } /* Poppins 600 14 */
+
+.chunk-card.hist-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 16px; text-align: left; cursor: pointer; color: var(--cream); }
+.chunk-card.hist-card:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.hist-card-logo { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; }
+.hist-card-logo .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.hist-card-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hist-card-tx b { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.hist-card-tx .s { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.hist-card .code { flex: 0 0 auto; margin-left: auto; background: var(--teal-soft); color: var(--teal); font: 600 var(--fs-label) var(--font-display); padding: 5px 10px; border-radius: 999px; }
+
+/* ---- Filters: the All / Deposits / Rewards / Cards chunky buttons, 40 px, scrolling sideways when they do not fit. ---- */
+.hist-chips { padding: 2px 0 12px; }
+.chunk-btn.hist-chip { flex: 0 0 auto; width: auto; height: 40px; border-radius: 12px; padding: 0 13px; font: 700 var(--fs-body) var(--font-display); white-space: nowrap; }
+
+/* ---- Day group: one chunky card for the day, rows split by a 2 px track line. ---- */
+.tl-day-head { align-items: center; margin: 16px 2px 8px; }
+.tl-day { font: 700 var(--fs-strong)/1.2 var(--font-display); text-transform: none; letter-spacing: 0; color: var(--cream); } /* Poppins 700 15, normal case */
+.tl-day-sum { background: rgba(43, 196, 143, .14); color: #2bc48f; font: 700 var(--fs-label)/1 var(--font-display); padding: 5px 9px; border-radius: 999px; }
+
+.timeline { background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 20px; box-shadow: 0 4px 0 var(--chunk-edge); overflow: visible; padding: 2px 14px; }
+.tl-row + .tl-row { border-top: 2px solid var(--chunk-track); }
+.tl-btn { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 12px; padding: 12px 0; }
+button.tl-btn:focus-visible { border-radius: 14px; }
+
+/* ---- Row: a 44 px logo (2 px border, radius 12) with a 22 px kind badge at its bottom right. ---- */
+.tl-logo { position: relative; width: 44px; height: 44px; flex: 0 0 44px; }
+.tl-logo-img { display: block; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; }
+.tl-logo-img .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.tl-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--chunk-track); color: var(--muted); }
+.tl-badge { right: -5px; bottom: -5px; width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--card); background: var(--chunk-track); color: var(--muted); }
+.tl-badge svg { display: block; }
+.tl-badge.k-dep { background: #15896a; color: #fff6ec; }   /* deposit: a mint coin */
+.tl-badge.k-card { background: #e8482a; color: #fff6ec; }  /* card bought: a coral gift */
+.tl-badge.k-other { background: var(--chunk-track); color: var(--muted); } /* move / withdraw / change / other */
+
+.tl-main b { font-weight: 700; } /* row title Poppins 700 15 */
+.tl-goal { font-size: 12.5px; } /* sub muted on one line, between label 12 and meta 13 */
+.tl-amt { font-weight: 700; } /* amount Poppins 700 15; colours (mint in, cream out) stay from theme-dark */
+.tl-details { padding: 0 0 12px 56px; } /* align under the row's main column (14 card pad + 44 logo + 12 gap) */
+
+/* ---- A row with no brand logo (reward, pool payout): a butter sparkle tile in the 44 px slot (ink icon). ---- */
+.tl-row.reward .tl-ic, .po-rw-ic { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
