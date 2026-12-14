@@ -86,6 +86,8 @@ const EXCEPTIONS = {
   '.gd-bar-btn': BUTTON, // the Goal details fixed bar button: 17 px (Dibs 2.0 part 8b, like the onboarding chunky button)
   '.ab2-chip': 'the About card chips: 12.5 px Poppins 600 (Dibs 2.0 part 8b, between label 12 and meta 13)',
   '.tl-goal': 'the History row sub line: 12.5 px (Dibs 2.0 part 10, one line with ellipsis, between label 12 and meta 13)',
+  '.m2-tx small': 'the More row sub line: 12.5 px (Dibs 2.0 part 12, one line with ellipsis, between label 12 and meta 13)',
+  '.m2-new': 'the More "New" pill on What\'s new: 11.5 px Poppins 700 (Dibs 2.0 part 12, under the 12 label token)',
   '.po-h1': 'the Rewards page title: 28 px Poppins 700 (Dibs 2.0 part 11, above the 26 title token, this screen only)',
   '.po-total': 'the Rewards total earned amount: 44 px Poppins 700 (Dibs 2.0 part 11, the page headline figure, above the 32 display token)',
   '.po-total small': 'the Rewards total NIM unit: 22 px Poppins 700 (Dibs 2.0 part 11, between heading 18 and title 26)',

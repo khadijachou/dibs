@@ -120,7 +120,9 @@
 :where(:root[data-theme="light"]) .nbtn.pri { background: #23212b; color: #ffffff; border-color: #23212b; }
 :where(:root[data-theme="light"]) .lang-seg { border: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .lang-seg button.on { background: #23212b; color: #ffffff; }
-:where(:root[data-theme="light"]) .lang-pop { border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(35, 33, 43, .12); }
+/* Dibs 2.0 part 12 More: the X tile is an ink tile with the cream glyph in light (cream tile in dark); Rewards keeps its gold tint. */
+:where(:root[data-theme="light"]) .m2-ink { background: #23212b; color: #fff6ec; box-shadow: 0 2px 0 #000; }
+:where(:root[data-theme="light"]) .m2-card.m2-reward { border-color: rgba(217, 154, 11, .45); box-shadow: 0 4px 0 rgba(217, 154, 11, .45); background: linear-gradient(150deg, rgba(255, 201, 77, .26), rgba(255, 201, 77, .06) 70%), var(--card); }
 :where(:root[data-theme="light"]) .more-btn { border: 1px solid var(--line); background: var(--card); }
 :where(:root[data-theme="light"]) .stamp { box-shadow: 0 30px 80px rgba(232, 72, 42, .30); }
 

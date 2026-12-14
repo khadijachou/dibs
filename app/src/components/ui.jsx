@@ -222,30 +222,6 @@ export function LangSwitch({ onPick }) {
   )
 }
 
-// More header chip: shows the current language, opens the same three choices.
-export function LangChip() {
-  const { t, lang } = useApp()
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  return (
-    <div className="lang-chip" ref={ref}>
-      <button type="button" className="chip" aria-expanded={open} aria-label={`${t('lang_label')}: ${lang.toUpperCase()}`} onClick={() => setOpen((o) => !o)}>
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18" /></svg>
-        {lang.toUpperCase()}
-      </button>
-      {open && <div className="lang-pop"><LangSwitch onPick={() => setOpen(false)} /></div>}
-    </div>
-  )
-}
-
 // Does " · value" fit in the header? Judged on the final value (a hidden copy in .bal-m), never per
 // count-up frame: the room the header's items need without the shown value, plus the final value,
 // against the header's width. Re-checked on resize, on a new value and once the fonts are in.
@@ -291,7 +267,7 @@ export function useFiat() {
 const onTheme = (cb) => { window.addEventListener(THEME_EVENT, cb); return () => window.removeEventListener(THEME_EVENT, cb) }
 export const useThemeLook = () => useSyncExternalStore(onTheme, getTheme, () => 'dark')
 
-export function Header({ onBack, onInk = false, langChip = false }) {
+export function Header({ onBack, onInk = false }) {
   const { t, balance, demo, lang, reset, isBlocked, go, address } = useApp()
   // The balance pill opens Savings from any screen that shows it; on Savings itself it does nothing visible.
   // While a Nimiq Pay request is open (a deposit, an unlock step, a payment) back is blocked, so the pill is too:
@@ -318,7 +294,7 @@ export function Header({ onBack, onInk = false, langChip = false }) {
   const choice = useCurrencyChoice()
   const fiat = useFiat()
   const finalValue = balance == null ? null : fmtFiatValue(balance, fiat, lang)
-  const fits = useValueFits(headerRef, finalValue, [lang, choice, demo, onBack ? 1 : 0, langChip, fs.supported && !fs.on])
+  const fits = useValueFits(headerRef, finalValue, [lang, choice, demo, onBack ? 1 : 0, fs.supported && !fs.on])
   const valueShown = finalValue && fits ? fmtFiatValue(Math.round(balanceShown), fiat, lang) : null
   return (
     <header ref={headerRef} className={`header${onInk ? ' on-ink' : ''}`}>
@@ -331,7 +307,6 @@ export function Header({ onBack, onInk = false, langChip = false }) {
         <button type="button" className="home-link" aria-label="Dibs" onClick={() => reset('home')}><Wordmark cream className="header-wm" /></button>
       </div>
       {demo && <span className="badge-demo">{t('demo')}</span>}
-      {langChip && <LangChip />}
       <div className="hstats">
         {everDeposited && (
           <StatItem className="hstat-weeks" onClick={openInsights} aria-label={t('recap_weeks', { n: weeksSaved })}

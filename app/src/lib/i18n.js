@@ -990,7 +990,8 @@ const en = {
   brand_about_globalhotel: "Hotel stays, with the Global Hotel Card.",
   brand_about_game: "Games and consoles at GAME.",
   browse_more: "Catalog",
-  browse_more_sub: "{count} brands to choose from",
+  browse_more_sub_one: "1 brand to choose from",
+  browse_more_sub_other: "{count} brands to choose from",
   // Catalogue: gift card tiles, search, brand sheet
   home_title: "Home",
   home_new2_sub: "Browse our catalog",
@@ -3001,7 +3002,8 @@ const fr = {
   brand_about_globalhotel: "Des séjours à l'hôtel, avec la carte Global Hotel.",
   brand_about_game: "Des jeux et des consoles chez GAME.",
   browse_more: "Catalogue",
-  browse_more_sub: "{count} marques au choix",
+  browse_more_sub_one: "1 marque au choix",
+  browse_more_sub_other: "{count} marques au choix",
   // Catalogue: gift card tiles, search, brand sheet
   home_title: "Accueil",
   home_new2_sub: "Parcourez notre catalogue",
@@ -4977,7 +4979,8 @@ const es = {
   brand_about_globalhotel: "Estancias de hotel, con la tarjeta Global Hotel.",
   brand_about_game: "Juegos y consolas en GAME.",
   browse_more: "Catálogo",
-  browse_more_sub: "{count} marcas para elegir",
+  browse_more_sub_one: "1 marca para elegir",
+  browse_more_sub_other: "{count} marcas para elegir",
   // Catalogue: gift card tiles, search, brand sheet
   home_title: "Inicio",
   home_new2_sub: "Explora nuestro catálogo",
