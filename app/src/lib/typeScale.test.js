@@ -71,7 +71,12 @@ const EXCEPTIONS = {
   '.hero .n': 'the Home card saved amount: 24 px (v1.1.10 fix, heading too weak)',
   '.dq-done-h': 'the Day done stamp title: 22 px (v1.2.0, listed exception, no token sits between heading 18 and title 26)',
   '.recap-amt': 'the weekly recap amount: 22 px (v1.3.0, listed exception, never wraps, no token between heading 18 and title 26)',
-  '.done-stamp': 'the Dibs! stamp on the code screen: 56 px (v1.2.1, listed exception, above the display token)',
+  '.done-stamp': 'the Dibs! stamp on the code screen: 30 px Poppins 800 (Dibs 2.0 part 19, between display 32 and title 26, its own stamped look)',
+  '.tkt-cover': BUTTON, // the butter reveal cover on the code screen: 16 px Poppins 700 (Dibs 2.0 part 19)
+  '.tkt-code': CODE, // the code / pin box: 19 px Poppins 800 (Dibs 2.0 part 19, the boxed gift card code)
+  '.done-strip-cell b': 'the stats strip number: 16 px Poppins 800 (Dibs 2.0 part 19, between strong 15 and heading 18)',
+  '.done-new2.chunk-btn': BUTTON, // the Start a new goal bar button: 17 px (Dibs 2.0 part 19, like the other chunky bar buttons)
+  '.done-new2-plus': GLYPH, // the "+" on the new-goal button: 22 px Poppins 800
   '.ring-wrap .pct': RING,'.hero .ring-wrap .pct': RING, '.gd2 .ring-wrap .pct': RING, '.ring-wrap.ready .pct .gap': RING, '.ring-wrap.ready .pct small': RING,
   '.gd2 .n': 'the Goal details saved amount: 25 px (Dibs 2.0 part 8a, no token between heading 18 and title 26)',
   '.code-box': CODE, '.lab .log': CODE, '.acct b': CODE, '.codecard .face.b .code-box': CODE, '.tl-tx': CODE, '.rw-box': CODE, '.tk-code': CODE,
