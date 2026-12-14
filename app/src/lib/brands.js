@@ -138,8 +138,8 @@ export const CLASSIC_CHIPS = ['games', 'travel', 'shopping', 'streaming', 'food'
 export const shownChips = (brands, fromServer) => (fromServer ? CHIPS.filter((c) => brands.some((b) => b.chip === c)) : CLASSIC_CHIPS)
 export const questChips = () => (catalogFromServer() ? shownChips(catalogBrands(), true) : CLASSIC_CHIPS)
 // Dibs 2.0 part 15: the 16 px icon on each category chip (ui.jsx Icon names). The "All" chip carries no icon.
-// electronics -> a device (phone); tools (AI & Tools, led by VPN/password brands) -> a shield; the rest map to their kind.
-export const CHIP_ICONS = { electronics: 'phone', tools: 'shield', games: 'game', travel: 'travel', shopping: 'bag', streaming: 'play', food: 'food' }
+// electronics -> a device (phone); tools (AI & Tools, led by VPN/password brands) -> a sparkle; the rest map to their kind.
+export const CHIP_ICONS = { electronics: 'phone', tools: 'sparkle', games: 'game', travel: 'travel', shopping: 'bag', streaming: 'play', food: 'food' }
 
 const slugOf = (item) => (item.shopUrl || '').split('/').filter(Boolean).pop() || ''
 

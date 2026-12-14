@@ -332,11 +332,8 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 @media (prefers-reduced-motion: reduce) { .catc-chip:active { transition: none; } }
 
 /* Plan v2.2 */
-.plan-head { display: flex; gap: 12px; align-items: center; }
-.plan-head .blogo { width: 48px; height: 48px; border-radius: 13px; }
 .pill small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .pill.on small { color: #c9c6d0; }
-.pill.tall { height: auto; padding: 9px 4px; }
 .target-num { font: 600 var(--fs-display)/var(--lh-display) var(--font-display); }
 .rate { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .rate::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
@@ -514,7 +511,6 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .pill.fix { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
 .pills { overflow-x: auto; scrollbar-width: none; }
 .pills .pill { flex: 1 0 auto; white-space: nowrap; padding: 0 10px; font-size: 13.5px; }
-.pills .pill.tall { white-space: normal; }
 
 /* Goal wallet (several goals on Home): tabs + swipeable hero cards, works in both themes. */
 .gw-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 0; }

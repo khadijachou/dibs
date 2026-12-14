@@ -639,3 +639,93 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .app:has(.gd-bar) .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 /* Reduced motion: the toast does not slide, the wait spinner slows to 2 s (it is never removed). */
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } .n-wait .ic::before { animation-duration: 2s; } }
+
+/* ============================================================================
+   Dibs 2.0 part 16: Plan (create a goal). The head, the two soft meta boxes, the
+   coral target card, the deadline options, the flag-to-gift timeline path, Dib's
+   weekly line, the facts card and (reused) the fixed bottom bar. Display only.
+   Edge/track colours from the --chunk-* vars; coral, mint and butter are brand
+   tokens. The few light-theme colour swaps follow at the end through :where().
+   ============================================================================ */
+
+/* ---- Head: a 56 px logo tile (2 px border, radius 16, 3 px edge), the kicker and the goal title. ---- */
+.plan-head { display: flex; gap: 12px; align-items: center; }
+.plan-head .blogo { width: 56px; height: 56px; border-radius: 16px; border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); }
+.plan-head-tx { min-width: 0; }
+.plan-kick { margin: 0; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+.plan-title { margin: 0; font: 700 24px/1.15 var(--font-display); color: var(--cream); letter-spacing: -.01em; }
+
+/* ---- Region / Delivered as: two soft boxes (track fill, radius 14). They stack before they clip. ---- */
+.plan-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-meta > div { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--chunk-track); }
+.plan-meta span { font: 500 11.5px/1.3 var(--font-body); color: var(--muted); }
+.plan-meta b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+
+/* ---- Target card: a chunky card with a coral border, a coral edge and a 6 % coral tint, radius 22. ---- */
+.chunk-card.plan-target { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 22px; border-color: #e8482a; box-shadow: 0 5px 0 #b02a10; background: color-mix(in srgb, #e8482a 6%, var(--card)); }
+.pt-label { font: 800 11px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: #e8482a; }
+.pt-num { display: flex; align-items: baseline; gap: 6px; font: 700 40px/1 var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; }
+.pt-num small { font: 600 var(--fs-heading)/1 var(--font-body); color: var(--muted); }
+.pt-margin { align-self: flex-start; padding: 4px 10px; border-radius: 10px; background: rgba(255, 201, 77, .15); color: #ffc94d; font: 700 12.5px/1.3 var(--font-display); }
+/* Card price / Rate / Your wallet / Updated: an inner bordered list, rows split by a 2 px track line. */
+.pt-rows { margin: 4px 0 0; padding: 4px 12px; border: 2px solid var(--chunk-edge); border-radius: 14px; background: var(--card); display: flex; flex-direction: column; }
+.pt-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13.5px; line-height: 1.3; }
+.pt-rows > div + div { border-top: 2px solid var(--chunk-track); }
+.pt-rows dt { color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+.pt-rows dd { margin: 0; display: flex; align-items: center; gap: 6px; text-align: right; color: var(--cream); font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pt-rows dd.off { color: var(--muted); font-weight: 500; }
+.pt-pct { color: var(--teal); }
+.pt-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.pt-dot.off { background: #6f6c7b; }
+
+/* ---- Bitrefill price note: a muted line with the info glyph. ---- */
+.plan-source { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.plan-source svg { flex: none; color: var(--teal); }
+
+/* ---- Change-card summary (no options, no timeline, no Dib): one chunky card, muted. ---- */
+.chunk-card.plan-change-sum { padding: 14px; border-radius: 16px; }
+.plan-change-sum p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+
+/* ---- Deadline: the "I want it in" title, the three options (or the occasion date row), then the path. ---- */
+.plan-deadline { display: flex; flex-direction: column; gap: 12px; }
+.plan-sec-h { margin: 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.plan-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.chunk-btn.plan-opt { height: auto; min-height: 56px; flex-direction: column; gap: 2px; padding: 12px 6px; border-radius: 16px; }
+.plan-opt .po-lab { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.plan-opt .po-wk { font: 500 var(--fs-label)/1.2 var(--font-body); color: var(--muted); }
+.chunk-btn.plan-opt.on { border-color: #e8482a; box-shadow: 0 5px 0 #b02a10; background: color-mix(in srgb, #e8482a 9%, var(--card)); }
+.plan-opt.on .po-wk { color: #e8482a; }
+
+/* ---- The occasion date row (holidays / birthday): the row as a chunky card. The input layer is untouched. ---- */
+.occ-daterow, .occ-datepick { border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); box-shadow: 0 4px 0 var(--chunk-edge); padding: 12px 14px; }
+
+/* ---- Timeline path: a coral flag start node, hollow week dots on a 6 px track, a butter gift end node. ---- */
+.pth { display: flex; flex-direction: column; gap: 8px; }
+.pth-track { display: flex; align-items: center; gap: 4px; }
+.pth-node { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff6ec; }
+.pth-node.start { background: #e8482a; box-shadow: 0 3px 0 #b02a10; }
+.pth-node.end { background: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+.pth-mid { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-evenly; min-height: 14px; margin: 0 2px; }
+.pth-mid::before { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; transform: translateY(-50%); height: 6px; border-radius: 99px; background: var(--chunk-track); }
+.pth-dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 3px var(--chunk-track); }
+.pth-lab { display: flex; justify-content: space-between; gap: 12px; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+
+/* ---- Dib says the weekly line: a 64 px plan pose, the sentence (coral amount and date), the "may shift" sub. ---- */
+.plan-dib .chunk-says-line { font-size: var(--fs-body); }
+.plan-dib .dib { height: 100%; width: auto; display: block; }
+.plan-dib-shift { display: block; margin-top: 6px; font: 400 var(--fs-label)/1.4 var(--font-body); color: var(--muted); }
+
+/* ---- Facts: two rows in one chunky card, split by a 2 px track line. 38 px icon tiles (chart mint, calendar butter). ---- */
+.chunk-card.plan-facts { padding: 0 14px; }
+.plan-facts .pf-row { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; }
+.plan-facts .pf-row + .pf-row { border-top: 2px solid var(--chunk-track); }
+.pf-row > div { min-width: 0; }
+.pf-row b { display: block; font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.pf-row span:not(.pf-ico) { display: block; margin-top: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.pf-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+.pf-ico.grow { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.pf-ico.wait { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+
+/* ---- Light-theme colour swaps: the butter margin pill and the stale updated dot. ---- */
+:where(:root[data-theme="light"]) .pt-margin { background: #fff1d6; color: #906607; }
+:where(:root[data-theme="light"]) .pt-dot.off { background: #b9b6c2; }

@@ -163,9 +163,6 @@
 :where(:root[data-theme="light"]) .ob-trust { border: 1px solid var(--line); color: var(--cream); }
 :where(:root[data-theme="light"]) .cdots i { background: #d9d0c3; }
 :where(:root[data-theme="light"]) .cat-source .cat-source-legal { color: var(--muted); }
-/* Plan facts card (v1.0.9): line colour, and the clock in the yellow text shade on the soft butter (mint uses the variables). */
-:where(:root[data-theme="light"]) .plan-facts, :where(:root[data-theme="light"]) .pf-row + .pf-row { border-color: var(--line); }
-:where(:root[data-theme="light"]) .pf-ico.wait { background: var(--gold-soft); color: #906607; }
 :where(:root[data-theme="light"]) .news-rel::before { background: #e3dacd; }
 :where(:root[data-theme="light"]) .news-rel::after { background: #bdb4c2; }
 :where(:root[data-theme="light"]) .news-rel.latest::after { background: #e8482a; box-shadow: 0 0 0 3px rgba(232, 72, 42, .16); }
@@ -328,15 +325,7 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 /* v1.1.8 call dibs flow (theme-dark.css): light cards and lines; the target card fades from a soft coral (#fff1ea, the
    selected pill colour) to white; the margin chip uses the light yellow pair (#fff1d6 / text #906607). */
 :where(:root[data-theme="light"]) .bs-box { background: var(--card-2); border-color: var(--line); }
-:where(:root[data-theme="light"]) .plan-meta > div { border-color: var(--line); }
-:where(:root[data-theme="light"]) .plan-target { background: linear-gradient(160deg, #fff1ea 0%, var(--card) 72%); }
-:where(:root[data-theme="light"]) .pt-margin { background: #fff1d6; color: #906607; }
-:where(:root[data-theme="light"]) .pt-rows { border-top-color: var(--line); }
-:where(:root[data-theme="light"]) .pt-dot, :where(:root[data-theme="light"]) .ptl-d.end { background: #15896a; }
-:where(:root[data-theme="light"]) .pt-dot.off { background: #b9b6c2; }
-:where(:root[data-theme="light"]) .ptl-d { background: #d6cdc1; }
-:where(:root[data-theme="light"]) .ptl-ln { background: #e9e1d6; }
-:where(:root[data-theme="light"]) .ptl-d.end { box-shadow: 0 0 0 4px rgba(21, 137, 106, .18); }
+/* Plan page light overrides (Dibs 2.0 part 16) live in chunky.css next to the dark look. */
 
 /* ---- v1.1.12 polish batch: butter as text becomes the light yellow text shade; surfaces stay soft butter ---- */
 :where(:root[data-theme="light"]) .lvl-how.rw-how { border-top-color: rgba(217, 154, 11, .22); }
