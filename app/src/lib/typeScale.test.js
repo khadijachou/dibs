@@ -109,6 +109,8 @@ const EXCEPTIONS = {
   '.pt-margin': 'the target margin pill: 12.5 px Poppins 700 (Dibs 2.0 part 16, between label 12 and meta 13)',
   '.pt-rows > div': 'the target card inner rows: 13.5 px (Dibs 2.0 part 16, between meta 13 and body 14)',
   '.plan-source': 'the Bitrefill price note: 12.5 px (Dibs 2.0 part 16, between label 12 and meta 13)',
+  '.unl2-h1': 'the Unlock title: 28 px Poppins 700 (Dibs 2.0 part 17, above the 26 title token, this screen only)',
+  '.unl2-change': 'the What changes rows: 14.5 px Poppins 600 (Dibs 2.0 part 17, between body 14 and strong 15)',
   '.gtile-pill': 'the delivery tag on a gift tile: 11 px Poppins 700 (Dibs 2.0 part 15, under the 12 label token)',
   '.gtile.big .gtile-bot b': 'the big gift tile name: 16 px Poppins 700 (Dibs 2.0 part 15, between strong 15 and heading 18)',
   '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)

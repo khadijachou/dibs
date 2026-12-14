@@ -729,3 +729,60 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 /* ---- Light-theme colour swaps: the butter margin pill and the stale updated dot. ---- */
 :where(:root[data-theme="light"]) .pt-margin { background: #fff1d6; color: #906607; }
 :where(:root[data-theme="light"]) .pt-dot.off { background: #b9b6c2; }
+
+/* ======================= Dibs 2.0 part 17: Unlock ======================= */
+/* The title: Poppins 700 28, this screen only (above the 26 title token). */
+.unl2-h1 { font-weight: 700; font-size: 28px; }
+/* Dib's bubble: Poppins 600 14, like the other 2.0 bubbles. */
+.unl2-dib .chunk-says-line { font-size: var(--fs-body); }
+.unl2-dib .dib { height: 100%; width: auto; display: block; }
+
+/* The goal card: a 44 px logo, the item and "{nim} NIM to unlock", then the steps path. */
+.chunk-card.unl2-card { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.unl2-head { display: flex; align-items: center; gap: 12px; }
+.unl2-head .blogo { width: 44px; height: 44px; }
+.unl2-head-tx { flex: 1; min-width: 0; }
+.unl2-head-item { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
+.unl2-head-sub { margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+
+/* The steps as a vertical path: round nodes 46x44 with a solid bottom edge, joined by a 4 px track line. */
+.unl2-path { display: flex; flex-direction: column; }
+.unl2-step { display: flex; gap: 12px; padding-bottom: 16px; }
+.unl2-step:last-child { padding-bottom: 0; }
+.unl2-node-col { position: relative; flex: none; width: 46px; display: flex; justify-content: center; }
+.unl2-step:not(:last-child) .unl2-node-col::before { content: ""; position: absolute; left: 50%; transform: translateX(-50%); top: 44px; bottom: -2px; width: 4px; border-radius: 2px; background: var(--chunk-track); }
+.unl2-node { position: relative; z-index: 1; width: 46px; height: 44px; border-radius: 15px; display: grid; place-items: center; font: 800 var(--fs-heading)/1 var(--font-display); }
+.unl2-step.is-later .unl2-node { background: var(--chunk-track); color: var(--muted); }
+.unl2-step.is-done .unl2-node { background: #15896a; color: #fff6ec; box-shadow: 0 4px 0 #0e6a51; }
+.unl2-step.is-current .unl2-node { background: #e8482a; color: #fff6ec; box-shadow: 0 4px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .2); outline-offset: 3px; }
+.unl2-step.is-card .unl2-node { background: #ffc94d; color: #23212b; box-shadow: 0 4px 0 #c99a1e; }
+.unl2-step.is-card.is-bought .unl2-node { background: #15896a; color: #fff6ec; box-shadow: 0 4px 0 #0e6a51; }
+.unl2-step-tx { display: flex; flex-direction: column; min-width: 0; padding-top: 3px; }
+.unl2-step-t { font: 700 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.unl2-step-sub { margin-top: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.unl2-step-sub a { color: inherit; }
+.unl2-step.is-done .unl2-step-sub { color: #15896a; }
+.unl2-step.is-current .unl2-step-sub { color: #e8482a; font-weight: 600; }
+
+/* What changes: a section title outside, one card, rows split by a 2 px track line, 38 px icon tiles. */
+.unl2-sec-h { margin: 2px 0 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.chunk-card.unl2-changes { padding: 0 14px; }
+.unl2-change { display: flex; align-items: center; gap: 12px; padding: 12px 0; font: 600 14.5px/1.35 var(--font-body); color: var(--cream); }
+.unl2-change + .unl2-change { border-top: 2px solid var(--chunk-track); }
+.unl2-change > span:last-child { min-width: 0; }
+.unl2-change-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+.unl2-change-ic.butter { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.unl2-change-ic.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.unl2-change-ic.coral { background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+
+/* The price gap card: a butter chunky card, a coins tile, the sentence (amounts bold), Add NIM first (44 px). */
+.chunk-card.unl2-gap { display: flex; gap: 12px; padding: 14px; border-color: rgba(255, 201, 77, .35); box-shadow: 0 4px 0 rgba(255, 201, 77, .25); background: rgba(255, 201, 77, .1); }
+.unl2-gap-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.unl2-gap-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.unl2-gap-tx p { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--cream); }
+.unl2-gap-tx p b { font-weight: 700; color: var(--cream); }
+.chunk-btn.unl2-gap-btn { align-self: flex-start; width: auto; padding: 0 16px; }
+.chunk-btn.s44 { height: 44px; }
+
+/* Light theme: the butter gap card swaps to warm cream (the dark card is a translucent butter tint). */
+:where(:root[data-theme="light"]) .chunk-card.unl2-gap { border-color: #f3d98e; box-shadow: 0 4px 0 #ebcb70; background: #fff8e6; }

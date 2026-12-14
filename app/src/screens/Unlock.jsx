@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp, useBlockBack } from '../App.jsx'
 import { itemLabel, itemName } from '../lib/itemName.js'
 import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 import { classify } from '../lib/errors.js'
 import { getGoal, savedNim, unlockRunning, updateGoal } from '../lib/goals.js'
 import { txOutcome } from '../lib/nimiq.js'
@@ -20,6 +22,8 @@ import { UnlockGapBand } from '../components/CardToday.jsx'
 import { SwitchPausedNotice, useSwitchGate } from '../components/SwitchPool.jsx'
 
 const LABELS = { deactivate: 'unlock_s1', retire: 'unlock_s2', remove: 'unlock_s3' }
+// The intro's first sentence, shown coral in Dib's bubble when the intro starts with it (the withdraw intro does not).
+const STEP_PREFIX = { en: 'Three steps.', fr: 'Trois étapes.', es: 'Tres pasos.' }
 // While the page is open the chain is read again this often (release switch, no reload).
 const WATCH_MS = 30_000
 const EXPLORER = 'https://nimiq.watch/#'
@@ -176,35 +180,43 @@ export default function Unlock({ goalId, mode: modeParam }) {
 
   const stepN = (s) => STEPS.indexOf(s) + 1
   const n = notice
+  // Dib's bubble: in the waiting state the wait line (release time left), otherwise the intro with its coral first
+  // sentence. The intro and the wait line are the exact strings shown before, display only.
+  const introStr = t(withdraw ? 'withdraw_intro' : 'unlock_intro')
+  const prefix = STEP_PREFIX[lang]
+  const introNode = prefix && introStr.startsWith(prefix) ? <><b>{prefix}</b>{introStr.slice(prefix.length)}</> : introStr
+  const dibText = waiting && us ? t('unl_row_wait', { left: leftText(t, clockOf(us.releaseAt - Date.now())) }) : introNode
   return (
     <>
       <Header onBack={back} />
-      <main className="screen">
-        <h2 className="title">{t(withdraw ? 'withdraw_title' : 'unlock_title')}</h2>
+      <main className={`screen${current ? ' gd-has-bar' : ''}`}>
+        <h2 className="title unl2-h1">{t(withdraw ? 'withdraw_title' : 'unlock_title')}</h2>
         {!otherRelease && relKnown && startMs != null && <UnlockTimer brand={goalBrand(goal)} startMs={startMs} releaseMs={readyAt} released={state === 'ready'} />}
-        <p className="sub unl-intro"><span className="unl-intro-ic"><Icon name="info" size={16} /></span><span>{t(withdraw ? 'withdraw_intro' : 'unlock_intro')}</span></p>
-        <section className="card">
-          <div className="unl-head">
+        <DibSays className="unl2-dib" layout="side" size={64} art={<Dib pose="stash" size={64} />} text={dibText} />
+        <ChunkyCard as="section" className="unl2-card">
+          <div className="unl2-head">
             <BrandLogo brand={goalBrand(goal)} />
-            <div className="unl-head-tx">
-              <div className="unl-head-item">{itemLabel(t, goal)}</div>
-              <div className="unl-head-sub">{t('unl_to_unlock', { n: fmtNim(amount, lang) })}</div>
+            <div className="unl2-head-tx">
+              <div className="unl2-head-item">{itemLabel(t, goal)}</div>
+              <div className="unl2-head-sub">{t('unl_to_unlock', { n: fmtNim(amount, lang) })}</div>
             </div>
           </div>
-          <div className={`steps${withdraw ? ' mint' : ''}`}>
+          <div className="unl2-path">
             {STEPS.map((s, i) => {
               const isDone = done.includes(s)
               const isNext = s === current
               const wait = isNext && waiting
-              const rowState = isDone ? 'done' : wait ? 'wait' : isNext ? (busy === 'checking' ? 'current pending' : 'current') : ''
+              // Node state from the chain read (done / current / later): never a local flag, so it is right after each
+              // confirmation and after reopening mid-unlock.
+              const ns = isDone ? 'done' : isNext ? 'current' : 'later'
               const rec = isDone ? goal.unlockSteps.find((x) => x.step === s) : null
               const hash = rec && typeof rec.tx === 'string' ? rec.tx : ''
               return (
-                <div key={s} className={`step ${rowState}`}>
-                  <div className="n">{i + 1}</div>
-                  <div className="step-txt">
-                    <span style={{ fontWeight: 700 }}>{t(LABELS[s])}</span>
-                    <span className="step-sub">
+                <div key={s} className={`unl2-step is-${ns}${isNext && busy === 'checking' ? ' is-pending' : ''}`}>
+                  <div className="unl2-node-col"><span className="unl2-node">{isDone ? <Icon name="check" size={22} stroke={3} /> : i + 1}</span></div>
+                  <div className="unl2-step-tx">
+                    <span className="unl2-step-t">{t(LABELS[s])}</span>
+                    <span className="unl2-step-sub">
                       {isDone
                         ? <>{rec?.at ? t('unl_row_done_at', { time: whenText(rec.at, lang) }) : t('unl_row_done')}
                             {hash && <> · <a href={`${EXPLORER}${hash}`} target="_blank" rel="noopener noreferrer">{t('hist_view_tx')}</a></>}</>
@@ -219,15 +231,26 @@ export default function Unlock({ goalId, mode: modeParam }) {
                 </div>
               )
             })}
+            {!withdraw && (
+              <div className={`unl2-step is-card${goal.status === 'redeemed' ? ' is-bought' : ''}`}>
+                <div className="unl2-node-col"><span className="unl2-node">{goal.status === 'redeemed' ? <Icon name="check" size={22} stroke={3} /> : <Icon name="gift" size={20} stroke={2.4} />}</span></div>
+                <div className="unl2-step-tx">
+                  <span className="unl2-step-t">{t('unl_step_card')}</span>
+                  <span className="unl2-step-sub">{t('unl_step_card_sub')}</span>
+                </div>
+              </div>
+            )}
           </div>
-        </section>
+        </ChunkyCard>
         {!withdraw && !otherRelease && current && !done.includes('deactivate') && (
-          <section className="card unl-changes">
-            <h3>{t('unl_changes_title')}</h3>
-            <div className="unl-change"><span className="unl-change-ic butter"><Icon name="chart" size={16} /></span><span>{t('unl_change_earning')}</span></div>
-            <div className="unl-change"><span className="unl-change-ic mint"><Icon name="wallet" size={16} /></span><span>{readyAt != null ? t('unl_change_back', { time: readyTimeText(readyAt, lang) }) : t('unl_change_back_plain')}</span></div>
-            <div className="unl-change"><span className="unl-change-ic coral"><Icon name="gift" size={16} /></span><span>{t('unl_change_card')}</span></div>
-          </section>
+          <>
+            <h3 className="unl2-sec-h">{t('unl_changes_title')}</h3>
+            <ChunkyCard className="unl2-changes">
+              <div className="unl2-change"><span className="unl2-change-ic butter"><Icon name="chart" size={18} stroke={2.2} /></span><span>{t('unl_change_earning')}</span></div>
+              <div className="unl2-change"><span className="unl2-change-ic mint"><Icon name="wallet" size={18} stroke={2.2} /></span><span>{readyAt != null ? t('unl_change_back', { time: readyTimeText(readyAt, lang) }) : t('unl_change_back_plain')}</span></div>
+              <div className="unl2-change"><span className="unl2-change-ic coral"><Icon name="gift" size={18} stroke={2.2} /></span><span>{t('unl_change_card')}</span></div>
+            </ChunkyCard>
+          </>
         )}
         {!withdraw && current === 'deactivate' && !done.includes('deactivate') && (
           <UnlockGapBand goal={goal} onAdd={(gap) => reset('goal', { goalId: goal.id, mode: 'add', amount: gap, topUp: true })} />
@@ -268,14 +291,16 @@ export default function Unlock({ goalId, mode: modeParam }) {
           : <Notice tone="info" title={t('err_GENERIC_title')} sub={t('err_GENERIC_sub')} safe={t('safe_nothingSent')} />)}
         {!n && !blocked && !busy && !relKnown && us && <p className="small">{t('unlock_wait')}</p>}
         {current === 'retire' && !relKnown && us && <section className="card unstake"><ReleaseClock goal={goal} chainAt={null} retired={false} /></section>}
-        <div className="bottom">
-          {current && (
-            <button type="button" className={`btn ${waiting ? 'waiting' : withdraw ? 'mint' : 'gold'}`} disabled={Boolean(busy) || !us || blocked || waiting || refreshing} onClick={run}>
-              {waiting && readyAt != null ? t('unl_retire_btn') : t('unlock_go', { n: stepN(current) })}
-            </button>
-          )}
-        </div>
       </main>
+      {/* Dibs 2.0 part 17: the step button in a fixed bottom bar (reusing the Goal details bar, so the toast lifts above
+          it). Same label per state, same disabled expression and onClick as before; only the element changed. */}
+      {current && (
+        <div className="gd-bar">
+          <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={Boolean(busy) || !us || blocked || waiting || refreshing} onClick={run}>
+            {waiting && readyAt != null ? t('unl_retire_btn') : t('unlock_go', { n: stepN(current) })}
+          </ChunkyButton>
+        </div>
+      )}
     </>
   )
 }

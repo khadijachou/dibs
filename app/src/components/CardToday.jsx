@@ -7,7 +7,7 @@ import { cardToday, changeTone, fmtPctChange } from '../lib/cardToday.js'
 import { getRate7d } from '../lib/rate7d.js'
 import { fmtNim } from '../lib/format.js'
 import { Icon } from './ui.jsx'
-import { ChunkyCard } from './chunky.jsx'
+import { ChunkyButton, ChunkyCard } from './chunky.jsx'
 import { readWallet } from './ReadyState.jsx'
 
 // What the goal's card costs today (lib/cardToday.js). The wallet as useReady reads it (readWallet, the header
@@ -91,10 +91,17 @@ export function UnlockGapBand({ goal, onAdd }) {
   const { t, lang } = useApp()
   const ct = useCardToday(goal)
   if (goal?.status !== 'saving' || !ct?.live || !(ct.gap > 0)) return null // saving only: Add NIM opens on saving goals
+  // Dibs 2.0 part 17: a butter chunky card with a coins tile; the NIM amounts bold. Each amount is wrapped in an
+  // invisible marker, so the exact string is restyled without changing it. Same math, same Add NIM action.
+  const M = '⁣'
+  const parts = t('ct_unlock_band', { price: M + fmtNim(ct.price, lang) + M, saved: M + fmtNim(ct.saved, lang) + M, gap: M + fmtNim(ct.gap, lang) + M }).split(M)
   return (
-    <div className="ct-band" role="status">
-      <p>{t('ct_unlock_band', { price: fmtNim(ct.price, lang), saved: fmtNim(ct.saved, lang), gap: fmtNim(ct.gap, lang) })}</p>
-      <button type="button" className="ct-link" onClick={() => onAdd(ct.gap)}>{t('ct_unlock_link')}</button>
-    </div>
+    <ChunkyCard className="unl2-gap" role="status">
+      <span className="unl2-gap-ic" aria-hidden="true"><Icon name="coins" size={18} stroke={2.2} /></span>
+      <div className="unl2-gap-tx">
+        <p>{parts.map((seg, i) => (i % 2 ? <b key={i}>{seg}</b> : seg))}</p>
+        <ChunkyButton variant="secondary" size={44} className="unl2-gap-btn" onClick={() => onAdd(ct.gap)}>{t('ct_unlock_link')}</ChunkyButton>
+      </div>
+    </ChunkyCard>
   )
 }
