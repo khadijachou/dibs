@@ -48,9 +48,8 @@ test('the v1.1.2 strings exist in en, fr and es with the same placeholders, no e
   }
 })
 
-test('"!" only in week_ahead, the one approved exception', () => {
-  for (const k of KEYS.filter((x) => x !== 'week_ahead')) for (const l of ['en', 'fr', 'es']) assert.ok(!T[l](k).includes('!'), `${k} ${l}`)
-  for (const l of ['en', 'fr', 'es']) assert.ok(T[l]('week_ahead').endsWith('!'), l)
+test('no "!" in any of these strings (week_ahead dropped its "!" in Dibs 2.0 part 9, the rule: "!" only in Dib lines and "Dibs!")', () => {
+  for (const k of KEYS) for (const l of ['en', 'fr', 'es']) assert.ok(!T[l](k).includes('!'), `${k} ${l}`)
 })
 
 test('the removed Savings strings are gone in all three languages', () => {

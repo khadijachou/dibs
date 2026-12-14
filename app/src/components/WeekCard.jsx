@@ -5,7 +5,8 @@ import { progress } from '../lib/goals.js'
 import { detailText } from '../lib/itemName.js'
 import { fmtNim } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
-import { useFiat } from './ui.jsx'
+import { BrandLogo, Icon, useFiat } from './ui.jsx'
+import { ChunkyCard, ProgressTrack } from './chunky.jsx'
 import { planOf } from '../lib/pace.js'
 import { nextUpGoal } from '../lib/goalOrder.js'
 
@@ -47,14 +48,26 @@ export default function WeekCard({ goals }) {
   const nextLeft = nextRemaining == null ? null
     : nextLeftFiat ? t('next_close_left_fiat', { amount: fmtNim(nextRemaining, lang), fiat: nextLeftFiat })
     : t('next_close_left', { amount: fmtNim(nextRemaining, lang) })
+  const pills = count('on') + count('behind') + count('late')
   return (
-    <section className="wk">
-      <div className="wk-card">
-        <span className="stake-label">{t('week_title')}</span>
+    <section className="sv-wk">
+      {/* Section header outside the card (the screen has no goals count to show on the right). */}
+      <div className="gd-sec"><h3>{t('week_title')}</h3></div>
+      <ChunkyCard className="sv-wk-card">
         {saving.length > 0 && (
-          <div className="wk-top">
-            <div className="wk-sum">
-              {toAdd > 0 ? <><b>{fmtNim(toAdd, lang)} NIM</b><span>{t('week_add')}</span></> : <span className="wk-ahead">{t('week_ahead')}</span>}
+          <div className="sv-wk-top">
+            <span className="sv-wk-tile" aria-hidden="true"><Icon name="flag" size={20} /></span>
+            <div className="sv-wk-main">
+              <div className="sv-wk-status">
+                {toAdd > 0 ? <><b>{fmtNim(toAdd, lang)} NIM</b><span>{t('week_add')}</span></> : <b className="ahead">{t('week_ahead')}</b>}
+              </div>
+              {pills > 0 && (
+                <div className="sv-wk-pills">
+                  {count('on') > 0 && <span className="sv-pill on"><i aria-hidden="true" />{t('week_on', { n: count('on') })}</span>}
+                  {count('behind') > 0 && <span className="sv-pill behind"><i aria-hidden="true" />{t('week_behind', { n: count('behind') })}</span>}
+                  {count('late') > 0 && <span className="sv-pill late"><i aria-hidden="true" />{t('week_late', { n: count('late') })}</span>}
+                </div>
+              )}
             </div>
             {first && toAdd > 0 && (
               <button type="button" className="btn wk-btn" onClick={() => go('goal', { goalId: first.g.id, mode: 'add', amount: Math.max(1, Math.ceil(first.pace.plan.pace.amount)) })}>
@@ -63,22 +76,19 @@ export default function WeekCard({ goals }) {
             )}
           </div>
         )}
-        {saving.length > 0 && (
-          <div className="wk-dots">
-            {count('on') > 0 && <span><i className="goal-dot on" />{t('week_on', { n: count('on') })}</span>}
-            {count('behind') > 0 && <span><i className="goal-dot behind" />{t('week_behind', { n: count('behind') })}</span>}
-            {count('late') > 0 && <span><i className="goal-dot late" />{t('week_late', { n: count('late') })}</span>}
-          </div>
-        )}
         {nextText && (
-          <button type="button" className="wk-next" onClick={() => go('goal', { goalId: next.goal.id, mode: 'details' })}>
-            <small>{t('week_next')}</small>
-            <span>{nextText}</span>
-            {nextLeft && <span className="wk-left">{nextLeft}</span>}
-            <span className="chev" aria-hidden="true">›</span>
+          <button type="button" className="sv-wk-next" onClick={() => go('goal', { goalId: next.goal.id, mode: 'details' })}>
+            <span className="sv-wk-next-logo" aria-hidden="true"><BrandLogo brand={goalBrand(next.goal)} /></span>
+            <span className="sv-wk-next-tx">
+              <small>{t('week_next')}</small>
+              <span className="sv-wk-next-line">{nextText}</span>
+              <ProgressTrack className="sv-wk-next-bar" percent={Math.round(progress(next.goal) * 100)} />
+              {nextLeft && <span className="sv-wk-left">{nextLeft}</span>}
+            </span>
+            <Icon name="chevron" size={18} />
           </button>
         )}
-      </div>
+      </ChunkyCard>
     </section>
   )
 }

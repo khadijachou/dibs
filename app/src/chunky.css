@@ -370,3 +370,146 @@ button.ab2-chip-btn:active { transform: translateY(1px); }
 .gd-bar-btn.cap small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; }
 /* Reserve room so the last deposit row clears the bar when scrolled to the end. */
 .screen.gd-has-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* ============================================================================
+   Dibs 2.0 part 9: Savings restyled (screens/Stake.jsx, components/WeekCard.jsx,
+   NimNumbers.jsx ConverterCard, InsightsParts.jsx InsightsRow). Display only.
+   Edge/track colours from the --chunk-* vars, so both themes follow; coral, mint
+   and butter are brand tokens. Light-theme butter text is darkened in theme-light.
+   ============================================================================ */
+
+/* A butter chunky button variant (the "Put X back in staking" action): ink text on butter, a darker edge. */
+.chunk-btn-butter { background: #ffc94d; color: #23212b; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #c99a1e; }
+.chunk-btn-butter:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-butter:disabled { opacity: .6; cursor: default; }
+
+/* ---- Page title: Poppins 700 28 (this screen only; above the 26 title token). ---- */
+.sv-title { font: 700 28px/var(--lh-title) var(--font-display); letter-spacing: -.01em; }
+
+/* ---- Total saved card: a ChunkyCard, radius 22, padding 16. ---- */
+.sv-hero { border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sv-label { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+.sv-total { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 1px; }
+.sv-total .n { font: 700 36px/1 var(--font-display); color: var(--cream); white-space: nowrap; }
+.sv-total .n em { font: 700 var(--fs-heading) var(--font-display); font-style: normal; margin-left: 5px; }
+.sv-fiat { font: 500 var(--fs-strong)/1.2 var(--font-body); color: var(--muted); }
+
+/* Split bar: a 22 px track, each part its segment colour with a soft top highlight. The wallet part is a butter fill. */
+.sv-bar { display: flex; gap: 3px; height: 22px; margin-top: 2px; }
+.sv-seg { display: block; flex: 0 1 0; min-width: 5px; border-radius: 7px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .22); }
+.sv-seg.sp-earning { background: #15896a; }
+.sv-seg.sp-outside { background: rgba(21, 137, 106, .4); }
+.sv-seg.sp-unlocking { background: #ffc94d; }
+.sv-seg.sp-wallet { background: #ffc94d; }
+.sv-seg.sw-neutral { background: var(--muted); box-shadow: none; }
+
+/* Legend rows: a 30 px icon tile, the label, the amount on the right. */
+.sv-legend { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sv-legend li { display: grid; grid-template-columns: 30px 1fr auto; column-gap: 10px; align-items: center; }
+.sv-leg-tile { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff6ec; }
+.sv-leg-tile.tile-earning { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.sv-leg-tile.tile-outside { background: rgba(21, 137, 106, .4); color: var(--teal); }
+.sv-leg-tile.tile-unlocking { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.sv-leg-tile.tile-wallet { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.sv-legend li.sw-neutral .sv-leg-tile { background: var(--muted); color: var(--card); }
+.sv-leg-lbl { min-width: 0; font: 600 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.sv-leg-lbl small { display: block; font: 400 var(--fs-label)/var(--lh-label) var(--font-body); color: var(--muted); margin-top: 1px; }
+.sv-leg-amt { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv-legend li.sp-wallet .sv-leg-amt { color: var(--butter); }
+.sv-legend li.sw-neutral .sv-leg-lbl, .sv-legend li.sw-neutral .sv-leg-amt { color: var(--muted); }
+
+/* The gap card: an inner ChunkyCard, butter tint and butter border, with a wallet tile. */
+.sv-gap { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 12px; border-radius: 16px; border-color: #e0a93a; background: color-mix(in srgb, #ffc94d 12%, var(--card)); box-shadow: 0 4px 0 #c99a1e; }
+.sv-gap-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.sv-gap-tx { min-width: 0; }
+.sv-gap-tx > b { display: block; font: 600 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.sv-gap-tx > p { margin: 2px 0 0; font: 400 var(--fs-label)/var(--lh-label) var(--font-body); color: var(--muted); }
+.sv-gap-why { background: none; border: 0; padding: 0; font: inherit; color: #c99a1e; text-decoration: underline; cursor: pointer; }
+.sv-gap .sv-restake-btn { margin-top: 10px; }
+.sv-gap .sv-restake-btn .btn-spin { border-color: #23212b; border-top-color: transparent; }
+.sv-gap .sv-restake-btn.is-waiting { display: inline-flex; gap: 8px; }
+.sv-gap .keep-link { margin-top: 8px; }
+.sv-gap .restake-none { margin: 10px 0 0; color: var(--muted); }
+
+/* Earned so far and Pool: two soft boxes side by side (track fill, radius 14). They stack before they clip. */
+.sv-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sv-fact { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--chunk-track); }
+.sv-fact-lab, .sv-fact-sub { font: 500 11.5px/1.3 var(--font-body); color: var(--muted); }
+.sv-fact-val, .sv-wk-next-line { font: 600 14.5px/1.25 var(--font-display); color: var(--cream); }
+.sv-fact-val { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; text-align: left; }
+button.sv-fact-val { cursor: pointer; }
+button.sv-fact-val:active { opacity: .6; }
+.sv-fact-val b { font: inherit; }
+.sv-fact-val b.mint, .sv-pool { color: var(--teal); }
+.sv-fact-val b.on-hold { color: var(--butter); }
+.sv-fact-val b.first { color: var(--cream); }
+.sv-pool.sw-muted { color: var(--muted); }
+.sv-fact-val .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
+.sv-fact-val .dot.sw-off { background: var(--muted); }
+.sv-fact-val svg { color: var(--muted); flex: none; }
+.sv-facts .sw-change { padding: 6px 2px 0; min-height: 0; }
+
+/* ---- NIM converter: section title outside, two input boxes with "=", chips, then the live-rate line. ---- */
+.sv-conv { display: flex; flex-direction: column; gap: 10px; }
+.sv-conv-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.sv-conv-fields { display: flex; align-items: stretch; gap: 8px; }
+.sv-conv-field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--chunk-track); }
+.sv-conv-in { width: 100%; min-width: 0; border: 0; background: none; outline: none; color: var(--cream); font: 700 22px/1.1 var(--font-display); font-variant-numeric: tabular-nums; padding: 0; }
+.sv-conv-unit { font: 600 var(--fs-label)/1 var(--font-display); color: var(--muted); }
+.sv-conv-eq { flex: none; align-self: center; font: 700 var(--fs-heading) var(--font-display); color: var(--muted); }
+.sv-conv-chips { display: flex; gap: 6px; }
+.chunk-btn.sv-cur { flex: 1 1 0; min-width: 0; height: 40px; border-radius: 12px; padding: 0 4px; }
+.sv-live { display: flex; align-items: center; gap: 7px; margin: 0; font: 500 var(--fs-label)/1.3 var(--font-body); color: var(--muted); }
+.sv-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex: none; }
+.sv-conv-card .conv-trend { display: flex; align-items: center; gap: 10px; }
+.sv-conv-card .conv-asof { margin: 0; }
+
+/* ---- This week: section header outside, a card with a top row and a Next up row split by a 2 px track line. ---- */
+.sv-wk { display: flex; flex-direction: column; gap: 10px; }
+.sv-wk-card { padding: 0; }
+.sv-wk-top { display: flex; align-items: flex-start; gap: 11px; padding: 14px; }
+.sv-wk-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.sv-wk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sv-wk-status b, .sv-ins-tx b { font: 700 16px/1.25 var(--font-display); color: var(--cream); }
+.sv-wk-status b.ahead { color: var(--teal); }
+.sv-wk-status span { font: 500 var(--fs-label)/1.3 var(--font-body); color: var(--muted); margin-left: 5px; }
+.sv-wk-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-label)/1.3 var(--font-display); }
+.sv-pill i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.sv-pill.on i { background: #15896a; }
+.sv-pill.behind i { background: #ffc94d; }
+.sv-pill.late i { background: #e8482a; }
+.sv-wk-top .wk-btn { align-self: center; }
+.sv-wk-next { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; column-gap: 11px; width: 100%; padding: 14px; border: 0; border-top: 2px solid var(--chunk-track); background: none; text-align: left; cursor: pointer; color: var(--cream); font: inherit; }
+.sv-wk-next:active { background: color-mix(in srgb, var(--chunk-track) 45%, transparent); }
+.sv-wk-next-logo { width: 40px; height: 40px; border-radius: 11px; border: 2px solid var(--chunk-edge); overflow: hidden; }
+.sv-wk-next-logo .blogo { width: 100%; height: 100%; border-radius: 0; }
+.sv-wk-next-tx { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.sv-wk-next-tx small { font: 700 10.5px/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sv-wk-next-bar { height: 10px; }
+.sv-wk-left { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+.sv-wk-next > svg { color: var(--muted); }
+
+/* ---- Insights: one chunky row, a coral chart tile, the title and sub, the mini bars, a chevron. ---- */
+.sv-ins { width: 100%; display: flex; align-items: center; gap: 11px; padding: 14px; text-align: left; cursor: pointer; }
+.sv-ins:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.sv-ins-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+.sv-ins-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sv-ins-tx span { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+.sv-ins .ins-mini { margin-left: auto; height: 28px; }
+.sv-ins .ins-mini-bar { width: 6px; }
+.sv-ins .ins-mini-bar.empty { background: var(--chunk-track); }
+.sv-ins > svg { color: var(--muted); flex: none; }
+
+/* ---- The staking note: a bordered card (no edge) with a 28 px mint shield tile, pushed to the bottom. ---- */
+.sv-note { display: flex; align-items: flex-start; gap: 11px; margin-top: auto; padding: 12px 14px; border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); }
+.sv-note-ic { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.sv-note p { margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+
+/* ---- Empty state: the only Dib on Savings. A stash pose with the bubble above (centred), then the catalogue button. ---- */
+.sv-empty-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 8px 0; }
+.sv-empty { margin: 0; }
+.sv-empty .chunk-says-bubble { flex: 0 0 auto; max-width: 300px; }
+.sv-empty .chunk-says-line { text-align: center; }
+.sv-empty .dib { height: 100%; width: auto; display: block; }
+.sv-empty-cta { max-width: 300px; }

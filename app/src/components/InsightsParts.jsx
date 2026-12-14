@@ -149,14 +149,15 @@ export function InsightsRow({ goals }) {
   const data = insights(goals, Date.now())
   if (!data.hasAny) return null
   return (
-    <button type="button" className="ins-link" onClick={() => go('insights')}>
-      <div className="ins-link-tx">
+    <ChunkyCard as="button" type="button" className="sv-ins" onClick={() => go('insights')}>
+      <span className="sv-ins-tile" aria-hidden="true"><Icon name="chart" size={20} /></span>
+      <span className="sv-ins-tx">
         <b>{t('ins_title')}</b>
         <span>{t('ins_total8', { n: fmtNim(data.total8, lang) })}</span>
-      </div>
+      </span>
       <MiniBars weekly={data.weekly} />
-      <span className="chev" aria-hidden="true">›</span>
-    </button>
+      <Icon name="chevron" size={18} />
+    </ChunkyCard>
   )
 }
 
