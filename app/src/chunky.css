@@ -312,3 +312,61 @@ button.gd-box-addr:active { opacity: .6; }
 .wp2-acts { display: flex; gap: 8px; }
 .wp2-acts .chunk-btn { flex: 1; }
 .wp2-note { margin: 0; padding-top: 14px; border-top: 2px solid var(--chunk-track); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+
+/* ============================================================================
+   Dibs 2.0 part 8b: Goal details lower half (this card today, week by week,
+   about this card, deposits) and the fixed bottom bar. Display only.
+   ============================================================================ */
+
+/* ---- This card today: one chunky row. Butter sparkle tile, title + joined sub, a change badge on the right. ---- */
+.chunk-card.ct { padding: 14px; } /* the no-rate and 100 % states keep their rows, now inside a chunky card */
+.chunk-card.ct2 { padding: 14px; display: flex; align-items: center; gap: 11px; }
+.ct2-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.ct2-main { flex: 1; min-width: 0; }
+.ct2-title { color: var(--cream); font-weight: 600; font-size: var(--fs-strong); line-height: var(--lh-strong); }
+.ct2-sub { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); margin-top: 1px; }
+/* A cheaper card (negative change) is mint with its edge; pricier or unchanged stays a neutral track badge (not a win). */
+.ct2-badge { flex: 0 0 auto; padding: 3px 8px; border-radius: 10px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.5 var(--font-display); white-space: nowrap; }
+.ct2-badge.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+
+/* ---- Week by week: the 8 shared bars (components/InsightsParts.jsx Bars), restyled through .gw2 (CSS only). ---- */
+.chunk-card.gw2 { padding: 14px; }
+.gw2 .ins-bars { gap: 8px; align-items: flex-end; }
+.gw2 .ins-bar-track { height: 110px; background: var(--chunk-track); border-radius: 10px; }
+.gw2 .ins-bar-fill { background: #e8482a; border-radius: 10px; box-shadow: inset 0 -4px 0 #b02a10, inset 0 3px 0 rgba(255, 246, 236, .18); }
+.gw2 .ins-bar-fill.now { background: #e8482a; } /* deposit weeks are coral here (no butter current week) */
+.gw2 .ins-bar-fill.empty { height: 8%; min-height: 9px; background: var(--chunk-edge); border-radius: 10px; box-shadow: none; }
+
+/* ---- About this card: header outside, the logo + title + description, then the facts as chips. ---- */
+.chunk-card.ab2 { padding: 14px; gap: 12px; }
+.ab2-head { display: flex; align-items: center; gap: 12px; }
+.ab2-htx { min-width: 0; }
+.ab2-item { color: var(--cream); font-weight: 600; font-size: var(--fs-strong); line-height: var(--lh-strong); }
+.ab2-desc { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.ab2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab2-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 12.5px var(--font-display); }
+.ab2-chip svg { color: var(--muted); flex: 0 0 auto; }
+button.ab2-chip-btn { cursor: pointer; }
+button.ab2-chip-btn:active { transform: translateY(1px); }
+
+/* ---- Deposits: header outside, a chunky list. Each row a 34 px icon tile, amount, date, a 2 px track line between. ---- */
+.chunk-card.dep2 { padding: 4px 14px; }
+.dep2-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.dep2-row + .dep2-row { border-top: 2px solid var(--chunk-track); }
+.dep2-ic { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--chunk-track); color: var(--muted); }
+.dep2-ic.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.dep2-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dep2-amt { color: var(--cream); font: 700 var(--fs-strong)/1.2 var(--font-display); }
+.dep2-row.move .dep2-amt, .dep2-row.withdraw .dep2-amt, .dep2-row.kept .dep2-amt { color: #cfcad8; font-weight: 600; }
+.dep2-earn { color: var(--teal); font-weight: 600; }
+.dep2-note { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 500; }
+.dep2-date { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); white-space: nowrap; }
+
+/* ---- The fixed bottom bar: page background, a 2 px top edge, one chunky primary button. Above the tab bar if shown. ---- */
+.gd-bar { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(480px, 100%); z-index: 6; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--ground); border-top: 2px solid var(--chunk-edge); }
+.app.with-tabs .gd-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.gd-bar-btn { font-size: 17px; }
+.gd-bar-btn.cap { flex-direction: column; gap: 1px; line-height: 1.15; }
+.gd-bar-btn.cap small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; }
+/* Reserve room so the last deposit row clears the bar when scrolled to the end. */
+.screen.gd-has-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }

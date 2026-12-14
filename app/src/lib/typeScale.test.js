@@ -83,6 +83,8 @@ const EXCEPTIONS = {
   '.month-title': 'the monthly challenge title: 20 px Poppins 700 (Dibs 2.0 part 7a, no token between heading 18 and title 26)',
   '.month-sub': 'the monthly challenge sub line: 12.5 px (Dibs 2.0 part 7a, between label 12 and meta 13)',
   '.q3-name': 'the daily/weekly quest title: 16 px Poppins 700 (Dibs 2.0 part 7b, between strong 15 and heading 18)',
+  '.gd-bar-btn': BUTTON, // the Goal details fixed bar button: 17 px (Dibs 2.0 part 8b, like the onboarding chunky button)
+  '.ab2-chip': 'the About card chips: 12.5 px Poppins 600 (Dibs 2.0 part 8b, between label 12 and meta 13)',
   '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)
   '.ob2-dib-big.ob2-kb .ob2-line': ONBOARD, // the name screen with the keyboard up: the big bubble line drops to 17 px
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,

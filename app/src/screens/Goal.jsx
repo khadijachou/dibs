@@ -34,7 +34,7 @@ import { DeleteSheet, GiftPickerSheet, ManageSheet, MoveSheet } from './GoalMana
 import { useCountUp } from '../lib/useCountUp.js'
 import { useDuplicateText } from '../components/useDuplicateText.js'
 import { CardFlip, GiftFace, useCardFlip } from '../components/CardFlip.jsx'
-import { ChunkyCard, MilestonePath } from '../components/chunky.jsx'
+import { ChunkyCard, ChunkyButton, MilestonePath } from '../components/chunky.jsx'
 import { DibRow } from '../components/GoalDib.jsx'
 import { CardIssue } from '../components/CardIssue.jsx'
 import { goalCardIssue, payLockedFor, readyReturnPatch } from '../lib/availability.js'
@@ -494,10 +494,26 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   }
 
   // Details: the hero, the pace band, About this card, then the history. No amount field here.
+  // Dibs 2.0 part 8b: the bottom action is a fixed bar holding one chunky primary button. Same label logic, disabled
+  // states and handlers as before; no bar (and no reserved space) in the states that had no button today.
+  const unlockBtn = (goal.status === 'unlocking' && !withdrawing) || (goal.status === 'saving' && reached)
+  const bottomBtn = goal.status === 'saving' && !reached
+    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={switchPaused} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</ChunkyButton>
+    : withdrawing
+    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" onClick={() => go('unlock', { goalId: goal.id, mode: 'withdraw' })}>{t('manage_back')}</ChunkyButton>
+    : unlockBtn
+    ? (otherUnlock
+        ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled>{t('goal_unlock')}</ChunkyButton>
+        : unlockSt?.state === 'waiting' && unlockSt.releaseAt != null
+        ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled>{t('card_get')}</ChunkyButton>
+        : <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={switchPaused} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</ChunkyButton>)
+    : goal.status === 'ready' && !goalCardIssue(goal)
+    ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn cap" onClick={flip.start}><span>{t('goal_buy', { name: itemName(t, goal) })}</span>{rs?.kind === 'short' && <small>{t('ready_buy_sub')}</small>}</ChunkyButton>
+    : null
   return (
     <>
       <Header onBack={onBack} />
-      <main className="screen">
+      <main className={`screen${bottomBtn ? ' gd-has-bar' : ''}`}>
         {createdBand}
         {depositNotices}
         {resume && (
@@ -575,37 +591,34 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
         {problemNotices}
 
         {goal.deposits.length > 0 && (
-          <section className="card">
-            <div className="sec-head"><h3>{t('goal_deposits')}</h3><span className="small">{t('goal_count', { count: goal.deposits.filter((d) => !d.kind).length, total: fmtNim(saved, lang) })}</span></div>
-            <div className="list">
-              {goal.deposits.slice().reverse().map((d) => (
-                <div className={`row${d.kind ? ' ' + d.kind : ''}`} key={(d.id || d.tx) + d.at}><span>{d.nim < 0 ? '−' : '+'}{fmtNim(Math.abs(d.nim), lang)} NIM{rowLabel(d) && <small className="row-note">{rowLabel(d)}</small>}</span><span>{Date.now() - Date.parse(d.at) < 60_000 ? t('goal_just_now') : fmtDate(d.at, lang)}</span></div>
-              ))}
-              {earned > 0 && <div className="row"><span style={{ color: 'var(--teal)' }}>{t('goal_earned_row', { amount: fmtEarned(earned, lang) })}</span><span>{t('goal_since', { date: fmtDate([goal.deposits[0].at, earnedSince].filter(Boolean).sort().at(-1), lang) })}</span></div>}
-            </div>
-          </section>
+          <div className="gd-plan">
+            <div className="gd-sec"><h3>{t('goal_deposits')}</h3><span className="gd-sec-r">{t('goal_count', { count: goal.deposits.filter((d) => !d.kind).length, total: fmtNim(saved, lang) })}</span></div>
+            <ChunkyCard as="section" className="dep2">
+              {goal.deposits.slice().reverse().map((d) => {
+                // Deposits get a mint coins tile; moves, withdrawals and other kinds a track tile. Labels and taps as today.
+                const tile = !d.kind ? { icon: 'coins', mint: true } : d.kind === 'move' ? { icon: 'swap' } : { icon: 'wallet' }
+                return (
+                  <div className={`dep2-row${d.kind ? ' ' + d.kind : ''}`} key={(d.id || d.tx) + d.at}>
+                    <span className={`dep2-ic${tile.mint ? ' mint' : ''}`} aria-hidden="true"><Icon name={tile.icon} size={17} /></span>
+                    <span className="dep2-tx"><b className="dep2-amt">{d.nim < 0 ? '−' : '+'}{fmtNim(Math.abs(d.nim), lang)} NIM</b>{rowLabel(d) && <small className="dep2-note">{rowLabel(d)}</small>}</span>
+                    <span className="dep2-date">{Date.now() - Date.parse(d.at) < 60_000 ? t('goal_just_now') : fmtDate(d.at, lang)}</span>
+                  </div>
+                )
+              })}
+              {earned > 0 && (
+                <div className="dep2-row">
+                  <span className="dep2-ic mint" aria-hidden="true"><Icon name="coins" size={17} /></span>
+                  <span className="dep2-tx"><b className="dep2-amt dep2-earn">{t('goal_earned_row', { amount: fmtEarned(earned, lang) })}</b></span>
+                  <span className="dep2-date">{t('goal_since', { date: fmtDate([goal.deposits[0].at, earnedSince].filter(Boolean).sort().at(-1), lang) })}</span>
+                </div>
+              )}
+            </ChunkyCard>
+          </div>
         )}
 
         {switchPaused && (goal.status === 'saving' || goal.status === 'unlocking') && <SwitchPausedNotice gate={gate} which={reached || goal.status === 'unlocking' ? 'unlock' : 'add'} />}
-        <div className="bottom">
-          {goal.status === 'saving' && !reached && (
-            <button type="button" className="btn tall" disabled={switchPaused} onClick={() => go('goal', { goalId: goal.id, mode: 'add' })}>{t('goal_add_nim')}</button>
-          )}
-          {withdrawing && (
-            <button type="button" className="btn mint" onClick={() => go('unlock', { goalId: goal.id, mode: 'withdraw' })}>{t('manage_back')}</button>
-          )}
-          {((goal.status === 'unlocking' && !withdrawing) || (goal.status === 'saving' && reached)) && (
-            otherUnlock
-              ? <button type="button" className="btn gold" disabled>{t('goal_unlock')}</button>
-              : unlockSt?.state === 'waiting' && unlockSt.releaseAt != null
-              ? <button type="button" className="btn waiting" disabled>{t('card_get')}</button>
-              : <button type="button" className="btn gold" disabled={switchPaused} onClick={() => go('unlock', { goalId: goal.id })}>{t('goal_unlock')}</button>
-          )}
-          {goal.status === 'ready' && !goalCardIssue(goal) && (
-            <button type="button" className="btn gold" onClick={flip.start}>{t('goal_buy', { name: itemName(t, goal) })}{rs?.kind === 'short' && <small>{t('ready_buy_sub')}</small>}</button>
-          )}
-        </div>
       </main>
+      {bottomBtn && <div className="gd-bar">{bottomBtn}</div>}
       {sheets}
     </>
   )
@@ -631,21 +644,25 @@ function AboutCard({ goal, brand }) {
   const region = t(`region_${version.region}`)
   const estimated = item?.live === false
   return (
-    <section className="card about-card">
-      <h3>{t('about_title')}</h3>
-      <p className="about-item">{itemLabel(t, goal)}</p>
-      {(region || brand.delivers) && (
-        <dl className="about-facts">
-          {region && <div><dt>{t('about_region')}</dt><dd>{region}</dd></div>}
-          {brand.delivers && <div><dt>{t('about_delivered')}</dt><dd>{t(`delivers_${brand.delivers}`)}</dd></div>}
-        </dl>
-      )}
-      {brand.about && <p className="small">{t(brand.about)}</p>}
-      {estimated ? (
-        <button type="button" className="price-chip" onClick={() => toast(t('price_checkout_info'))}>
-          <i aria-hidden="true">i</i>{t('price_checkout')}
-        </button>
-      ) : item?.usd != null && <p className="small about-price">{t('plan_price', { usd: fmtUsd(item.usd, lang) })}</p>}
-    </section>
+    <div className="gd-plan">
+      <div className="gd-sec"><h3>{t('about_title')}</h3></div>
+      <ChunkyCard as="section" className="ab2">
+        <div className="ab2-head">
+          <span className="gd-logo"><BrandLogo brand={brand} /></span>
+          <div className="ab2-htx">
+            <div className="ab2-item">{itemLabel(t, goal)}</div>
+            {brand.about && <p className="ab2-desc">{t(brand.about)}</p>}
+          </div>
+        </div>
+        {/* Region, delivery and the price note as chips (same data, no new facts). */}
+        <div className="ab2-chips">
+          {region && <span className="ab2-chip"><Icon name="flag" size={14} />{region}</span>}
+          {brand.delivers && <span className="ab2-chip"><Icon name="bag" size={14} />{t(`delivers_${brand.delivers}`)}</span>}
+          {estimated
+            ? <button type="button" className="ab2-chip ab2-chip-btn" onClick={() => toast(t('price_checkout_info'))}><Icon name="info" size={14} />{t('price_checkout')}</button>
+            : item?.usd != null && <span className="ab2-chip"><Icon name="coins" size={14} />{t('plan_price', { usd: fmtUsd(item.usd, lang) })}</span>}
+        </div>
+      </ChunkyCard>
+    </div>
   )
 }

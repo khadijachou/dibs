@@ -14,6 +14,7 @@ import { compactNim, goalWeekly, insights, longestRunWeeks, monthShareStats, rec
 import { useEarnLog, weekGrowth } from '../lib/earnLog.js'
 import { labSample } from '../lib/labSample.js'
 import ShareMonth, { monthName } from './ShareMonth.jsx'
+import { ChunkyCard } from './chunky.jsx'
 
 // The weekday of a timestamp in the app's language ("Thursday", fr "jeudi", es "jueves"): the {day} of po_recap_since.
 const weekdayName = (ms, lang) => new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(ms)).replace(NNBSP, ' ')
@@ -209,15 +210,18 @@ export function RecapCard({ goals }) {
 }
 
 // Week by week on a goal (Goal details): the same 8 bars for this goal. Hidden with no counted deposit.
+// Dibs 2.0 part 8b: the header sits outside a chunky card; the bars are restyled through the .gw2 class (CSS only).
 export function GoalWeekCard({ goal }) {
   const { t, lang } = useApp()
   const { weekly, total8 } = goalWeekly(goal, Date.now())
   if (!(total8 > 0)) return null
   return (
-    <section className="card ins-card">
-      <div className="sec-head"><h3>{t('gw_title')}</h3><span className="small">{t('ins_total8', { n: fmtNim(total8, lang) })}</span></div>
-      <Bars weekly={weekly} ends />
-    </section>
+    <div className="gd-plan">
+      <div className="gd-sec"><h3>{t('gw_title')}</h3><span className="gd-sec-r">{t('ins_total8', { n: fmtNim(total8, lang) })}</span></div>
+      <ChunkyCard className="gw2">
+        <Bars weekly={weekly} ends />
+      </ChunkyCard>
+    </div>
   )
 }
 
