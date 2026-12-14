@@ -728,16 +728,6 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 @keyframes dibs-fade-out { to { opacity: 0; } }
 @keyframes dibs-fade-in { to { opacity: 1; } }
 
-/* Category chips: the highlight is a child of the active chip (Catalog.jsx useChipSlide), so it always covers
-   exactly that chip; the label sits above it. The slide is a Web Animation on its transform. */
-.cats.hl .cat { position: relative; isolation: isolate; transition: color 160ms ease-out; }
-.cats.hl .cat.on { background: transparent; border-color: transparent; }
-.cats.hl .cat > span { position: relative; }
-.cat-hl { position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: #fff; transform-origin: 0 50%; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) {
-  .cats.hl .cat { transition: none; }
-}
-
 .plan-margin { margin: -2px 0 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 600; color: var(--cream); }
 
 /* Letter tiles (brands with no logo source): brand colour, white Poppins letter, same box and radius as the
@@ -1007,23 +997,25 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
    Transform and opacity only; --delay: entrance stagger. */
 .gift-sheen { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background: radial-gradient(120% 80% at 100% 0%, rgba(255, 255, 255, .22), transparent 55%), radial-gradient(90% 70% at 0% 100%, rgba(0, 0, 0, .25), transparent 60%); }
-.gtile { position: relative; overflow: hidden; aspect-ratio: 1.586; min-width: 0; border: 0; border-radius: 18px; padding: 12px; color: #fff; text-align: left; cursor: pointer;
-  display: flex; flex-direction: column; justify-content: space-between; font: inherit;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .12);
+/* Dibs 2.0 part 15: a gift-card tile (ratio 1.6, min-height grows if the name wraps), a 2 px border and a solid 5 px
+   bottom edge in the brand's dark shade (--tile-edge, set per tile). The brand background and text colour never change. */
+.gtile { position: relative; overflow: hidden; aspect-ratio: 1.6; min-width: 0; border: 2px solid rgba(0, 0, 0, .25); border-radius: 20px; padding: 12px; color: #fff; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px; font: inherit;
+  box-shadow: 0 5px 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12);
   transition: transform 120ms ease-out; -webkit-tap-highlight-color: transparent; }
-.gtile:active { transform: scale(.97); }
+.gtile:active { transform: translateY(5px); box-shadow: 0 0 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); transition: transform 80ms, box-shadow 80ms; }
 .gtile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.gtile-top { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.gtile .blogo { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0, 0, 0, .25); }
+.gtile-top { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding-right: 38px; }
+.gtile .blogo { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
 .gtile .blogo.letter { font-size: 16px; }
-.gtile-pill { font: 600 var(--fs-label) var(--font-body); letter-spacing: .04em; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; white-space: nowrap; }
-.gtile-bot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 38px; }
-.gtile-bot b { font: 600 var(--fs-strong)/1.2 var(--font-body); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gtile-pill { font: 700 11px var(--font-display); letter-spacing: .04em; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, .35); color: #fff; white-space: nowrap; }
+.gtile-bot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gtile-bot b { font: 700 var(--fs-body)/1.25 var(--font-display); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .gtile-bot span { font: 500 var(--fs-label) var(--font-body); color: rgba(255, 255, 255, .82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gtile.big { flex: 0 0 236px; border-radius: 20px; padding: 14px; scroll-snap-align: start; }
-.gtile.big .blogo { width: 42px; height: 42px; border-radius: 12px; }
+.gtile.big { flex: 0 0 236px; min-height: 148px; padding: 14px; scroll-snap-align: start; }
+.gtile.big .blogo { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
 .gtile.big .blogo.letter { font-size: 20px; }
-.gtile.big .gtile-bot b { font-family: var(--font-display); font-size: var(--fs-heading); }
+.gtile.big .gtile-bot b { font-size: 16px; }
 .grid.enter .gtile { animation: gtile-in 320ms cubic-bezier(.2, .8, .2, 1) var(--delay, 0ms) backwards; }
 @keyframes gtile-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .gtile { transition: none; } .grid.enter .gtile { animation: none; } }
@@ -1033,14 +1025,14 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .gtile-wrap { position: relative; min-width: 0; }
 .gtile-wrap.big { flex: 0 0 236px; scroll-snap-align: start; }
 .gtile-wrap > .gtile { width: 100%; }
-.gtile-heart { position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; z-index: 2; }
-.gtile-heart-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, .25); color: #fff; transition: transform 120ms ease, background 120ms ease; }
+.gtile-heart { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; z-index: 2; }
+.gtile-heart-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: rgba(255, 255, 255, .18); color: #fff; transition: transform 120ms ease, background 120ms ease; }
 .gtile-heart .gtile-heart-ic svg { width: 16px; height: 16px; }
 .gtile-heart[aria-pressed="true"] .gtile-heart-ic { background: #fff; color: var(--gold); }
 .gtile-heart:active .gtile-heart-ic { transform: scale(.88); }
 .gtile-heart:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 999px; }
 
-.cat-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; box-sizing: border-box; background: var(--card); border: 1px solid #2b2834; border-radius: 14px; color: var(--muted); cursor: text; }
+.cat-search { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; box-sizing: border-box; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 16px; color: var(--muted); cursor: text; }
 .cat-search:focus-within { border-color: #4a4756; }
 .cat-search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; color: var(--cream); font: 500 16px var(--font-body); } /* 16 px: iOS zooms the page on focus below 16 px */
 .cat-search input::placeholder { color: var(--muted); }
@@ -1089,13 +1081,13 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .ob-avatar > span:last-child { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 
 /* Catalogue footer: where the cards come from */
-.cat-source { margin-top: 8px; padding: 18px 0 8px; border-top: 1px solid #2b2834; display: flex; flex-direction: column; gap: 8px; }
+.cat-source { margin-top: 8px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
 .cat-source-head { display: flex; align-items: center; gap: 10px; }
 .cat-source-head h3 { margin: 0; font: 600 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
 .cat-source p { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--muted); }
 .cat-source .cat-source-legal { font-size: var(--fs-meta); line-height: var(--lh-meta); color: #8a8695; display: flex; align-items: flex-start; gap: 6px; }
 .cat-source-i { flex: none; color: var(--muted); margin-top: 1.5px; } /* centred on the first 18 px line (13 px x 1.4) */
-.cat-source-logo { flex: none; height: 18px; width: auto; }
+.cat-source-logo { flex: none; height: 22px; width: auto; }
 
 /* Goal creation page (Plan): one card, two rows, a thin line between them (v1.0.9). */
 .plan-facts { background: var(--card); border: 1px solid #2b2834; border-radius: 16px; padding: 0 14px; }

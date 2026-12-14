@@ -316,10 +316,20 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .bchip .blogo { width: 26px; height: 26px; border-radius: 8px; }
 .bchip.more { color: var(--gold); padding: 7px 12px; }
 
-/* Catalogue v2.2 */
-.cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 0; }
-.cat { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: var(--fs-label); font-weight: 500; white-space: nowrap; cursor: pointer; }
-.cat.on { background: var(--navy); color: var(--ground); border-color: var(--navy); }
+/* Catalogue (Dibs 2.0 part 15) */
+.cat-head { display: flex; flex-direction: column; gap: 12px; }
+.cat-h1 { font-size: 28px; font-weight: 700; }
+.cat-dib { align-items: flex-start; } /* the plan Dib sits at the top of the bubble */
+.cat-pop-head span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+/* Category chips: chunky buttons on a solid edge; the row scrolls sideways and never wraps. The negative margins give the
+   3 px edge and the press (translateY 3) room without changing the spacing to the rows above and below. */
+.catc { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 0 7px; margin: -4px 0 -7px; }
+.catc::-webkit-scrollbar { display: none; }
+.catc-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-body) var(--font-display); white-space: nowrap; box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.catc-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.catc-chip.on { background: #e8482a; border-color: #b02a10; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; }
+.catc-ic { display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .catc-chip:active { transition: none; } }
 
 /* Plan v2.2 */
 .plan-head { display: flex; gap: 12px; align-items: center; }
@@ -344,11 +354,17 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .occ-sec { margin: 0; }
 .occ-title { margin: 0 0 8px; font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }
 .occ-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.occ-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
+/* Dibs 2.0 part 15: each occasion is a ChunkyCard with a 38 px icon tile (gift coral, birthday butter, holidays mint). */
+.occ-tile2 { border-radius: 18px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; cursor: pointer; }
+.occ-tile2:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.occ-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff6ec; flex: none; }
+.occ-ic-gift { background: #e8482a; box-shadow: 0 3px 0 #b02a10; }
+.occ-ic-birthday { background: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+.occ-ic-holidays { background: #15896a; box-shadow: 0 3px 0 #0e6a51; }
 .occ-art, .occ-art-wrap { display: inline-flex; flex-shrink: 0; }
 .occ-tile-tx { display: flex; flex-direction: column; gap: 1px; }
-.occ-tile-tx b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }
-.occ-tile-tx span { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.occ-tile-tx b { font: 700 var(--fs-body)/var(--lh-body) var(--font-display); }
+.occ-tile-tx span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
 .occ-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
 .occ-bar-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .occ-bar-tx b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }

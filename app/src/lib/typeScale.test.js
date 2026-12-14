@@ -101,6 +101,9 @@ const EXCEPTIONS = {
   '.sv-conv-in': 'the NIM converter amount field: 22 px Poppins 700 (Dibs 2.0 part 9, a field, over 16 px, between heading 18 and title 26)',
   '.sv-wk-status b, .sv-ins-tx b': 'the This week status sentence and the Insights title: 16 px Poppins 700 (Dibs 2.0 part 9, between strong 15 and heading 18)',
   '.sv-wk-next-tx small': 'the Next up overline: 10.5 px Poppins 700 (Dibs 2.0 part 9, under the 12 label token)',
+  '.cat-h1': 'the Catalog title: 28 px Poppins 700 (Dibs 2.0 part 15, above the 26 title token, this screen only)',
+  '.gtile-pill': 'the delivery tag on a gift tile: 11 px Poppins 700 (Dibs 2.0 part 15, under the 12 label token)',
+  '.gtile.big .gtile-bot b': 'the big gift tile name: 16 px Poppins 700 (Dibs 2.0 part 15, between strong 15 and heading 18)',
   '.ob2-dib-big .ob2-line': ONBOARD, '.ob2-dib-side .ob2-line': ONBOARD, // Dib's bubble: 20 px (big) / 17 px (side)
   '.ob2-dib-big.ob2-kb .ob2-line': ONBOARD, // the name screen with the keyboard up: the big bubble line drops to 17 px
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,

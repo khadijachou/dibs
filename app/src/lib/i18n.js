@@ -999,7 +999,9 @@ const en = {
   // Catalogue: gift card tiles, search, brand sheet
   home_title: "Home",
   home_new2_sub: "Browse our catalog",
-  cat_search: "Search {count} brands",
+  cat_search_one: "Search 1 brand",
+  cat_search_other: "Search {count} brands",
+  cat_pop_region: "in your region",
   cat_src_body: 'Every brand, value and price here comes from Bitrefill. At 100%, Dibs buys the card from Bitrefill with your NIM, paid over Lightning in Nimiq Pay.',
   cat_src_legal: "Dibs is not affiliated with or endorsed by Bitrefill or the brands shown. Brand names and logos belong to their owners.",
   cat_none: "No brand matches \"{q}\".",
@@ -3015,7 +3017,9 @@ const fr = {
   // Catalogue: gift card tiles, search, brand sheet
   home_title: "Accueil",
   home_new2_sub: "Parcourez notre catalogue",
-  cat_search: "Rechercher parmi {count} marques",
+  cat_search_one: "Rechercher parmi 1 marque",
+  cat_search_other: "Rechercher parmi {count} marques",
+  cat_pop_region: "dans votre région",
   cat_src_body: 'Chaque marque, valeur et prix ici vient de Bitrefill. À 100 %, Dibs achète la carte chez Bitrefill avec vos NIM, payés par Lightning dans Nimiq Pay.',
   cat_src_legal: "Dibs n’est pas affilié à Bitrefill ni aux marques présentées, et n’est pas approuvé par eux. Les noms et logos des marques appartiennent à leurs propriétaires.",
   cat_none: "Aucune marque ne correspond à « {q} ».",
@@ -4996,7 +5000,9 @@ const es = {
   // Catalogue: gift card tiles, search, brand sheet
   home_title: "Inicio",
   home_new2_sub: "Explora nuestro catálogo",
-  cat_search: "Buscar entre {count} marcas",
+  cat_search_one: "Buscar entre 1 marca",
+  cat_search_other: "Buscar entre {count} marcas",
+  cat_pop_region: "en tu región",
   cat_src_body: 'Cada marca, valor y precio aquí viene de Bitrefill. Al 100 %, Dibs compra la tarjeta en Bitrefill con tus NIM, pagados por Lightning en Nimiq Pay.',
   cat_src_legal: "Dibs no está afiliado a Bitrefill ni a las marcas mostradas, ni cuenta con su respaldo. Los nombres y logos de las marcas pertenecen a sus dueños.",
   cat_none: "Ninguna marca coincide con \"{q}\".",

@@ -112,8 +112,6 @@
 :where(:root[data-theme="light"]) .btn.mint { box-shadow: 0 10px 24px rgba(21, 137, 106, .22); }
 :where(:root[data-theme="light"]) .pill { border-color: var(--line); }
 :where(:root[data-theme="light"]) .pill.on { background: #fff1ea; }
-:where(:root[data-theme="light"]) .cat { color: var(--muted); }
-:where(:root[data-theme="light"]) .cat.on { background: #23212b; color: #ffffff; border-color: #23212b; } /* active filter chip */
 :where(:root[data-theme="light"]) .chip, :where(:root[data-theme="light"]) .on-ink .chip { background: var(--card); border: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .bal-sk::after { background: #e9e1d6; }
 /* Notice / toast light values moved to chunky.css (part 14), keyed on the tonal tokens there. */
@@ -139,10 +137,10 @@
 :where(:root[data-theme="light"]) .acc-row, :where(:root[data-theme="light"]) .sheet-row, :where(:root[data-theme="light"]) .name-input { border: 1.5px solid var(--line); }
 :where(:root[data-theme="light"]) .empty-row, :where(:root[data-theme="light"]) .faq,
 :where(:root[data-theme="light"]) .set-row, :where(:root[data-theme="light"]) .help-card, :where(:root[data-theme="light"]) .prof-tile,
-:where(:root[data-theme="light"]) .consent-card, :where(:root[data-theme="light"]) .numbers-card, :where(:root[data-theme="light"]) .cat-search,
+:where(:root[data-theme="light"]) .consent-card, :where(:root[data-theme="light"]) .numbers-card,
 :where(:root[data-theme="light"]) .hiw-panel, :where(:root[data-theme="light"]) .wk-card, :where(:root[data-theme="light"]) .facts > div,
 :where(:root[data-theme="light"]) .ranks-list li { border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .stake-facts, :where(:root[data-theme="light"]) .cat-source, :where(:root[data-theme="light"]) .wk-next { border-top: 1px solid var(--line); }
+:where(:root[data-theme="light"]) .stake-facts, :where(:root[data-theme="light"]) .wk-next { border-top: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .pstats-row { border-top: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .lvl-how { border-top: 1px solid rgba(35, 33, 43, .08); }
 :where(:root[data-theme="light"]) .cat-search:focus-within { border-color: #b9b1a5; }
@@ -296,7 +294,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .ob-win span { color: #5d5868; }
 /* Avatars on slide 4: white rings so they read on the cream ground */
 :where(:root[data-theme="light"]) .if-av .avatar { box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(35, 33, 43, .2); }
-:where(:root[data-theme="light"]) .gtile { box-shadow: 0 10px 24px rgba(35, 33, 43, .18), inset 0 1px 0 rgba(255, 255, 255, .12); }
+:where(:root[data-theme="light"]) .gtile { box-shadow: 0 5px 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); }
+:where(:root[data-theme="light"]) .gtile:active { box-shadow: 0 0 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); }
 :where(:root[data-theme="light"]) .bs-card { box-shadow: 0 18px 40px rgba(35, 33, 43, .20); }
 :where(:root[data-theme="light"]) .bstamp { box-shadow: 0 14px 36px rgba(35, 33, 43, .20); }
 /* Done.jsx ticket (v1.2.1): soft shadow on light (the dark-theme shadow would be too heavy). */
@@ -307,8 +306,6 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) svg.wordmark path[fill="#FFF6EC"] { fill: #23212b; }
 /* The splash wordmark stays cream in both themes: the whole splash is coral. Outscores the ink rule above. */
 :where(:root[data-theme="light"]) .splash-word.wordmark path[fill="#FFF6EC"] { fill: #FFF6EC; }
-/* The active chip's sliding highlight (Catalog): dark fill, white text. */
-:where(:root[data-theme="light"]) .cat-hl { background: #23212b; }
 /* The shop's white wordmark in the catalogue footer: dark on light. */
 :where(:root[data-theme="light"]) .cat-source-logo { filter: brightness(0); opacity: .8; }
 /* Butter as text reads on ink or coral only: the yellow text shade on light surfaces; butter borders get the light yellow. */
@@ -325,7 +322,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
    dark plates keep their own hairline (their colour is the edge). The catalogue tiles and the brand sheet card keep
    their drop shadow, combined with the outline in one declaration. */
 :where(:root[data-theme="light"]) .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12); }
-:where(:root[data-theme="light"]) .gtile .blogo, :where(:root[data-theme="light"]) .bs-card .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12), 0 4px 10px rgba(0, 0, 0, .25); }
+:where(:root[data-theme="light"]) .bs-card .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12), 0 4px 10px rgba(0, 0, 0, .25); }
+:where(:root[data-theme="light"]) .gtile .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12), 0 3px 0 rgba(0, 0, 0, .3); }
 
 /* v1.1.8 call dibs flow (theme-dark.css): light cards and lines; the target card fades from a soft coral (#fff1ea, the
    selected pill colour) to white; the margin chip uses the light yellow pair (#fff1d6 / text #906607). */

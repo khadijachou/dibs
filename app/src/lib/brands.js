@@ -137,6 +137,9 @@ export const CLASSIC_CHIPS = ['games', 'travel', 'shopping', 'streaming', 'food'
 // brands are all pending, out of stock or withdrawn is skipped), else CLASSIC_CHIPS. Pure form for tests: shownChips.
 export const shownChips = (brands, fromServer) => (fromServer ? CHIPS.filter((c) => brands.some((b) => b.chip === c)) : CLASSIC_CHIPS)
 export const questChips = () => (catalogFromServer() ? shownChips(catalogBrands(), true) : CLASSIC_CHIPS)
+// Dibs 2.0 part 15: the 16 px icon on each category chip (ui.jsx Icon names). The "All" chip carries no icon.
+// electronics -> a device (phone); tools (AI & Tools, led by VPN/password brands) -> a shield; the rest map to their kind.
+export const CHIP_ICONS = { electronics: 'phone', tools: 'shield', games: 'game', travel: 'travel', shopping: 'bag', streaming: 'play', food: 'food' }
 
 const slugOf = (item) => (item.shopUrl || '').split('/').filter(Boolean).pop() || ''
 
@@ -152,6 +155,11 @@ const GRAD_FALLBACK = ['#3a3744', '#1b1a20']
 export function brandGrad(key) {
   const [from, to] = BRANDS.find((x) => x.key === key)?.color || GRAD_FALLBACK
   return `linear-gradient(145deg, ${from} 0%, ${to} 100%)`
+}
+// Dibs 2.0 part 15: the solid bottom edge under a gift tile. The brand's dark colour (the gradient's second stop) when
+// known, else a neutral dark so a fallback brand still sits on an edge.
+export function brandEdge(key) {
+  return BRANDS.find((x) => x.key === key)?.color?.[1] || 'rgba(0, 0, 0, .45)'
 }
 
 // Card versions: USA (USD), Europe (EUR), Germany (EUR), France (EUR), UK (GBP), Nigeria (NGN), in this order.
