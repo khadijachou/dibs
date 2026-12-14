@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 import { Medal } from '../components/Badge.jsx'
 import BadgeSheet from '../components/BadgeSheet.jsx'
 import ShareRewards from '../components/ShareRewards.jsx'
@@ -125,36 +127,34 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
   const showVisits = mode === 'full' || mode === 'hold'
   const showHow = mode !== 'none'
 
-  // The Share pill on the title row: full state only (a measured total and curve to show).
-  const shareAction = mode === 'full'
-    ? <button type="button" className="po-share-pill" onClick={() => setShareOpen(true)}><Icon name="share" size={15} />{t('po_share')}</button>
-    : null
-
   return (
-    <Shell t={t} onBack={onBack} action={shareAction}>
+    <Shell t={t} onBack={onBack}>
       {mode !== 'none' && view.switching && view.switchPool && (
         <p className="po-note">{t('po_sw', { pool: view.switchPool, time: view.switchAt != null ? timeText(view.switchAt, lang) : '' })}</p>
       )}
 
       {mode === 'none' ? (
-        <section className="hero po-hero po-msg">
+        <ChunkyCard as="section" className="po-hero po-msg">
           <h3>{t('po_none_title')}</h3>
           <p>{noneBody(t, view.isGaruda)}</p>
-        </section>
+        </ChunkyCard>
       ) : (
         <Hero t={t} lang={lang} view={view} mode={mode} points={points} now={now} />
       )}
 
+      {/* First reward on its way: the only Dib on this page (stash pose), the existing title and sub in its bubble. */}
       {mode === 'first' && (
-        <section className="po-first">
-          <h3>{t('po_first_title')}</h3>
-          <p>{t('po_first_body')}</p>
-        </section>
+        <DibSays className="po-first" layout="side" size={64} art={<Dib pose="stash" size={64} />}
+          text={<><span className="po-first-t">{t('po_first_title')}</span><span className="po-first-s">{t('po_first_body')}</span></>} />
       )}
 
       {showChart && <AddingUp t={t} lang={lang} points={points} since={view.since} total={earned} now={now} range={range} setRange={setRange} showTotal={mode !== 'hold'} />}
       {showByGoal && <ByGoal t={t} lang={lang} rows={view.byGoalRows} total={earned} />}
       {showBadges && <RewardBadges t={t} lang={lang} badges={view.badges || {}} total={earned} onOpen={setSheet} />}
+      {/* Share: full state only (a measured total and curve to show); same sheet as before. */}
+      {showBadges && (
+        <ChunkyButton variant="secondary" className="po-share-btn" onClick={() => setShareOpen(true)}><Icon name="share" size={16} />{t('po_share')}</ChunkyButton>
+      )}
       {showVisits && <Visits t={t} lang={lang} points={points} shown={shown} setShown={setShown} />}
       {showHow && <HowRewardsWork t={t} view={view} />}
       {sheet && <BadgeSheet id={sheet} badges={view.badges || {}} goals={view.goals || []} onClose={() => setSheet(null)} />}
@@ -163,12 +163,12 @@ export function RewardsScreen({ view, t, lang, onBack, now = Date.now() }) {
   )
 }
 
-function Shell({ t, onBack, children, action = null }) {
+function Shell({ t, onBack, children }) {
   return (
     <>
       <Header onBack={onBack} />
       <main className="screen po-screen">
-        <div className="po-title-row"><h2 className="title">{t('po_title')}</h2>{action}</div>
+        <h2 className="po-h1">{t('po_title')}</h2>
         {children}
       </main>
     </>
@@ -202,16 +202,17 @@ function Hero({ t, lang, view, mode, points, now }) {
   // The figure: the earned total (mint); "On hold" on a gap; the greyed last-noted total with "as of {when}" when
   // unknown; 0 in first.
   const lastPoint = points[points.length - 1]
+  const unit = <small>NIM</small>
   let figure
   if (mode === 'hold') figure = <b className="po-total po-hold">{t('stake_on_hold')}</b>
   else if (mode === 'unknown') {
     figure = lastPoint
-      ? <><b className="po-total po-stale">{fmtEarned(lastPoint.earned, lang)} NIM</b><span className="po-asof">{t('po_as_of', { when: whenText(lastPoint.at, lang, now) })}</span></>
+      ? <><b className="po-total po-stale">{fmtEarned(lastPoint.earned, lang)}{unit}</b><span className="po-asof">{t('po_as_of', { when: whenText(lastPoint.at, lang, now) })}</span></>
       : <b className="po-total po-stale">-</b>
-  } else figure = <b className="po-total">{fmtEarned(earned, lang)} NIM</b>
+  } else figure = <b className="po-total">{fmtEarned(earned, lang)}{unit}</b>
 
   return (
-    <section className="hero po-hero">
+    <ChunkyCard as="section" className="po-hero">
       <span className="po-label">{t('po_total')}</span>
       {figure}
       {/* "since {date}" is kept together (po-from-since nowrap), so a long line breaks after the dot, never inside the date. */}
@@ -227,7 +228,7 @@ function Hero({ t, lang, view, mode, points, now }) {
       {mode !== 'unknown' && view.earnState === 'partial' && <p className="po-sub">{t('po_partial')}</p>}
       {mode !== 'unknown' && view.earnState === 'stopped' && <p className="po-sub">{t('po_stopped')}</p>}
       {mode === 'hold' && <p className="po-sub">{t('gap_line')}</p>}
-    </section>
+    </ChunkyCard>
   )
 }
 
@@ -299,7 +300,7 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
   const pillLeft = Math.min(82, Math.max(18, px))
 
   return (
-    <section className="card po-chart">
+    <ChunkyCard as="section" className="po-chart">
       <div className="po-chart-head">
         <h3>{t('po_run')}</h3>
         {showRange && (
@@ -333,7 +334,7 @@ function AddingUp({ t, lang, points, since, total, now, range, setRange, showTot
       </div>
       {cs.dashed && <p className="po-cap">{t('po_dash', { date: fmtShort(points[0].at, lang) })}</p>}
       {threeOrFewer && <p className="po-cap">{t('po_fill')}</p>}
-    </section>
+    </ChunkyCard>
   )
 }
 
@@ -344,7 +345,7 @@ function RewardBadges({ t, lang, badges, total, onOpen }) {
   const next = GROW.find((b) => !badges[b.id])
   const remaining = next ? Math.max(0, Math.ceil(next.nim - (Number(total) || 0))) : 0
   return (
-    <section className="card po-badges">
+    <ChunkyCard as="section" className="po-badges">
       <div className="po-sec-head">
         <h3>{t('po_badges')}</h3>
         <span className="po-badge-next">{next ? t('po_badge_next', { nim: fmtNim(remaining, lang), badge: t(`badge_${next.id}`) }) : t('po_badge_all')}</span>
@@ -360,7 +361,7 @@ function RewardBadges({ t, lang, badges, total, onOpen }) {
           </li>
         ))}
       </ul>
-    </section>
+    </ChunkyCard>
   )
 }
 
@@ -370,19 +371,29 @@ function RewardBadges({ t, lang, badges, total, onOpen }) {
 function HowRewardsWork({ t, view }) {
   const { go } = useApp()
   const hours = view.isGaruda ? GARUDA_HOURS : view.poolHours
+  // Today's order: the pool rhythm (bell, left out for a pool with no known rhythm), the added-to-stake line (wallet),
+  // the growth-between-visits line (chart). Each row: a bold title (po_how_t*) over the existing sentence (po_how_*).
+  const rows = [
+    hours != null && { ic: 'bell', tone: 'coral', title: t('po_how_t1'), sub: t('po_how_1', { n: hours }) },
+    { ic: 'wallet', tone: 'butter', title: t('po_how_t2'), sub: t('po_how_2') },
+    { ic: 'chart', tone: 'mint', title: t('po_how_t3'), sub: t('po_how_3') },
+  ].filter(Boolean)
   return (
     <section className="po-how">
       <h3>{t('po_how')}</h3>
-      <ul className="po-how-list">
-        {hours != null && (
-          <li><span className="po-how-ic" aria-hidden="true"><Icon name="bell" size={18} /></span><span>{t('po_how_1', { n: hours })}</span></li>
-        )}
-        <li><span className="po-how-ic" aria-hidden="true"><Icon name="wallet" size={18} /></span><span>{t('po_how_2')}</span></li>
-        <li><span className="po-how-ic" aria-hidden="true"><Icon name="chart" size={18} /></span><span>{t('po_how_3')}</span></li>
-      </ul>
-      <button type="button" className="po-how-faq" onClick={() => go('faq', { open: 16 })}>
+      <ChunkyCard className="po-how-card">
+        <ul className="po-how-list">
+          {rows.map((r) => (
+            <li key={r.ic}>
+              <span className={`po-how-ic tone-${r.tone}`} aria-hidden="true"><Icon name={r.ic} size={20} /></span>
+              <span className="po-how-tx"><b>{r.title}</b><small>{r.sub}</small></span>
+            </li>
+          ))}
+        </ul>
+      </ChunkyCard>
+      <ChunkyButton variant="secondary" className="po-how-faq" onClick={() => go('faq', { open: 16 })}>
         {t('po_how_faq')}<span className="chev" aria-hidden="true">›</span>
-      </button>
+      </ChunkyButton>
     </section>
   )
 }
@@ -392,6 +403,7 @@ function ByGoal({ t, lang, rows, total }) {
   return (
     <section className="po-bygoal">
       <div className="po-sec-head"><h3>{t('po_bygoal')}</h3><span>{t('po_bygoal_sub')}</span></div>
+      <ChunkyCard className="po-bygoal-card">
       <ul className="po-goals">
         {rows.map((r) => (
           <li key={r.id}>
@@ -405,6 +417,7 @@ function ByGoal({ t, lang, rows, total }) {
           </li>
         ))}
       </ul>
+      </ChunkyCard>
       <p className="po-cap">{t('po_bygoal_cap')}</p>
     </section>
   )
@@ -417,14 +430,16 @@ function Visits({ t, lang, points, shown, setShown }) {
   return (
     <section className="po-visits">
       <div className="po-sec-head"><h3>{t('po_visits')}</h3><span>{t('po_visits_sub')}</span></div>
-      <ul className="po-visit-list">
-        {list.map((r) => (
-          <li key={r.day}>
-            <span className="po-visit-date">{fmtShort(r.at, lang)}</span>
-            <span className="po-visit-amt">{fmtEarned(r.nim, lang)} NIM</span>
-          </li>
-        ))}
-      </ul>
+      <ChunkyCard className="po-visit-card">
+        <ul className="po-visit-list">
+          {list.map((r) => (
+            <li key={r.day}>
+              <span className="po-visit-date">{fmtShort(r.at, lang)}</span>
+              <span className="po-visit-amt">{fmtEarned(r.nim, lang)} NIM</span>
+            </li>
+          ))}
+        </ul>
+      </ChunkyCard>
       {rows.length > shown && <button type="button" className="po-more" onClick={() => setShown((n) => n + 14)}>{t('po_more')}</button>}
     </section>
   )

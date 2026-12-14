@@ -1894,6 +1894,9 @@ const en = {
   po_how_1: 'Your pool pays about every {n} hours.',
   po_how_2: 'Each payment is added to your staked NIM.',
   po_how_3: 'Dibs notes your total when you open it, so this page shows growth between your visits.',
+  po_how_t1: 'Every 12 hours',
+  po_how_t2: 'Added to your stake',
+  po_how_t3: 'Growth between visits',
   po_how_faq: 'More in the FAQ',
   // v1.10.2 part 2: the recap pool line and the share image.
   po_share: 'Share',
@@ -3899,6 +3902,9 @@ const fr = {
   po_how_1: 'Votre pool verse environ toutes les {n} heures.',
   po_how_2: 'Chaque versement s’ajoute à vos NIM en staking.',
   po_how_3: 'Dibs note votre total quand vous l’ouvrez; cette page montre donc la croissance entre vos visites.',
+  po_how_t1: 'Toutes les 12 heures',
+  po_how_t2: 'Ajouté à votre staking',
+  po_how_t3: 'Croissance entre vos visites',
   po_how_faq: 'Plus de détails dans la FAQ',
   // v1.10.2 partie 2 : la ligne du pool dans le bilan et l'image à partager.
   po_share: 'Partager',
@@ -5872,6 +5878,9 @@ const es = {
   po_how_1: 'Tu pool paga aproximadamente cada {n} horas.',
   po_how_2: 'Cada pago se suma a tus NIM en staking.',
   po_how_3: 'Dibs anota tu total cuando lo abres, así que esta página muestra el crecimiento entre tus visitas.',
+  po_how_t1: 'Cada 12 horas',
+  po_how_t2: 'Se suma a tu staking',
+  po_how_t3: 'Crecimiento entre visitas',
   po_how_faq: 'Más en las preguntas frecuentes',
   // v1.10.2 parte 2: la línea del pool en el resumen y la imagen para compartir.
   po_share: 'Compartir',

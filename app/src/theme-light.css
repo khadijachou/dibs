@@ -515,11 +515,9 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .frd-thanks-line { color: #15896a; }
 :where(:root[data-theme="light"]) .gb-pill-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; border-color: #15896a; }
 
-/* v1.10 "Your rewards" (part 2), light mode: pale mint cards, figures and lines in mint, light dividers. */
-:where(:root[data-theme="light"]) .po-hero, :where(:root[data-theme="light"]) .po-chart {
-  background: linear-gradient(180deg, #eef8f3, #ffffff); border: 1px solid #cfe9de; box-shadow: none;
-}
-:where(:root[data-theme="light"]) .po-hero::before { display: none; }
+/* v1.10 "Your rewards" (part 2), light mode: figures and lines in mint, light dividers. Dibs 2.0 part 11: the total
+   earned card keeps a mint border and a solid mint edge in light too; the chart is a plain chunky card. */
+:where(:root[data-theme="light"]) .po-hero { background: color-mix(in srgb, #15896a 8%, #ffffff); border-color: #15896a; box-shadow: 0 5px 0 #bfe3d5; }
 :where(:root[data-theme="light"]) .po-total, :where(:root[data-theme="light"]) .po-amt,
 :where(:root[data-theme="light"]) .po-today, :where(:root[data-theme="light"]) .po-visit-amt,
 :where(:root[data-theme="light"]) .po-more { color: #15896a; }
@@ -528,7 +526,6 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-svg-dot { fill: #137b5f; }
 :where(:root[data-theme="light"]) .po-total.po-hold { color: #a86a00; } /* on-hold figure, as on Savings in light */
 :where(:root[data-theme="light"]) .po-line { border-top-color: #cfe9de; }
-:where(:root[data-theme="light"]) .po-visit-list li { border-bottom-color: var(--line); }
 :where(:root[data-theme="light"]) .po-note { background: #eef8f3; }
 :where(:root[data-theme="light"]) .po-range { background: #e4f1ea; }
 :where(:root[data-theme="light"]) .po-range button.on { background: var(--navy); color: #fff6ec; }
@@ -546,7 +543,6 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-pill { background: #23212b; color: #fff6ec; box-shadow: 0 1px 5px rgba(35, 33, 43, .22); }
 :where(:root[data-theme="light"]) .po-guide { background: rgba(35, 33, 43, .4); }
 :where(:root[data-theme="light"]) .po-dot { background: #137b5f; border-color: #fff; }
-:where(:root[data-theme="light"]) .po-how-ic, :where(:root[data-theme="light"]) .po-how-faq { color: #137b5f; }
 
 /* Dibs 2.0 onboarding with Dib (part 3a): the light surfaces. Text flips with --cream (remapped to ink above). */
 :where(:root[data-theme="light"]) .ob2-progress { background: #ece3d8; }
