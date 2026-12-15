@@ -11,7 +11,15 @@
 //     go    optional route name ('catalog', 'stake', ...) that adds a "Show me" link opening that screen
 //     sheet optional app sheet to open instead of a route ('joinBoards'): "Show me" opens that sheet (App.jsx onSheet)
 //   Write only things that are in the same release's What's new block. No `sheet` on a release = no sheet for it.
+// Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
+// Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.0: the sheet ships ahead of the version bump, so bigSheetFor keeps it hidden until the app reaches 2.0.0.
+  { date: '2026-12-15', key: 'news_99', v: '2.0', hero: true, title: 'bigup_20_title', dib: 'bigup_20_dib', sheet: [
+    { icon: 'sparkle', title: 'bigup_20_1', line: 'bigup_20_1b' },
+    { icon: 'heart', title: 'bigup_20_2', line: 'bigup_20_2b', go: 'home' },
+    { icon: 'flag', title: 'bigup_20_3', line: 'bigup_20_3b', go: 'profile' },
+  ] },
   { date: '2026-12-11', key: 'news_98', v: '1.11.8' },
   { date: '2026-12-11', key: 'news_97', v: '1.11.7' },
   { date: '2026-12-11', key: 'news_96', v: '1.11.6' },

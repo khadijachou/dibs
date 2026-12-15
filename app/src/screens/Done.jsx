@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel } from '../lib/itemName.js'
-import { Header, BrandLogo, Icon, Notice, useFiat } from '../components/ui.jsx'
+import { Header, BrandLogo, Icon, Notice } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 import { goalBrand } from './Home.jsx'
 import { goalVersion } from '../lib/version.js'
 import { getGoal, updateGoal, savedNim } from '../lib/goals.js'
@@ -13,9 +15,9 @@ import { track } from '../lib/stats.js'
 import { txHash, shortHash } from '../lib/history.js'
 import { copyText } from '../lib/clipboard.js'
 import { fmtNim, fmtDate } from '../lib/format.js'
-import { fmtFiatValue } from '../lib/fiatValue.js'
 import { brandGrad } from '../lib/brands.js'
 import { playPop, playGoalDone, playTing, playClink } from '../lib/sound.js'
+import { enqueueMoment, playMomentVoice } from '../lib/dibMoments.js'
 import DidYouKnow from '../components/DidYouKnow.jsx'
 import { giftOf, markSent as markGiftSent, sendSent, giftMessageError, giftCardValue, getEncKeys, deliverGift, markDelivered, sendDirectGift, deliverDirectGift, newGiftId, setGift, clearGift } from '../lib/gifts.js'
 import { getState as friendsState, userProfile } from '../lib/friends.js'
@@ -162,12 +164,13 @@ export default function Done({ goalId, mode, lab = null }) {
   const [revealN, setRevealN] = useState(0)
   const [refOpen, setRefOpen] = useState(false)
   const playedRef = useRef(false)
-  const fiat = useFiat()
   useEffect(() => {
     if (!goal || !final || playedRef.current) return
     playedRef.current = true
     if (wasShown(goalId)) return // reopened this session: everything at once, no entrance, no sound
     markShown(goalId)
+    enqueueMoment('card_redeemed', { goalId }) // Dib cheers the code on the next Home show (4c)
+    playMomentVoice('card_ready', lang) // the card_ready clip on first show only; no clip registered yet = nothing plays
     if (reduced) return
     setEnter(true)
     playPop({ ifUnlocked: true }) // needs an earlier tap; the goal-reached chime lands after it (and after any card-flip reveal)
@@ -223,7 +226,6 @@ export default function Done({ goalId, mode, lab = null }) {
   const days = daysToYours(goal)
   const deposits = goal.deposits.filter((d) => !d.kind).length
   const saved = savedNim(goal) // the goal's saved NIM (withdrawals never add to it)
-  const savedFiat = fmtFiatValue(saved, fiat, lang)
   const titleText = config.redeemMode === 'api' && !red ? t('done_paid') : t('done_title')
   // While the code has not arrived: 'normal' under 2 min after payment, 'slow' from 2 min, 'help' from 30 min
   // (lib/orderWait.js). Never red, never "failed": a paid card whose code is simply taking longer.
@@ -300,14 +302,19 @@ export default function Done({ goalId, mode, lab = null }) {
   return (
     <>
       <Header />
-      <main className={`screen done-screen${enter ? ' done-enter' : ''}`}>
+      <main className={`screen done-screen gd-has-bar${enter ? ' done-enter' : ''}`}>
         <div className="done-hero">
-          <div className="done-stamp-wrap">
-            <div className="done-confetti" aria-hidden="true">{CONFETTI.map((c) => <i key={c} className={`cf ${c}`} />)}</div>
-            <b className="done-stamp">Dibs!</b>
+          {/* Dib (cheer) shows only once the code or the manual screen is final; while waiting (done_paid) the hero
+              keeps just the stamp and title. The voice is the card_ready clip, played once above (if one exists). */}
+          {final && <span className="done-dib2" aria-hidden="true"><Dib pose="cheer" size={104} /></span>}
+          <div className="done-hero-txt">
+            <div className="done-stamp-wrap">
+              <div className="done-confetti" aria-hidden="true">{CONFETTI.map((c) => <i key={c} className={`cf ${c}`} />)}</div>
+              <b className="done-stamp">Dibs!</b>
+            </div>
+            <h1 className="done-title">{titleText}</h1>
+            {red && <p className="done-story">{t(days === 1 ? 'done_story_one' : 'done_story_other', { item: itemLabel(t, goal), count: days })}</p>}
           </div>
-          <h1 className="done-title">{titleText}</h1>
-          {red && <p className="done-story">{t(days === 1 ? 'done_story_one' : 'done_story_other', { item: itemLabel(t, goal), count: days })}</p>}
         </div>
 
         {stage === 'slow' && <Notice tone="wait" title={t('err_ORD_SLOW_title')} sub={t('err_ORD_SLOW_sub')} />}
@@ -317,7 +324,7 @@ export default function Done({ goalId, mode, lab = null }) {
             actions={[{ label: t('err_ORD_FAILED_action2'), onClick: () => copy(orderId, 'done_copied') }]} />
         )}
 
-        <section className="ticket">
+        <ChunkyCard as="section" className="ticket">
           <div className="bs-card tk-card" style={{ background: brandGrad(brand.key) }}>
             <i className="gift-sheen" aria-hidden="true" />
             <div className="bs-card-top">
@@ -339,48 +346,56 @@ export default function Done({ goalId, mode, lab = null }) {
                   <span className="tk-spin" aria-hidden="true" />
                   <div><b>{t('done_waiting')}</b><p className="tk-step">{stage !== 'normal' ? t('err_ORD_SLOW_stepSub') : t(`done_s${stepIdx}`)}</p></div>
                 </div>
-                <DidYouKnow list="C" />
+                <ChunkyCard className="tkt-dyk"><DidYouKnow list="C" /></ChunkyCard>
               </>
             ) : (
               <>
                 {hasCode && (
                   <>
-                    <div className="tk-head">
-                      <span className="tk-label">{t('done_code')}</span>
-                      {code && <button type="button" className="tk-eye" aria-label={show ? t('done_hide') : t('done_show')} onClick={toggleShow}><EyeIcon off={show} /></button>}
-                    </div>
-                    {code && (
-                      <button type="button" className={`tk-code${show ? ' on' : ''}`} key={`c${revealN}`} aria-label={t('done_copy')} onClick={() => copy(code, 'done_copied')}>
-                        {show ? (reduced ? code : <RevealChars text={code} />) : '•••• •••• ••••'}
+                    {/* Head: YOUR CODE only. The eye button is gone; reveal is the butter cover below (STEP 2). */}
+                    <div className="tkt-head"><span className="tkt-label">{t('done_code')}</span></div>
+                    {/* Hidden: a butter cover that reveals on tap (the same toggleShow: playTing, revealN, RevealChars). */}
+                    {code && !show && (
+                      <button type="button" className="tkt-cover" aria-label={t('done_reveal')} onClick={toggleShow}>
+                        <EyeIcon /><span>{t('done_reveal')}</span>
                       </button>
                     )}
-                    {pin && (
+                    {/* Shown: the code box flips in, taps to copy. */}
+                    {code && show && (
+                      <button type="button" className="tkt-code on" key={`c${revealN}`} aria-label={t('done_copy')} onClick={() => copy(code, 'done_copied')}>
+                        {reduced ? code : <RevealChars text={code} />}
+                      </button>
+                    )}
+                    {/* Pin: with the code revealed, or (pin only, no code to gate) on its own, masked. */}
+                    {pin && (show || !code) && (
                       <>
-                        <span className="tk-label tk-label-pin">{pinLabel}</span>
-                        <button type="button" className={`tk-code${show ? ' on' : ''}`} key={`p${revealN}`} aria-label={t('done_pin')} onClick={() => copy(pin, 'done_pin_copied')}>
+                        <span className="tkt-label tkt-label-pin">{pinLabel}</span>
+                        <button type="button" className={`tkt-code${show ? ' on' : ''}`} key={`p${revealN}`} aria-label={t('done_pin')} onClick={() => copy(pin, 'done_pin_copied')}>
                           {show ? (reduced ? pin : <RevealChars text={pin} />) : '••••'}
                         </button>
                       </>
                     )}
+                    {/* Hide again under the box: the same toggle. */}
+                    {code && show && <button type="button" className="tkt-hide" onClick={toggleShow}>{t('done_hide')}</button>}
                   </>
                 )}
                 {link && !safeLink && <p className="tk-rawlink">{link}</p>}
                 {/* v1.6.0 in-store cards (SLOT, Samsung MGS): where the code works. */}
                 {brand.delivers === 'instore' && <p className="tk-instore">{t('instore_how', { store: brand.store || brandName })}</p>}
-                <div className="tk-acts">
-                  {hasCode && <button type="button" className="btn gold tk-btn" onClick={() => copy(copyValue, 'done_copied')}>{t('done_copy')}</button>}
-                  {safeLink && <a className={`btn tk-btn ${hasCode ? 'ghost' : 'gold'}`} href={safeLink} target="_blank" rel="noopener noreferrer">{t('done_open_link')}</a>}
-                  {!hasCode && safeLink && <button type="button" className="btn ghost tk-btn" onClick={() => copy(copyValue, 'done_copied')}>{t('done_copy')}</button>}
-                  {!hasCode && link && !safeLink && <button type="button" className="btn gold tk-btn" onClick={() => copy(copyValue, 'done_copied')}>{t('done_copy')}</button>}
+                <div className="tkt-acts">
+                  {hasCode && <ChunkyButton variant="primary" className="tkt-act" onClick={() => copy(copyValue, 'done_copied')}>{t('done_copy')}</ChunkyButton>}
+                  {safeLink && <a className={`chunk-btn chunk-btn-${hasCode ? 'secondary' : 'primary'} s52 tkt-act`} href={safeLink} target="_blank" rel="noopener noreferrer">{t('done_open_link')}</a>}
+                  {!hasCode && safeLink && <ChunkyButton variant="secondary" className="tkt-act" onClick={() => copy(copyValue, 'done_copied')}>{t('done_copy')}</ChunkyButton>}
+                  {!hasCode && link && !safeLink && <ChunkyButton variant="primary" className="tkt-act" onClick={() => copy(copyValue, 'done_copied')}>{t('done_copy')}</ChunkyButton>}
                 </div>
               </>
             )}
           </div>
-        </section>
+        </ChunkyCard>
 
         {/* Already bought, not a gift yet (v1.7.4): offer to gift the card, from History details, when Friends is on. */}
         {!giftTag && final && red && mode === 'details' && friendsState()?.on && (
-          <button type="button" className="card og-offer" onClick={() => setPickerOpen(true)}>
+          <button type="button" className="card chunk-card og-offer" onClick={() => setPickerOpen(true)}>
             <span className="si gift og-offer-ic" aria-hidden="true"><GiftGlyph /></span>
             <span className="og-offer-mid"><b>{t('og_entry')}</b><small>{t('og_entry_sub')}</small></span>
             <span className="chev" aria-hidden="true">›</span>
@@ -388,7 +403,7 @@ export default function Done({ goalId, mode, lab = null }) {
         )}
 
         {giftTag && final && (
-          <section className="card gift-send" ref={sendRef}>
+          <section className="card chunk-card gift-send" ref={sendRef}>
             <div className="gift-send-head">
               <h3>{t('frd_gift_send_title', { name: giftTag.name })}</h3>
               {isDirect && !sentState && (
@@ -473,50 +488,52 @@ export default function Done({ goalId, mode, lab = null }) {
           </section>
         )}
 
+        {/* STEP 3: one slim strip. days | deposits | NIM; the fiat value stays in History and the receipt. */}
         {red && (
-          <div className="done-stats">
-            <div className="done-stat"><b>{days}</b><span>{t(days === 1 ? 'done_stat_days_sub_one' : 'done_stat_days_sub')}</span></div>
-            <div className="done-stat"><b>{deposits}</b><span>{t(deposits === 1 ? 'done_stat_deposits_one' : 'done_stat_deposits')}</span></div>
-            <div className="done-stat"><b>{fmtNim(saved, lang)}</b><span>{t('done_stat_saved')}</span>{savedFiat && <small>{savedFiat}</small>}</div>
+          <ChunkyCard className="done-strip">
+            <div className="done-strip-cell"><b>{days}</b><span>{t(days === 1 ? 'done_strip_days_one' : 'done_strip_days')}</span></div>
+            <div className="done-strip-cell"><b>{deposits}</b><span>{t(deposits === 1 ? 'done_stat_deposits_one' : 'done_stat_deposits')}</span></div>
+            <div className="done-strip-cell"><b>{fmtNim(saved, lang)}</b><span>NIM</span></div>
+          </ChunkyCard>
+        )}
+
+        {/* STEP 4: the shared note card (mint shield tile), its History link mint bold. */}
+        {red && (
+          <div className="sv-note done-note2">
+            <span className="sv-note-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>
+            <p>{noteParts[0]}<button type="button" className="done-note2-link" onClick={() => go('history', { focus: 'cards' })}>{t('tab_history')}</button>{noteParts[1]}</p>
           </div>
         )}
 
-        {red && (
-          <p className="done-note">
-            <Icon name="info" size={18} />
-            <span>{noteParts[0]}<button type="button" className="done-note-link" onClick={() => go('history', { focus: 'cards' })}>{t('tab_history')}</button>{noteParts[1]}</span>
-          </p>
-        )}
-
+        {/* STEP 4: payment ref in a chunky row card; the swap id opens into the same card. */}
         {hash && (
-          <div className="done-ref">
-            <div className="done-ref-row">
-              <button type="button" className="done-ref-open" onClick={() => swapId && setRefOpen((o) => !o)} aria-expanded={swapId ? refOpen : undefined}>
-                <span className="done-ref-lab">{t('done_ref')}</span>
-                <span className="chip done-ref-chip">{shortHash(hash)}</span>
+          <div className="done-ref2">
+            <div className="done-ref2-row">
+              <button type="button" className="done-ref2-open" onClick={() => swapId && setRefOpen((o) => !o)} aria-expanded={swapId ? refOpen : undefined}>
+                <span className="done-ref2-lab">{t('done_ref')}</span>
+                <span className="done-ref2-chip">{shortHash(hash)}</span>
               </button>
-              <button type="button" className="done-ref-copy" onClick={() => copy(hash, 'done_ref_copied')}>{t('done_ref_copy')}</button>
+              <button type="button" className="done-ref2-copy" onClick={() => copy(hash, 'done_ref_copied')}>{t('done_ref_copy')}</button>
             </div>
             {refOpen && swapId && (
-              <button type="button" className="done-swap" onClick={() => copy(swapId, 'done_ref_copied')}>
-                <span className="done-ref-lab">{t('done_swap')}</span>
-                <span className="chip done-ref-chip">{swapId}</span>
+              <button type="button" className="done-swap2" onClick={() => copy(swapId, 'done_ref_copied')}>
+                <span className="done-ref2-lab">{t('done_swap')}</span>
+                <span className="done-ref2-chip">{swapId}</span>
               </button>
             )}
           </div>
         )}
-
-        <div className="bottom done-bottom">
-          <button type="button" className="btn ghost done-home" onClick={() => reset('home')}>
-            <Icon name="tabGoals" size={22} /><span>{t('done_home')}</span>
-          </button>
-          <button type="button" className="done-new" onClick={() => reset('catalog')}>
-            <span className="done-new-plus" aria-hidden="true">+</span>
-            <span className="done-new-txt"><b>{t('done_new')}</b><small>{t('home_new2_sub')}</small></span>
-            <span className="chev" aria-hidden="true">›</span>
-          </button>
-        </div>
       </main>
+      {/* STEP 5: fixed bottom bar (the Goal/Plan .gd-bar, so the toast lifts above it). Home keeps reset('home'),
+          Start a new goal keeps reset('catalog'); home_new2_sub is dropped here. */}
+      <div className="gd-bar done-bar">
+        <ChunkyButton variant="secondary" className="done-home2" onClick={() => reset('home')}>
+          <Icon name="tabGoals" size={22} /><span>{t('done_home')}</span>
+        </ChunkyButton>
+        <ChunkyButton variant="primary" className="done-new2" onClick={() => reset('catalog')}>
+          <span className="done-new2-plus" aria-hidden="true">+</span>{t('done_new')}
+        </ChunkyButton>
+      </div>
       {pickerOpen && <GiftPickerSheet goal={goal} onClose={() => setPickerOpen(false)} onTagged={onPickerTagged} />}
     </>
   )

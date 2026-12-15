@@ -47,6 +47,21 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* Header */
 .header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px 8px; }
+/* A long (7-digit) balance is tight when the row is narrow (320-360 px) or when a side button (back, or the
+   fullscreen button inside Nimiq Pay) takes ~44 px. The fiat has already hidden (useValueFits); trim the gaps so
+   the wordmark, weeks and balance still fit. Dibs 2.0 part 6a: Dib is gone from the header, so the old mascot
+   shrink step (lockup-m -> 36 px) is gone with it; the wordmark keeps its height. */
+@media (max-width: 384px) { .header { gap: 5px; padding-left: 6px; padding-right: 10px; } }
+.header:has(.icon-btn) { gap: 5px; padding-right: 10px; }
+.header:has(.icon-btn) .hstats { gap: 2px; }
+.header:has(.icon-btn) .hstats .chunk-stat { gap: 4px; padding: 0 1px; }
+@media (max-width: 384px) {
+  .hstats { gap: 2px; }
+  .hstats .chunk-stat { gap: 4px; padding: 0 1px; }
+}
+/* The Demo badge is a desktop/testing affordance only (never shown inside Nimiq Pay). Below 340 px a 7-digit
+   balance needs its room, so drop it there; the lockup, weeks and balance keep their place. */
+@media (max-width: 340px) { .header .badge-demo { display: none; } }
 .header h1 { flex: 1; margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.012em; line-height: 1; }
 .header h1 .mark { color: var(--gold); }
 .icon-btn { width: 44px; height: 44px; border: 0; background: transparent; border-radius: 22px; display: grid; place-items: center; cursor: pointer; }
@@ -134,18 +149,30 @@ textarea.invoice { width: 100%; min-height: 96px; border-radius: 12px; border: 1
 input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 12px; background: #fff; }
 
 /* ===== v2.2 design (UI v2.2 PDF) ===== */
-.wordmark { height: 26px; width: auto; aspect-ratio: 360 / 139; display: block; }
+.wordmark { height: 26px; width: auto; aspect-ratio: 2357 / 953; display: block; }
 .header .grow { flex: 1; display: flex; align-items: center; }
-.header .home-link { border: 0; background: none; padding: 0; cursor: pointer; }
-.chip.sk { color: transparent; position: relative; min-width: 96px; }
-.chip.sk::after { content: ""; position: absolute; inset: 9px 12px; border-radius: 6px; background: #eee9e1; animation: pulse 1.2s ease-in-out infinite; }
+.header .home-link { border: 0; background: none; padding: 0; cursor: pointer; display: flex; }
+/* Dibs 2.0 part 6a: the header's wordmark (no mascot beside it now). A touch taller than the base wordmark so the
+   brand still has presence on its own; it never shrinks, and the row stays within 320 px (no 44 px mascot anymore). */
+.header-wm.wordmark { height: 30px; }
+/* The Dibs lockup: mascot then wordmark, baselines aligned (flex-end). The header row can grow to the mascot
+   height so the lockup and the balance pill never overlap on narrow screens (320 px); the mascot never shrinks. */
+.lockup { display: flex; align-items: flex-end; gap: 6px; }
+.lockup-m { height: 44px; width: auto; display: block; }
+.lockup-w.wordmark { height: 25px; margin-bottom: 3px; }
 @keyframes pulse { 50% { opacity: .5 } }
 .on-ink .chip { background: var(--navy-2); color: var(--ground); box-shadow: none; }
-/* Header balance value ("25,145 NIM · $6.05", components/ui.jsx Header). .bal-m is the hidden copy of the final
-   value the fit check measures; it takes no room and is never read aloud. */
-.chip.bal { position: relative; }
-.chip.bal .bal-v { font-weight: 500; opacity: .7; }
-.chip.bal .bal-m { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: pre; font-weight: 500; }
+/* Header stats (components/ui.jsx Header, built on StatItem): weeks saved (mint) and the balance (gold coin), no
+   pill border. .bal-m is the hidden copy of the final balance value the fit check measures; it takes no room and is
+   never read aloud. .bal-v is the fiat next to the NIM, hidden first when the row is tight (useValueFits). */
+.hstats { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.hstats .chunk-stat:active { transform: scale(.96); }
+.hstat-weeks .chunk-stat-val b { color: var(--teal); }
+.hstat-bal .chunk-stat-val { position: relative; }
+.hstat-bal .bal-v { font-weight: 500; color: var(--muted); }
+.hstat-bal .bal-m { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; white-space: pre; font-weight: 500; }
+.bal-sk { color: transparent; position: relative; }
+.bal-sk::after { content: ""; position: absolute; inset: 3px 0; border-radius: 6px; background: #eee9e1; animation: pulse 1.2s ease-in-out infinite; }
 .btn small { display: block; font: 500 var(--fs-label) var(--font-body); opacity: .9; margin-top: 2px; }
 .btn.tall { height: auto; min-height: 56px; padding: 10px 18px; }
 .sec-label { font-size: var(--fs-label); line-height: var(--lh-label); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0; }
@@ -289,17 +316,24 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .bchip .blogo { width: 26px; height: 26px; border-radius: 8px; }
 .bchip.more { color: var(--gold); padding: 7px 12px; }
 
-/* Catalogue v2.2 */
-.cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 0; }
-.cat { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: var(--fs-label); font-weight: 500; white-space: nowrap; cursor: pointer; }
-.cat.on { background: var(--navy); color: var(--ground); border-color: var(--navy); }
+/* Catalogue (Dibs 2.0 part 15) */
+.cat-head { display: flex; flex-direction: column; gap: 12px; }
+.cat-h1 { font-size: 28px; font-weight: 700; }
+.cat-dib { align-items: flex-start; } /* the plan Dib sits at the top of the bubble */
+.cat-pop-head span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+/* Category chips: chunky buttons on a solid edge; the row scrolls sideways and never wraps. The negative margins give the
+   3 px edge and the press (translateY 3) room without changing the spacing to the rows above and below. */
+.catc { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 0 7px; margin: -4px 0 -7px; }
+.catc::-webkit-scrollbar { display: none; }
+.catc-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-body) var(--font-display); white-space: nowrap; box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.catc-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.catc-chip.on { background: #e8482a; border-color: #b02a10; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; }
+.catc-ic { display: grid; place-items: center; }
+@media (prefers-reduced-motion: reduce) { .catc-chip:active { transition: none; } }
 
 /* Plan v2.2 */
-.plan-head { display: flex; gap: 12px; align-items: center; }
-.plan-head .blogo { width: 48px; height: 48px; border-radius: 13px; }
 .pill small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .pill.on small { color: #c9c6d0; }
-.pill.tall { height: auto; padding: 9px 4px; }
 .target-num { font: 600 var(--fs-display)/var(--lh-display) var(--font-display); }
 .rate { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .rate::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
@@ -317,11 +351,17 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .occ-sec { margin: 0; }
 .occ-title { margin: 0 0 8px; font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }
 .occ-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.occ-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 10px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
+/* Dibs 2.0 part 15: each occasion is a ChunkyCard with a 38 px icon tile (gift coral, birthday butter, holidays mint). */
+.occ-tile2 { border-radius: 18px; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; cursor: pointer; }
+.occ-tile2:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.occ-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: #fff6ec; flex: none; }
+.occ-ic-gift { background: #e8482a; box-shadow: 0 3px 0 #b02a10; }
+.occ-ic-birthday { background: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+.occ-ic-holidays { background: #15896a; box-shadow: 0 3px 0 #0e6a51; }
 .occ-art, .occ-art-wrap { display: inline-flex; flex-shrink: 0; }
 .occ-tile-tx { display: flex; flex-direction: column; gap: 1px; }
-.occ-tile-tx b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }
-.occ-tile-tx span { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.occ-tile-tx b { font: 700 var(--fs-body)/var(--lh-body) var(--font-display); }
+.occ-tile-tx span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
 .occ-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
 .occ-bar-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .occ-bar-tx b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; }
@@ -340,17 +380,22 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .occ-art-holidays { color: var(--butter); }
 .occ-cream { fill: #FFF6EC; } /* the candle wax and the snowflake centre: cream on a dark card, darkened for light below */
 
-/* Done.jsx (v1.2.1): the code screen. A Dibs! stamp, the card as a ticket, three stats, the payment ref. Layout and
-   token colours here; dark/light surfaces in the theme files. Entrance motion is transform and opacity only. */
-.done-screen { gap: 10px; padding-bottom: 12px; }
+/* Done.jsx (Dibs 2.0 part 19): the card code screen, chunky style. A Dib + "Dibs!" stamp hero row, the card as a
+   ticket (ChunkyCard), a slim stats strip, the shared note card and the payment ref, over a fixed bottom bar. Chunky
+   surfaces (--chunk-edge / --chunk-track) carry the theme; entrance motion is transform and opacity only.
+   NOTE: .tk-label / .tk-label-pin / .tk-code are shared with GiftReveal and Wishlist, so they are left as they were;
+   the Done ticket uses its own .tkt-* classes. */
+.done-screen { gap: 12px; }
 
-/* Hero: stamp, confetti, title, story line. */
-.done-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding-top: 0; }
-.done-stamp-wrap { position: relative; display: grid; place-items: center; margin-bottom: 2px; }
-.done-stamp-wrap::before { content: ""; position: absolute; width: 184px; height: 184px; border-radius: 50%; z-index: 0; background: radial-gradient(circle, rgba(232,72,42,.30), transparent 68%); }
-.done-stamp { position: relative; z-index: 1; font: 700 56px/1 var(--font-display); color: var(--gold); border: 3px solid var(--gold); border-radius: 16px; padding: 4px 22px 8px; transform: rotate(-6deg); text-shadow: 0 2px 12px rgba(232,72,42,.35); }
-.done-title { margin: 0; font: 600 var(--fs-title)/var(--lh-title) var(--font-display); color: var(--navy); }
-.done-story { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+/* Hero: a row. Dib (cheer) on the left, shown only when the code is final; the stamp, title and story on the right. */
+.done-hero { display: flex; align-items: center; gap: 12px; text-align: left; padding-top: 2px; }
+.done-dib2 { flex: 0 0 auto; display: block; line-height: 0; }
+.done-hero-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.done-stamp-wrap { position: relative; display: inline-grid; place-items: center; margin: 2px 0; }
+.done-stamp-wrap::before { content: ""; position: absolute; width: 120px; height: 120px; border-radius: 50%; z-index: 0; background: radial-gradient(circle, rgba(232,72,42,.22), transparent 68%); }
+.done-stamp { position: relative; z-index: 1; font: 800 30px/1 var(--font-display); color: var(--gold); background: #FFF1EA; border: 3px solid var(--gold); border-radius: 12px; padding: 2px 14px 4px; transform: rotate(-5deg); box-shadow: 0 4px 0 #B02A10; }
+.done-title { margin: 0; font: 800 var(--fs-title)/1.1 var(--font-display); color: var(--navy); }
+.done-story { margin: 0; font: 500 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); }
 .done-confetti { position: absolute; inset: -14px; z-index: 1; pointer-events: none; }
 .done-confetti .cf { position: absolute; width: 7px; height: 7px; border-radius: 50%; }
 .done-confetti .cf.c1, .done-confetti .cf.c4, .done-confetti .cf.c6 { border-radius: 1px; width: 6px; height: 6px; }
@@ -363,74 +408,92 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .cf.c6 { top: 34%; right: -2%; background: var(--gold); }
 .cf.c7 { bottom: 2px; right: 16%; background: #2bc48f; }
 
-/* Ticket: brand gift card (reuses .bs-card), a tear line, then the code body. */
-.ticket { background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 18px 40px rgba(35,33,43,.14); overflow: hidden; }
-.ticket .bs-card.tk-card { border-radius: 24px 24px 0 0; box-shadow: none; margin: 0; aspect-ratio: 2.05; }
-.tk-tear { position: relative; height: 0; border-top: 2px dashed var(--line); }
-.tk-tear::before, .tk-tear::after { content: ""; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--ground); }
-.tk-tear::before { left: -9px; }
-.tk-tear::after { right: -9px; }
-.tk-body { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
-.tk-head { display: flex; align-items: center; justify-content: space-between; }
+/* Ticket: the whole thing is a ChunkyCard (2px edge, radius 24, a 5px solid bottom edge, overflow hidden). */
+.ticket.chunk-card { border-radius: 24px; box-shadow: 0 5px 0 var(--chunk-edge); overflow: hidden; padding: 0; }
+.ticket .bs-card.tk-card { border-radius: 22px 22px 0 0; box-shadow: none; margin: 0; aspect-ratio: auto; min-height: 120px; padding: 14px 16px 16px; }
+.ticket .bs-card.tk-card .blogo { width: 44px; height: 44px; }
+.tk-tear { height: 0; border-top: 3px dashed var(--chunk-edge); margin: 0 14px; }
+.tk-body { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+
+/* Head: the YOUR CODE label only (the eye button left the head). */
+.tkt-head { display: flex; align-items: center; }
+.tkt-label { font: 700 var(--fs-meta)/1.2 var(--font-display); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tkt-label-pin { margin-top: 2px; }
+
+/* Hidden: a butter cover with the eye icon; tapping it reveals the code. */
+.tkt-cover { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 58px; border: 0; border-radius: 16px; cursor: pointer; color: #23212B; font: 700 16px/1.2 var(--font-display); background-color: #FFC94D; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 10px, transparent 10px 20px); box-shadow: 0 4px 0 #C99A1E; -webkit-tap-highlight-color: transparent; }
+.tkt-cover svg { flex-shrink: 0; color: #23212B; }
+.tkt-cover:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+
+/* Code / pin boxes: 58 px, taps to copy; a long code shrinks to fit but never wraps mid-code. */
+.tkt-code { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 58px; border: 2px solid #F3D98E; border-radius: 16px; background: #FFF8E6; box-shadow: inset 0 -3px 0 #EBCB70; color: var(--cream); font: 800 19px/1.3 var(--font-display); letter-spacing: .05em; text-align: center; padding: 0 12px; cursor: pointer; white-space: nowrap; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.tkt-code .tk-ch { display: inline-block; animation: tk-rise .32s both; }
+.tkt-code.on { animation: tkt-flip .42s cubic-bezier(.34,1.3,.64,1), tkt-ring .7s ease-out; }
+.tkt-hide { align-self: center; background: none; border: 0; padding: 4px 8px; margin-top: -2px; color: var(--muted); font: 600 var(--fs-meta)/1 var(--font-body); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; -webkit-tap-highlight-color: transparent; }
+.tk-rawlink { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); word-break: break-all; }
+
+/* Shared code/label look used by GiftReveal and Wishlist (not the Done ticket, which uses .tkt-*). Kept as it was. */
 .tk-label { font: 600 var(--fs-label)/var(--lh-label) var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .tk-label-pin { margin-top: 6px; }
-.tk-eye { background: none; border: 0; padding: 4px; color: var(--muted); cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
 .tk-code { display: block; width: 100%; font: 600 20px/1.3 ui-monospace, Menlo, monospace; letter-spacing: .06em; text-align: center; color: var(--navy); background: rgba(255,201,77,.06); border: 1.5px dashed rgba(255,201,77,.5); border-radius: 14px; padding: 12px; cursor: pointer; word-break: break-all; -webkit-tap-highlight-color: transparent; }
 .tk-code .tk-ch { display: inline-block; animation: tk-rise .32s both; }
 .tk-code.on { animation: tk-ring .7s ease-out; }
-.tk-rawlink { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); word-break: break-all; }
-.tk-acts { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
-.tk-btn { width: 100%; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.tk-code:active { transform: scale(.97); }
+
+/* Actions: chunky buttons, 54 px (the first is primary, the second secondary). */
+.tkt-acts { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+.chunk-btn.tkt-act, a.tkt-act { height: 54px; width: 100%; text-decoration: none; }
+
+/* Waiting body: the spinner line, then "Did you know?" inside a chunky card. */
 .tk-wait { display: flex; align-items: center; gap: 12px; }
 .tk-wait b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--navy); }
 .tk-step { margin: 2px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .tk-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--gold); border-top-color: transparent; animation: spin 1s linear infinite; flex-shrink: 0; }
+.tkt-dyk.chunk-card { padding: 12px 14px; }
+.tkt-dyk .dyk { border-top: 0; margin-top: 0; padding-top: 0; }
 .tk-manual { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--navy); }
 
-/* Three equal stat tiles. */
-.done-stats { display: flex; gap: 8px; }
-.done-stat { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; align-items: center; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; }
-.done-stat b { font: 600 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--navy); white-space: nowrap; }
-.done-stat span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
-.done-stat small { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+/* Stats strip: one slim chunky card, days | deposits | NIM, with 2 px edge dividers. */
+.done-strip.chunk-card { display: flex; padding: 10px 4px; }
+.done-strip-cell { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; padding: 0 6px; }
+.done-strip-cell + .done-strip-cell { border-left: 2px solid var(--chunk-edge); }
+.done-strip-cell b { font: 800 16px/1.2 var(--font-display); color: var(--navy); white-space: nowrap; }
+.done-strip-cell span { font: 400 var(--fs-meta)/1.2 var(--font-body); color: var(--muted); }
 
-/* Note with a mint info icon; "History" is a mint link to Your cards. */
-.done-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.done-note > svg { flex-shrink: 0; margin-top: 1px; color: var(--teal); }
-.done-note-link { background: none; border: 0; padding: 0; font: inherit; color: var(--teal); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+/* Shared note card (sv-note): a mint shield tile; the History link is mint bold. */
+.done-note2-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--teal); cursor: pointer; }
 
-/* Payment ref: a short-hash chip and Copy; the row opens the swap id. */
-.done-ref { display: flex; flex-direction: column; gap: 4px; }
-.done-ref-row { display: flex; align-items: center; gap: 10px; }
-.done-ref-open, .done-swap { display: flex; align-items: center; gap: 10px; min-width: 0; background: none; border: 0; padding: 6px 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
-.done-ref-open { flex: 1; }
-.done-ref-lab { flex-shrink: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.done-ref-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, Menlo, monospace; }
-.done-ref-copy { flex-shrink: 0; background: none; border: 0; padding: 6px 4px; color: var(--gold); font: 600 var(--fs-meta)/1 var(--font-body); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Payment ref: a chunky row card; the swap id opens into the same card. */
+.done-ref2 { border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); padding: 4px 12px; }
+.done-ref2-row { display: flex; align-items: center; gap: 10px; }
+.done-ref2-open, .done-swap2 { display: flex; align-items: center; gap: 10px; min-width: 0; background: none; border: 0; padding: 10px 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+.done-ref2-open { flex: 1; }
+.done-swap2 { width: 100%; border-top: 2px solid var(--chunk-edge); }
+.done-ref2-lab { flex-shrink: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.done-ref2-chip { min-width: 0; overflow: hidden; text-overflow: ellipsis; background: var(--chunk-track); border-radius: 10px; padding: 3px 9px; font: 600 var(--fs-meta)/1.4 ui-monospace, Menlo, monospace; color: var(--navy); }
+.done-ref2-copy { flex-shrink: 0; background: none; border: 0; padding: 8px 4px; color: var(--gold); font: 700 var(--fs-meta)/1 var(--font-display); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
-/* Bottom row: Home (outline, icon over label) and the new-goal card (coral-bordered).
-   More specific than `.screen > .bottom` (which is a column) so the two sit side by side. */
-.screen > .bottom.done-bottom { flex-direction: row; gap: 10px; align-items: stretch; }
-.done-home { flex: 0 0 auto; width: 96px; height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; }
-.done-home span { font: 600 var(--fs-label)/1 var(--font-body); }
-.done-new { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); border-radius: 14px; padding: 12px 14px; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
-.done-new-plus { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; background: var(--gold); color: #fff; display: grid; place-items: center; font: 700 var(--fs-title)/1 var(--font-display); }
-.done-new-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.done-new-txt b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--navy); }
-.done-new-txt small { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
-.done-new .chev { flex-shrink: 0; color: var(--muted); transform: scale(1.4); }
+/* Bottom bar (.gd-bar): Home (secondary, 110 px, icon + label) and Start a new goal (primary, fills the rest). */
+.done-bar { display: flex; gap: 10px; }
+.done-home2.chunk-btn { flex: 0 0 110px; width: 110px; height: 54px; gap: 6px; }
+.done-home2 span { font: 600 var(--fs-label)/1 var(--font-body); }
+.done-new2.chunk-btn { flex: 1; min-width: 0; height: 54px; font-size: 17px; }
+.done-new2-plus { font: 800 22px/1 var(--font-display); }
 
 /* Press feedback (transform only). */
-.done-new:active, .done-home:active, .tk-btn:active, .tk-code:active, .tk-eye:active, .done-ref-copy:active, .done-ref-open:active, .done-swap:active { transform: scale(.97); }
+.tkt-code:active, .done-ref2-copy:active, .done-ref2-open:active, .done-swap2:active { transform: scale(.97); }
 
 /* Entrance: plays once per goal per session (Done.jsx gates it; never under reduced motion). */
-@keyframes done-stamp-in { from { opacity: 0; transform: rotate(-18deg) scale(2.6); } to { opacity: 1; transform: rotate(-6deg) scale(1); } }
+@keyframes done-stamp-in { from { opacity: 0; transform: rotate(-18deg) scale(2.6); } to { opacity: 1; transform: rotate(-5deg) scale(1); } }
 @keyframes done-glow-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes done-cf { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
 @keyframes done-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes done-rise-up { from { opacity: 0; transform: translateY(16px); } }
 @keyframes tk-rise { from { opacity: 0; transform: translateY(6px) scale(.8); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes tk-ring { 0% { box-shadow: 0 0 0 0 rgba(255,201,77,.6); } 100% { box-shadow: 0 0 0 7px rgba(255,201,77,0); } }
+@keyframes tkt-ring { 0% { box-shadow: inset 0 -3px 0 #EBCB70, 0 0 0 0 rgba(255,201,77,.6); } 100% { box-shadow: inset 0 -3px 0 #EBCB70, 0 0 0 7px rgba(255,201,77,0); } }
+@keyframes tkt-flip { from { transform: perspective(600px) rotateX(85deg); opacity: 0; } to { transform: perspective(600px) rotateX(0); opacity: 1; } }
+.done-enter .done-dib2 { animation: done-rise .4s ease-out .7s backwards; }
 .done-enter .done-stamp { animation: done-stamp-in .55s cubic-bezier(.34,1.56,.64,1) .25s backwards; }
 .done-enter .done-stamp-wrap::before { animation: done-glow-in .5s ease-out .25s backwards; }
 .done-enter .done-confetti .cf { animation: done-cf .5s ease-out backwards; }
@@ -445,51 +508,31 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .done-enter .done-title { animation: done-rise .4s ease-out .75s backwards; }
 .done-enter .done-story { animation: done-rise .4s ease-out .87s backwards; }
 .done-enter .ticket { animation: done-rise-up .5s ease-out 1.0s backwards; }
-.done-enter .done-stats { animation: done-rise-up .5s ease-out 1.2s backwards; }
-.done-enter .done-note { animation: done-rise-up .5s ease-out 1.3s backwards; }
-.done-enter .done-ref { animation: done-rise-up .5s ease-out 1.38s backwards; }
-.done-enter .done-bottom { animation: done-rise-up .5s ease-out 1.45s backwards; }
+.done-enter .done-strip { animation: done-rise-up .5s ease-out 1.2s backwards; }
+.done-enter .done-note2 { animation: done-rise-up .5s ease-out 1.3s backwards; }
+.done-enter .done-ref2 { animation: done-rise-up .5s ease-out 1.38s backwards; }
 @media (prefers-reduced-motion: reduce) {
-  .done-enter .done-stamp, .done-enter .done-stamp-wrap::before, .done-enter .done-confetti .cf,
-  .done-enter .done-title, .done-enter .done-story, .done-enter .ticket, .done-enter .done-stats,
-  .done-enter .done-note, .done-enter .done-ref, .done-enter .done-bottom,
-  .tk-code .tk-ch, .tk-code.on, .tk-spin { animation: none; }
+  .done-enter .done-dib2, .done-enter .done-stamp, .done-enter .done-stamp-wrap::before, .done-enter .done-confetti .cf,
+  .done-enter .done-title, .done-enter .done-story, .done-enter .ticket, .done-enter .done-strip,
+  .done-enter .done-note2, .done-enter .done-ref2,
+  .tkt-code .tk-ch, .tkt-code.on, .tk-spin { animation: none; }
 }
 
 /* Main action stays reachable on long screens (Plan, Goal). */
 .screen > .bottom { position: sticky; bottom: 0; padding-top: 14px; padding-bottom: 4px; background: linear-gradient(rgba(255,246,236,0), var(--ground) 14px); z-index: 2; }
 
-/* Error handling (error plan): four tones, field errors, toast. Coral is never an error colour. */
-.notice { border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
-.notice .ic { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font: 700 13px var(--font-body); margin-top: 1px; }
-.notice .nt { font-weight: 600; font-size: var(--fs-strong); line-height: var(--lh-strong); }
-.notice .ns { font-size: var(--fs-body); line-height: var(--lh-body); margin-top: 3px; }
-.notice .safe { display: inline-block; font-size: var(--fs-label); font-weight: 600; margin-top: 7px; padding: 3px 8px; border-radius: 999px; }
-.notice .safe.g { background: var(--teal-soft); color: var(--teal); }
-.notice .safe.r { background: #fff; color: var(--red); border: 1px solid #f6c9c3; }
-.notice .nacts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-.nbtn { background: #fff; border: 1.5px solid var(--line); font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 10px; cursor: pointer; }
-.nbtn.pri { background: var(--navy); color: var(--ground); border-color: var(--navy); }
-.n-info, .n-wait { background: #fff; border: 1.5px solid var(--line); }
-.n-info .ic { background: #e7e5ec; } .n-info .ns, .n-wait .ns { color: var(--muted); }
-.n-wait .ic { border: 3px solid var(--gold); border-top-color: transparent; animation: spin 1s linear infinite; }
+/* Error handling (error plan): field errors here; the Notice and toast look is the 2.0 chunky one in chunky.css (part 14). */
 @keyframes spin { to { transform: rotate(360deg); } }
-.n-stop { background: var(--red-soft); border: 1.5px solid #f6c9c3; } .n-stop .ic { background: var(--red); color: #fff; } .n-stop .ns { color: #5c2a24; }
 /* Welcome-back banner (E11): the × sits in the top-right 44 px tap area; the title keeps 32 px clear of it. */
 .resume-wrap { position: relative; }
 .resume-wrap .notice .nt { padding-right: 32px; }
 .resume-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; color: var(--muted); font-size: 22px; line-height: 1; border-radius: 12px; }
-.n-ok { background: var(--teal-soft); border: 1.5px solid #bfe6d6; } .n-ok .ic { background: var(--teal); color: #fff; } .n-ok .ns { color: #24584a; }
 .ferr { color: var(--red); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 500; margin: 0; display: flex; gap: 6px; align-items: flex-start; }
 .ferr::before { content: "!"; flex-shrink: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--red); color: #fff; font: 700 11px var(--font-body); display: grid; place-items: center; margin-top: 1px; }
 .amount.bad { border-bottom-color: var(--red); }
 .pill.fix { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); }
-.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(440px, calc(100% - 40px)); background: var(--navy); color: var(--ground); border-radius: 14px; padding: 12px 14px; font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 500; display: flex; gap: 10px; align-items: center; box-shadow: 0 8px 24px rgba(35,33,43,.25); z-index: 10; animation: toast-in .2s ease-out; }
-.toast i { width: 20px; height: 20px; border-radius: 50%; background: #4a4756; display: grid; place-items: center; font: 700 11px var(--font-body); font-style: normal; flex-shrink: 0; }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 .pills { overflow-x: auto; scrollbar-width: none; }
 .pills .pill { flex: 1 0 auto; white-space: nowrap; padding: 0 10px; font-size: 13.5px; }
-.pills .pill.tall { white-space: normal; }
 
 /* Goal wallet (several goals on Home): tabs + swipeable hero cards, works in both themes. */
 .gw-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px 0 0; }
@@ -563,19 +606,24 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .btn.waiting { background: #2f2c38; color: #b9b4c4; }
 
 /* v1.10 "Your rewards" (part 2): the Rewards page (screens/PoolRewards.jsx) and the Savings "Earned so far" button.
-   Structure and the mint accents here; dark is the default (.po-hero reuses .hero, .po-chart reuses .card); the pale
-   mint cards and other light values live in theme-light.css. New classes are .po- only. */
+   Structure and the mint accents here; the light values live in theme-light.css. New classes are .po- only.
+   Dibs 2.0 part 11: the page is rebuilt from the chunky pieces (ChunkyCard / ChunkyButton / DibSays). */
 .po-screen { gap: 14px; }
 .po-open { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: inherit; font: inherit; }
 .po-open svg { color: var(--muted); }
 
-.po-hero { border-radius: 20px; padding: 20px; gap: 6px; }
-.po-label { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
-.po-total { font: 600 var(--fs-display)/var(--lh-display) var(--font-display); color: var(--teal); }
+/* The page title: Poppins 700 28, this screen only (Dibs 2.0 part 11). */
+.po-h1 { margin: 0; font: 700 28px/var(--lh-title) var(--font-display); letter-spacing: -.01em; }
+/* The total earned card: a chunky card with a 2 px mint border, a solid mint edge and an 8 % mint tint (part 11). */
+.po-hero { border-color: #15896a; box-shadow: 0 5px 0 #0e6a51; background: color-mix(in srgb, #15896a 8%, var(--card)); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.po-label { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+.po-total { font: 700 44px/1 var(--font-display); color: var(--teal); letter-spacing: -.01em; }
+.po-total small { font: 700 22px/1 var(--font-display); margin-left: 6px; }
 .po-total.po-stale { color: var(--muted); }
 .po-total.po-hold { color: var(--butter); } /* "On hold": same colour as the on-hold figure on Savings, not mint */
 .po-asof { font-size: var(--fs-meta); color: var(--muted); }
-.po-from { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+/* "Paid by {pool} · since {date}" as a pill: card background, a 2 px border, a mint dot (Dibs 2.0 part 11). */
+.po-from { align-self: flex-start; max-width: 100%; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 4px; padding: 5px 11px; border: 2px solid var(--chunk-edge); border-radius: 999px; background: var(--card); font: 600 12.5px/1.3 var(--font-display); color: var(--muted); }
 .po-from-since { white-space: nowrap; } /* keep "since {date}" on one line; a long line breaks after the dot, not inside the date */
 .po-from .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
 .po-from .dot.sw-off { background: var(--muted); }
@@ -585,13 +633,19 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-amt { color: var(--teal); font-weight: 600; }
 .po-sub { margin: 8px 0 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 .po-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.po-hero.po-msg h3, .po-first h3 { margin: 0 0 4px; font-size: var(--fs-strong); font-weight: 600; }
-.po-hero.po-msg p, .po-first p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.po-first { padding: 2px 0; } /* align the text block with the page's left edge, like the other sections */
+/* The no-stake message keeps a neutral chunky card (no mint), with the same wording. */
+.po-hero.po-msg { border-color: var(--chunk-edge); box-shadow: 0 4px 0 var(--chunk-edge); background: var(--card); gap: 4px; }
+.po-hero.po-msg h3 { margin: 0 0 4px; font-size: var(--fs-strong); font-weight: 700; }
+.po-hero.po-msg p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+/* First reward on its way: Dib's bubble carries the title (block, 700 15) over the sub (muted 13.5). */
+.po-first { margin: 0; }
+.po-first .chunk-says-line { display: flex; flex-direction: column; gap: 3px; }
+.po-first-t { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.po-first-s { font: 400 13.5px/1.4 var(--font-body); color: var(--muted); }
 
-.po-chart { gap: 10px; }
+.po-chart { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .po-chart-head { display: flex; align-items: center; justify-content: space-between; }
-.po-chart-head h3 { margin: 0; font-size: var(--fs-strong); font-weight: 600; }
+.po-chart-head h3 { margin: 0; font-size: var(--fs-strong); font-weight: 700; }
 .po-range { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, .06); }
 .po-range button { border: 0; background: none; color: var(--muted); font-size: var(--fs-label); font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
 .po-range button.on { background: var(--navy); color: #fff6ec; }
@@ -607,10 +661,13 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-cap { margin: 0; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
 
 .po-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.po-sec-head h3 { margin: 0; font-size: var(--fs-strong); font-weight: 600; }
+.po-sec-head h3 { margin: 0; font-size: var(--fs-strong); font-weight: 700; }
 .po-sec-head span { font-size: var(--fs-label); color: var(--muted); }
 .po-bygoal, .po-visits { display: flex; flex-direction: column; }
-.po-goals { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+/* By goal and By visit: one chunky card holds the rows (Dibs 2.0 part 11). */
+.po-bygoal-card { padding: 14px; }
+.po-visit-card { padding: 0 14px; }
+.po-goals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 /* logo | (name + amount on one row, the bar on the next); the bar is the full width of column 2 on every row, so every
    track is the same length (fix 2: a real gap after the logo; fix 3: equal tracks). */
 .po-goals li { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; row-gap: 4px; align-items: center; }
@@ -621,9 +678,10 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .po-goal-bar { grid-column: 2; grid-row: 2; width: 100%; height: 5px; border-radius: 999px; background: rgba(21, 137, 106, .16); overflow: hidden; }
 .po-goal-bar i { display: block; height: 100%; background: var(--teal); border-radius: 999px; }
 .po-visit-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.po-visit-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
-.po-visit-date { font-size: var(--fs-meta); }
-.po-visit-amt { font-size: var(--fs-meta); font-weight: 600; color: var(--teal); white-space: nowrap; }
+.po-visit-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 2px solid var(--chunk-track); }
+.po-visit-list li:last-child { border-bottom: 0; }
+.po-visit-date { font-size: var(--fs-meta); color: var(--muted); }
+.po-visit-amt { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--teal); white-space: nowrap; }
 .po-more { align-self: flex-start; margin-top: 8px; background: none; border: 0; padding: 4px 0; color: var(--teal); font-size: var(--fs-meta); font-weight: 600; cursor: pointer; }
 
 /* v1.10 "Your rewards" (part 3): History filter chips, the reward gap row, the Home line, the goal line. */
@@ -653,26 +711,30 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 @media (prefers-reduced-motion: no-preference) { .po-dot, .po-pill { transition: left .09s linear, top .09s linear; } }
 
 /* Reward badges card: the four grow medals in a row, each with its name and threshold. */
-.po-badges { gap: 12px; }
+.po-badges { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .po-badge-next { font-size: var(--fs-label); color: var(--muted); white-space: nowrap; }
 .po-medals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .po-medal { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; background: none; border: 0; padding: 4px 2px; color: var(--cream); font: inherit; cursor: pointer; }
 .po-medal-name { font-size: var(--fs-label); font-weight: 600; text-align: center; }
 .po-medal-th { font-size: var(--fs-label); color: var(--muted); white-space: nowrap; }
 
-/* How rewards work: a quiet block at the bottom, always visible. */
+/* How rewards work (Dibs 2.0 part 11): the title outside, then one chunky card of three rows split by a 2 px track
+   line, each an icon tile (bell coral, wallet butter, chart mint) over a bold title and the existing sentence. */
 .po-how { display: flex; flex-direction: column; gap: 10px; padding: 2px 0; }
-.po-how h3 { margin: 0; font-size: var(--fs-strong); font-weight: 600; }
-.po-how-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.po-how-list li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
-.po-how-ic { color: var(--teal); display: inline-flex; flex-shrink: 0; margin-top: 1px; }
-.po-how-faq { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 2px 0; color: var(--teal); font-size: var(--fs-meta); font-weight: 600; cursor: pointer; }
-.po-how-faq .chev { font-size: 20px; line-height: 1; }
-
-/* The Share pill on the Rewards title row (full state only). */
-.po-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.po-share-pill { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 6px 12px; border: 1px solid rgba(21, 137, 106, .32); border-radius: 999px; background: rgba(21, 137, 106, .12); color: var(--teal); font: 600 var(--fs-label)/1 var(--font-body); cursor: pointer; }
-.po-share-pill svg { color: var(--teal); }
+.po-how h3 { margin: 0; font-size: var(--fs-heading); font-weight: 700; }
+.po-how-card { padding: 0 14px; }
+.po-how-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.po-how-list li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-bottom: 2px solid var(--chunk-track); }
+.po-how-list li:last-child { border-bottom: 0; }
+.po-how-ic { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+.po-how-ic.tone-coral { background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+.po-how-ic.tone-butter { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.po-how-ic.tone-mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.po-how-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.po-how-tx b { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.po-how-tx small { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.po-how-faq .chev { font-size: 20px; line-height: 1; margin-left: 2px; }
+.po-share-btn svg { color: var(--cream); }
 
 /* "Your year with Dibs" (v1.11.1 part 4b). The entry card and Profile row follow the theme (normal cards); the recap
    takeover is a fixed dark design in both themes, so it uses literal brand hex, like the share posters. */
@@ -693,70 +755,89 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .yr-prof { margin-top: 10px; }
 .yr-prof-row .yr-thumb { width: 38px; height: 46px; border-radius: 8px; }
 
-/* The full-screen recap takeover. */
+/* The full-screen recap takeover (Dibs 2.0 part 23: chunky v2 style, kept dark in both themes). */
 .yr { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; overflow-y: auto; color: #fff6ec; background: #1b1920; }
-.yr-bg-saved { background: radial-gradient(120% 80% at 92% 0%, rgba(232, 72, 42, .6), transparent 58%), #1b1920; }
-.yr-bg-cards { background: radial-gradient(120% 75% at 50% 0%, rgba(255, 201, 77, .26), transparent 60%), #1b1920; }
-.yr-bg-pool { background: radial-gradient(120% 85% at 50% 8%, rgba(43, 196, 143, .42), transparent 56%), linear-gradient(#0e3b2f, #1b1920 62%); }
-.yr-bg-share { background: radial-gradient(120% 75% at 50% 0%, rgba(232, 72, 42, .32), transparent 60%), #1b1920; }
-.yr-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px calc(6px); }
+.yr-bg-saved { background: radial-gradient(120% 90% at 100% 0%, rgba(232, 72, 42, .45), transparent 60%), #1b1920; }
+.yr-bg-cards { background: radial-gradient(120% 90% at 100% 0%, rgba(255, 201, 77, .35), transparent 60%), #1b1920; }
+.yr-bg-pool { background: radial-gradient(120% 90% at 100% 0%, rgba(21, 137, 106, .5), transparent 60%), #1b1920; }
+.yr-bg-share { background: radial-gradient(120% 85% at 50% 0%, rgba(232, 72, 42, .35), transparent 60%), #1b1920; }
+.yr-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px; }
 .yr-segs { flex: 1; display: flex; gap: 6px; }
-.yr-segs i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 246, 236, .28); }
+.yr-segs i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 246, 236, .18); }
 .yr-segs i.on { background: #fff6ec; }
-.yr-x { flex: none; padding: 2px 8px; border: 0; background: none; color: #fff6ec; font: 400 var(--fs-title)/1 var(--font-body); cursor: pointer; }
+.yr-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 2px solid #34313f; border-radius: 12px; background: #23212b; box-shadow: 0 3px 0 #0f0e13; color: #fff6ec; font: 400 var(--fs-heading)/1 var(--font-body); cursor: pointer; }
 .yr-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 10px 24px 20px; }
 .yr-bottom { padding: 12px 24px calc(18px + env(safe-area-inset-bottom)); }
-.yr-bottom .btn { width: 100%; }
+.yr-next { width: 100%; }
 
 .yr-card { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
-.yr-pill { align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: rgba(255, 246, 236, .14); font: 600 var(--fs-label)/1.2 var(--font-body); text-transform: uppercase; letter-spacing: .05em; color: #fff6ec; }
-.yr-lead { margin: 0; font: 600 var(--fs-heading)/1.25 var(--font-display); color: rgba(255, 246, 236, .88); }
-.yr-big { font: 700 var(--fs-display)/1.05 var(--font-display); color: #fff6ec; }
+.yr-pill { align-self: flex-start; padding: 5px 11px; border: 2px solid #34313f; border-radius: 10px; background: #23212b; font: 700 var(--fs-label)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: #fff6ec; }
+.yr-lead-row { display: flex; align-items: center; gap: 10px; width: 100%; }
+.yr-lead-row .yr-lead { flex: 1; }
+.yr-lead { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: #fff6ec; }
+.yr-dib { flex: none; width: 96px; height: 96px; animation: yr-dib-in .5s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes yr-dib-in { from { opacity: 0; transform: translateY(8px) scale(.82); } to { opacity: 1; transform: none; } }
+.yr-big, .yr-count, .yr-poster-amt { width: 100%; white-space: nowrap; overflow: hidden; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 800; line-height: 1.05; }
+.yr-big { color: #fff6ec; }
 .yr-big.yr-mint { color: #2bc48f; }
-.yr-unit { font: 700 var(--fs-heading)/1 var(--font-display); color: #ffc94d; }
+.yr-count { color: #fff6ec; }
+.yr-count-w { color: #ffc94d; }
+.yr-unit { font-family: var(--font-display); font-size: var(--fs-heading); font-weight: 700; color: #ffc94d; }
+.yr-mint .yr-unit { color: #2bc48f; }
 .yr-sub { margin: 0; font-size: var(--fs-body); color: rgba(255, 246, 236, .8); }
 .yr-foot { margin: 2px 0 0; font-size: var(--fs-meta); color: rgba(255, 246, 236, .6); }
 
 .yr-months { display: flex; align-items: flex-end; gap: 6px; width: 100%; height: 146px; }
 .yr-mcol { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
-.yr-mbar { width: 100%; max-width: 18px; border-radius: 5px; background: rgba(255, 246, 236, .55); }
-.yr-mbar.best { background: #ffc94d; }
-.yr-mbar.empty { background: rgba(255, 246, 236, .16); }
-.yr-mcol span { font-size: var(--fs-label); text-transform: uppercase; color: rgba(255, 246, 236, .6); }
+.yr-mbar { width: 100%; max-width: 18px; border-radius: 7px; background: #e8482a; box-shadow: inset 0 -4px 0 #b02a10; }
+.yr-mbar.best { background: #ffc94d; box-shadow: inset 0 -4px 0 #c99a1e; }
+.yr-mbar.empty { background: rgba(255, 246, 236, .14); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.yr-mcol span { font: 600 var(--fs-label)/1 var(--font-display); text-transform: uppercase; color: rgba(255, 246, 236, .7); }
 
 .yr-tiles { display: flex; gap: 10px; width: 100%; }
-.yr-tile { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: rgba(255, 246, 236, .08); }
-.yr-tile b { font: 700 var(--fs-title)/1 var(--font-display); color: #ffc94d; }
-.yr-tile span { font-size: var(--fs-meta); color: rgba(255, 246, 236, .75); }
+.yr-tile { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px; border: 2px solid #34313f; border-radius: 18px; background: #23212b; box-shadow: 0 4px 0 #0f0e13; }
+.yr-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; }
+.yr-ic-made { background: rgba(232, 72, 42, .18); color: #e8482a; }
+.yr-ic-reached { background: rgba(43, 196, 143, .18); color: #2bc48f; }
+.yr-ic-weeks { background: #ffc94d; color: #23212b; }
+.yr-tile b { font: 800 var(--fs-title)/1 var(--font-display); color: #ffc94d; }
+.yr-tile-lab { font-size: var(--fs-meta); line-height: 1.25; color: rgba(255, 246, 236, .75); }
 
-.yr-count { font: 400 var(--fs-heading)/1.2 var(--font-body); color: rgba(255, 246, 236, .85); }
-.yr-count b { font: 700 var(--fs-display)/1 var(--font-display); color: #fff6ec; }
-
-.yr-fan { position: relative; display: flex; justify-content: center; width: 100%; height: 160px; }
-.yr-gc { position: absolute; top: 12px; width: 112px; height: 140px; padding: 12px; border-radius: 15px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 26px rgba(0, 0, 0, .4); transform: translateX(calc(var(--i) * 70px)) rotate(calc(var(--i) * 7deg)); }
-.yr-gc .blogo { width: 42px; height: 42px; }
-.yr-gc-name { font-size: var(--fs-label); color: rgba(255, 255, 255, .92); }
-.yr-gc-val { font: 700 var(--fs-strong)/1 var(--font-display); color: #fff; }
+.yr-fan { position: relative; display: flex; justify-content: center; width: 100%; height: 150px; }
+.yr-gc { position: absolute; top: 10px; width: 200px; height: 126px; padding: 14px; border-radius: 18px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 6px 0 #0a0f15; transform: rotate(-4deg) translateX(calc(var(--i) * 44px)) rotate(calc(var(--i) * 5deg)); }
+.yr-gc .blogo { width: 44px; height: 44px; }
+.yr-gc-val { align-self: flex-end; font: 700 var(--fs-strong)/1 var(--font-display); color: #fff; }
 
 .yr-rows { display: flex; flex-direction: column; gap: 8px; width: 100%; }
-.yr-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 246, 236, .08); }
-.yr-row .blogo { width: 36px; height: 36px; flex: none; }
+.yr-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid #34313f; border-radius: 14px; background: #23212b; box-shadow: 0 4px 0 #0f0e13; }
+.yr-row .blogo { width: 38px; height: 38px; flex: none; }
 .yr-row-mid { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .yr-row-mid b { font: 600 var(--fs-strong)/1.3 var(--font-body); color: #fff6ec; }
 .yr-row-mid small { font-size: var(--fs-meta); color: rgba(255, 246, 236, .7); }
-.yr-row-end { flex: none; font-size: var(--fs-meta); color: rgba(255, 246, 236, .66); white-space: nowrap; }
+.yr-row-end { flex: none; padding: 4px 9px; border-radius: 999px; background: rgba(255, 201, 77, .15); font: 600 var(--fs-meta)/1.3 var(--font-body); color: #ffc94d; white-space: nowrap; }
 
-.yr-gift-pill { align-self: flex-start; padding: 7px 14px; border-radius: 999px; background: #ffc94d; color: #23212b; font: 600 var(--fs-meta)/1.3 var(--font-body); }
+.yr-gift-pill { align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: rgba(255, 201, 77, .15); color: #ffc94d; font: 600 var(--fs-meta)/1.3 var(--font-body); }
 
-.yr-livering { align-self: center; padding: 18px 0; transform: scale(1.35); }
+.yr-livering { align-self: center; padding: 6px 0; }
 
-.yr-badges-count { margin: 2px 0 0; font: 600 var(--fs-heading)/1.2 var(--font-display); color: #fff6ec; }
-.yr-medals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 8px; width: 100%; }
+.yr-badges-count { margin: 2px 0 0; font: 700 var(--fs-heading)/1.2 var(--font-display); color: #fff6ec; }
+.yr-medals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; width: 100%; }
 .yr-medals .medal { margin: 0 auto; }
 
 .yr-share { align-items: center; }
-.yr-share-img { width: 100%; max-width: 288px; aspect-ratio: 1080 / 1350; border-radius: 16px; overflow: hidden; background: rgba(255, 246, 236, .08); }
-.yr-share-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.yr-share-ph { width: 100%; height: 100%; }
-.yr-share .btn { width: 100%; max-width: 288px; }
-.yr-share-note { margin: 0; max-width: 288px; text-align: center; font-size: var(--fs-meta); color: rgba(255, 246, 236, .6); }
+.yr-poster { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 3px solid #e8482a; border-radius: 24px; background: #fff6ec; box-shadow: 0 6px 0 #b02a10; color: #23212b; }
+.yr-poster-top { display: flex; align-items: center; gap: 12px; }
+.yr-poster-dib { flex: none; width: 76px; height: 76px; }
+.yr-poster-head { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.yr-poster-head .yr-poster-wm.wordmark { height: 24px; }
+.yr-poster-title { margin: 0; font: 700 var(--fs-body)/1.2 var(--font-display); color: #23212b; }
+.yr-poster-amt { color: #23212b; }
+.yr-poster-unit { font-family: var(--font-display); font-size: var(--fs-heading); font-weight: 700; color: #e8482a; }
+.yr-poster-sub { margin: 0; font-size: var(--fs-meta); color: #6b6676; }
+.yr-poster-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.yr-poster-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 2px solid #e6dccf; border-radius: 11px; background: #fff; box-shadow: 0 2px 0 #e6dccf; font: 700 var(--fs-label)/1.2 var(--font-display); color: #23212b; }
+.yr-poster-chip-logo, .yr-poster-chip-logo .blogo { width: 18px; height: 18px; }
+.yr-poster-tag { margin: 0; font: 800 var(--fs-meta)/1.2 var(--font-display); color: #e8482a; }
+.yr-share-btn { width: 100%; max-width: 300px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.yr-share-note { margin: 0; max-width: 300px; text-align: center; font-size: var(--fs-meta); color: rgba(255, 246, 236, .6); }
+@media (prefers-reduced-motion: reduce) { .yr-dib { animation: none; } }

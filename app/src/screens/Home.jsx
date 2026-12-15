@@ -1,8 +1,11 @@
 import { CardIssue } from '../components/CardIssue.jsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel, keepTail } from '../lib/itemName.js'
-import { BrandLogo, CREAM, Header, DibsMark, Icon, useFiat } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon, useFiat } from '../components/ui.jsx'
+import { Dib } from '../components/Dib.jsx'
+import HowPath from '../components/HowPath.jsx'
+import { popularPicks, launchSeed } from '../lib/popularPicks.js'
 import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
@@ -15,19 +18,29 @@ import { planOf } from '../lib/pace.js'
 import { fmtDate, fmtEarned, fmtNim } from '../lib/format.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { useEarned } from '../lib/earned.js'
+import { insights } from '../lib/insights.js'
+import { writeSnap } from '../lib/homeSnap.js'
 import { earnedAtLaunch, launchGrowth, steps, useEarnLog } from '../lib/earnLog.js'
 import { showEarned } from '../lib/greeting.js'
 import { labSample } from '../lib/labSample.js'
 import { getName } from '../lib/name.js'
-import { MilestoneLine, useGoalMilestone } from '../components/Milestone.jsx'
-import { GoalDot, GoalDotLabel, GoalStatus, goalPace } from '../components/GoalStatus.jsx'
+import { useGoalMilestone } from '../components/Milestone.jsx'
+import { GoalDotLabel, GoalStatus, goalPace } from '../components/GoalStatus.jsx'
+import { ChunkyCard, ChunkyButton, Chip, MilestonePath, DibSays } from '../components/chunky.jsx'
+import { DibSaysMoment, useHomeMoment } from '../components/DibMoment.jsx'
+import { takePathCrossings, momentsQueued } from '../lib/dibMoments.js'
+import { takeWelcomeBack } from '../lib/welcomeBack.js'
+import { playTick } from '../lib/sound.js'
+
+const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
+import { dibLine } from '../lib/dibLine.js'
+import HomeWeek from '../components/HomeWeek.jsx'
 import { addCaptionKey } from '../lib/addCaption.js'
 import { StatsCard } from '../components/StatsConsent.jsx'
-import HowSteps from '../components/HowSteps.jsx'
 import GoalRing from '../components/GoalRing.jsx'
 import Num from '../components/Num.jsx'
-import PromoBanner from '../components/PromoBanner.jsx'
-import { RecapCard } from '../components/InsightsParts.jsx'
+import PromoBanner, { pickSlides } from '../components/PromoBanner.jsx'
+import FriendsCard from '../components/FriendsCard.jsx'
 import { YearHomeCard } from '../components/YearEntry.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
 import { useReady } from '../components/ReadyState.jsx'
@@ -39,13 +52,6 @@ import { OPEN_IN_NIMIQ_PAY } from '../lib/config.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { rankGoals, noteLeftFor, peekLeftFor, clearLeftFor } from '../lib/goalOrder.js'
 
-// Welcome screen (no goal yet): "Welcome, Sam" when the user gave a name during onboarding or in More; nothing otherwise.
-function Hello() {
-  const { t } = useApp()
-  const name = getName()
-  return name ? <p className="hello on-ink">{t('greet_first', { name })}</p> : null
-}
-
 // Outside Nimiq Pay (a normal browser, demo mode): Dibs really runs inside Nimiq Pay, so offer a one-tap button that
 // opens it there (lib/config.js, the production address), and under it a quiet line pointing a phone without Nimiq Pay
 // to the stores. Inside Nimiq Pay isDemo() is false, so nothing shows. The demo stays usable below it.
@@ -56,20 +62,76 @@ function OpenInNimiqPay({ compact = false }) {
   if (!isDemo()) return null
   return (
     <div className="np-open" style={compact ? undefined : { marginBottom: 16 }}>
-      <a className="btn tall" style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }} href={OPEN_IN_NIMIQ_PAY}>{t('open_in_np')}</a>
+      <a className="chunk-btn chunk-btn-primary s56" style={{ textDecoration: 'none' }} href={OPEN_IN_NIMIQ_PAY}>{t('open_in_np')}</a>
       <p className="small" style={{ textAlign: 'center', marginTop: 8 }}>{t('open_in_np_sub')}</p>
     </div>
   )
 }
 
-// Hub: the label over the goal card(s). The greeting itself moved to the Welcome back moment after the splash.
-function GoalsLabel({ count }) {
-  const { t } = useApp()
-  return <p className="hello">{t(count === 0 ? 'home_goals_none' : count === 1 ? 'home_goals_one' : 'home_goals_other')}</p>
+// Dib's line at the top of the hub (Dibs 2.0 part 4b): the mascot on the left, a bubble on the right. The subject is the
+// goal shown in the carousel right now, so it changes on a swipe or a chip tap. The percent is highlighted in coral; the
+// line is always an invite or a cheer, never a scold (lib/dibLine.js picks the key). Voice arrives in 4c (data-voice).
+// Wrap the {pct} number (and its unit, nbsp + % in fr) in <b> so chunky.css paints it coral. A sentinel stands in for
+// {pct} so the split survives the fr no-break space before %.
+function pctText(t, key, vars, pct) {
+  const parts = t(key, { ...vars, pct: '[[PCT]]' }).split('[[PCT]]')
+  const afterRaw = parts[1] ?? ''
+  const m = afterRaw.match(/^(\s*%)([\s\S]*)$/)
+  return <>{parts[0]}<b>{pct}{m ? m[1] : '%'}</b>{m ? m[2] : afterRaw}</>
 }
 
-// "Call dibs. Save up." -> ["Call dibs.", "Save up."]
-const splitFirst = (s) => { const i = s.indexOf('. '); return i < 0 ? [s, ''] : [s.slice(0, i + 1), s.slice(i + 2)] }
+function DibLine({ goal }) {
+  const { t } = useApp()
+  const name = getName()
+  const info = dibLine(goal, name)
+  // The moment reaction is taken from the queue the event screens filled, for whatever goal is on the carousel (4c).
+  const { moment, reduced } = useHomeMoment()
+  // Welcome back (13b): the first Dib line this session when the last visit was 3+ days ago, unless a moment is queued
+  // (the moment wins). Wave pose, no voice; it returns to the normal line after 4 s.
+  const [wb, setWb] = useState(() => takeWelcomeBack() && !momentsQueued())
+  useEffect(() => { if (!wb) return undefined; const id = setTimeout(() => setWb(false), 4000); return () => clearTimeout(id) }, [wb])
+  if (!info) return null
+  const brand = goalBrand(goal).name
+  const showWb = wb && !moment
+  let text
+  if (showWb) {
+    text = pctText(t, 'home_dib_back', { brand }, Math.round(progress(goal) * 100))
+  } else if (info.pct != null) {
+    text = pctText(t, info.key, { brand, name }, info.pct)
+  } else {
+    text = t(info.key, { brand })
+  }
+  const pose = showWb ? 'wave' : info.key === 'home_dib_ready' ? 'cheer' : info.key === 'home_dib_start' ? 'wave' : 'point'
+  return <DibSaysMoment moment={showWb ? null : moment} reduced={reduced} base={{ text, pose, voice: showWb ? null : info.key }} />
+}
+
+// A bubble line with a {hl}...{/hl} coral-highlighted span (the "call dibs" words). t() has already put {name} in;
+// we split on the markers and wrap the middle in <b>, which chunky.css paints coral. No markers: the plain string.
+function hlParts(s) {
+  const open = s.indexOf('{hl}')
+  const close = s.indexOf('{/hl}')
+  if (open < 0 || close < 0 || close < open) return s
+  return <>{s.slice(0, open)}<b>{s.slice(open + 4, close)}</b>{s.slice(close + 5)}</>
+}
+
+// The empty Home's hello: Dib waving with a bubble above him (a DibSays layout="above"; the component already emits the
+// chunk-says-above class, so this is CSS only, no component change). No voice here.
+function HomeHello() {
+  const { t } = useApp()
+  const name = getName()
+  // Welcome back (13b): on the empty Home, Dib's first line this session is a plain welcome back after 3+ days away,
+  // unless a moment is queued. Dib already waves here; it reverts to the usual hello after 4 s.
+  const [wb, setWb] = useState(() => takeWelcomeBack() && !momentsQueued())
+  useEffect(() => { if (!wb) return undefined; const id = setTimeout(() => setWb(false), 4000); return () => clearTimeout(id) }, [wb])
+  const text = wb ? t('home_dib_back_nogoal') : hlParts(name ? t('home_empty_hi', { name }) : t('home_empty_hi_noname'))
+  const art = (
+    <span className="he-dib-wrap">
+      <Dib pose="wave" size={170} />
+      <span className="he-dib-shadow" aria-hidden="true" />
+    </span>
+  )
+  return <DibSays className="home-empty-dib" layout="above" size={170} text={text} art={art} />
+}
 
 // Brand of a goal: stored on the goal (v2.2), or derived from its catalogue item.
 // The goal's brand from what the goal saved (brandKey), so it keeps its logo even when its card has left the catalogue.
@@ -110,43 +172,58 @@ function HomeRewardLine({ earned, switching }) {
   )
 }
 
-// First run: the brand moment, then the same photo banner as the hub (a slide opens the brand sheet).
+// Empty Home, no goal yet (Dibs 2.0 part 5): Dib's hello, the pick-a-goal button, the usual banners, Popular picks,
+// the promo carousel, How Dibs works as a path, then the trust lines. The promo pick is owned here (pickSlides) and
+// shared with Popular picks, so the two rows do not show the same brand.
 function Welcome() {
   const { t, go, address } = useApp()
-  const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
-  const sheetBrand = sheet ? catalogBrands().find((b) => b.key === sheet) : null
+  const [sheet, setSheet] = useState(null) // brand key whose sheet is open (a pick tile or a promo slide)
+  const brands = catalogBrands()
+  const sheetBrand = sheet ? brands.find((b) => b.key === sheet) : null
+  // Promo slides, picked once per mount; Popular picks reads the keys so it can prefer brands not in the carousel.
+  const slides = useMemo(() => pickSlides(brands), [brands.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const promoKeys = slides.map((b) => b.key)
+  const picks = useMemo(() => popularPicks(brands, promoKeys, launchSeed()),
+    [brands.map((b) => b.key).join(','), promoKeys.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
+  const openBrand = () => go('catalog')
   return (
     <>
-      <div className="welcome-hero">
-        <Header onInk />
-        <div className="big-ring" aria-hidden="true">
-          <svg viewBox="0 0 156 156" width="156" height="156">
-            <circle cx="78" cy="78" r="66" fill="none" stroke="#35323f" strokeWidth="12" />
-            <circle className="arc" cx="78" cy="78" r="66" fill="none" stroke="#E8482A" strokeWidth="12" strokeLinecap="round" transform="rotate(-90 78 78)" />
-          </svg>
-          <DibsMark className="big-mark" color={CREAM} />
+      <Header />
+      <main className="screen home-empty">
+        <HomeHello />
+        <div className="he-cta">
+          <ChunkyButton variant="primary" size={56} onClick={openBrand}>{t('home_empty_cta')}</ChunkyButton>
+          <p className="he-cta-sub">{t('welcome_cta_all_sub')}</p>
         </div>
-        <Hello />
-        <p className="tl">{splitFirst(t('welcome_t1'))[0]} <span className="dim">{splitFirst(t('welcome_t1'))[1]}</span><br /><span className="last">{t('welcome_t2')}</span></p>
-        <p className="sub">{t('welcome_sub')}</p>
-      </div>
-      <main className="screen">
-        {/* Switch pool (v1.9): a phone with no goals still sees the moving / ready / finish-setting-up card, at the top. */}
+        {/* Switch pool (v1.9): a phone with no goals still sees the moving / ready / finish-setting-up card. */}
         <PoolSwitchBanner address={address} />
         <OpenInNimiqPay />
         <StatsCard />
-        <PromoBanner onOpen={setSheet} />
-        <p className="trust"><i>✓</i>{t('welcome_trust1')}</p>
-        <p className="trust"><i>✓</i>{t('welcome_trust2')}</p>
-        {/* Until the first goal: How Dibs works, the same steps as the first-run pop-up, drawn when scrolled to. */}
-        <section className="hiw-home">
-          <div className="sec-head"><h3>{t('hiw_title')}</h3></div>
-          <div className="hiw-panel"><HowSteps reveal /></div>
-        </section>
-        <div className="bottom">
-          <button type="button" className="btn tall" onClick={() => go('catalog')}>
-            {t('welcome_cta_all')}<small>{t('welcome_cta_all_sub')}</small>
-          </button>
+        {/* Popular picks: one brand per category, region-aware, not already in the promo carousel. */}
+        {picks.length > 0 && (
+          <section className="he-picks">
+            <h3 className="he-sec-h">{t('home_empty_picks')}</h3>
+            <div className="he-picks-grid">
+              {picks.map((b) => (
+                <ChunkyCard as="button" key={b.key} className="he-pick" onClick={() => setSheet(b.key)}>
+                  <span className="he-pick-logo" aria-hidden="true"><BrandLogo brand={b} /></span>
+                  <span className="he-pick-name">{b.name}</span>
+                </ChunkyCard>
+              ))}
+            </div>
+          </section>
+        )}
+        <PromoBanner slides={slides} onOpen={setSheet} />
+        {/* How Dibs works, as a path; this screen only. HowSteps stays for the first-run pop-up. */}
+        <HowPath onStart={openBrand} />
+        {/* Trust: each line in a small card with a mint tick. */}
+        <div className="he-trust">
+          {[t('welcome_trust1'), t('welcome_trust2')].map((line) => (
+            <div className="he-trust-card" key={line}>
+              <span className="he-trust-tick" aria-hidden="true"><Icon name="check" size={15} stroke={3} /></span>
+              <p>{line}</p>
+            </div>
+          ))}
         </div>
       </main>
       {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} />}
@@ -185,15 +262,23 @@ function BoardsOfferCard() {
   )
 }
 
-// Returning user: the goals label and the active goal(s), the photo banner, then New goal.
+// Returning user (Dibs 2.0 part 4b): Dib's line, the goal chips, the goal carousel, then the hub cards and New goal.
 function Hub({ goals }) {
-  const { t, address, go } = useApp()
+  const { t, address, go, balance } = useApp()
   const realEarned = useEarned(address)
   const earned = labSample()?.earned ?? realEarned
   const switching = useSwitchGate(address).paused // "Moving pools" status on the goal cards, incl. recovery
+  // Instant Home (13b): save a display snapshot (balance, fiat rate, earned, weeks) whenever Home has fresh data, so the
+  // next same-day launch paints at once (lib/homeSnap.js). Only a full, finite set is written; the Lab sample never is.
+  const fiat = useFiat()
+  useEffect(() => {
+    if (labSample()) return
+    const e = earned?.earned
+    if (balance == null || !Number.isFinite(fiat?.rate) || !Number.isFinite(e)) return
+    writeSnap({ balance, fiatRate: fiat.rate, earned: e, weeks: insights(listGoals(address), Date.now()).weeksSaved, at: Date.now() })
+  }, [balance, fiat?.rate, earned?.earned, address])
   const isPast = (g) => g.status === 'redeemed' || g.status === 'withdrawn'
   const live = goals.filter((g) => !isPast(g))
-  const active = live[0]
   const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
   const sheetBrand = sheet ? catalogBrands().find((b) => b.key === sheet) : null
   return (
@@ -203,53 +288,47 @@ function Hub({ goals }) {
         <h2 className="sr-only">{t('home_title')}</h2>
         {/* Switch pool (v1.9): the moving / ready / recovering card sits above the active goals (step 2 is offered here too). */}
         <PoolSwitchBanner address={address} />
-        {/* Several goals: the goals label shares its row with the carousel dots (GoalWallet). One goal: label, then the card. */}
-        {/* Usage stats: asked once under the goals label to users who finished onboarding before the consent step. */}
-        {live.length > 1 ? <GoalWallet goals={live} earned={earned} switching={switching} /> : <><GoalsLabel count={live.length} /><StatsCard />{active && <GoalHero goal={active} earned={earned} switching={switching} />}</>}
+        {/* Dib's line, the goal chips and the goal carousel, one block that keeps the Dib subject in step with the card. */}
+        {live.length > 0 && <Goals goals={live} earned={earned} switching={switching} />}
+        {/* Usage stats: asked once to users who finished onboarding before the consent step. */}
+        <StatsCard />
         <HomeRewardLine earned={earned} switching={switching} />
         <BoardsOfferCard />
-        <RecapCard goals={goals} />
-        {/* v1.11.1 part 4b: "Your year with Dibs", under the weekly recap, in the recap window, until it has been seen. */}
+        {/* v1.11.1: "Your year with Dibs", in the recap window, until it has been seen. */}
         <YearHomeCard />
-        {/* v1.9.4: the one-tap open button, demo mode only, under the goal cards and above the promo banner. */}
+        {/* Dibs 2.0 part 3c: the Friends card, shown once to a phone that finished onboarding with Friends off and a goal. */}
+        <FriendsCard goals={goals} />
+        {/* v1.9.4: the one-tap open button, demo mode only; now a chunky primary. Keeps its place above the weekly card. */}
         <OpenInNimiqPay compact />
-        <PromoBanner onOpen={setSheet} />
-        {/* v1.1.12: this week's quest as one light row; it opens Profile on its Quests section. Hidden with no quest. */}
+        {/* Dibs 2.0 part 4b: the weekly card (replaces LAST WEEK), the quests strip, then the promo carousel. */}
+        <HomeWeek goals={goals} />
         <QuestStrip onOpen={() => go('profile', { section: 'quests', sectionAt: Date.now() })} />
-        {/* At least one live goal: a quiet outline button right under the photos (v1.0.8). No live goal (all bought or
-            withdrawn): the coral button sticky at the bottom, as before v1.0.8 (v1.0.9). */}
-        {live.length > 0
-          ? <button type="button" className="btn tall newgoal" onClick={() => go('catalog')}><span className="newgoal-top"><span className="newgoal-disc" aria-hidden="true">+</span><span className="newgoal-title">{t('home_new2')}</span></span><small>{t('home_new2_sub')}</small></button>
-          : (
-            <div className="bottom">
-              <button type="button" className="btn tall" onClick={() => go('catalog')}>{t('home_new2')}<small>{t('home_new2_sub')}</small></button>
-            </div>
-          )}
+        <PromoBanner onOpen={setSheet} />
+        {/* New goal: a full-width dashed chunky button (replaces the gradient New goal / Browse card). */}
+        <ChunkyButton variant="dashed" size={56} className="home-newgoal" onClick={() => go('catalog')}>+ {t('home_new2')}</ChunkyButton>
       </main>
       {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} />}
     </>
   )
 }
 
-// Several goals at once: a wallet of cards. Tabs to pick one, swipe between them,
-// each card keeps its own Add and Details. One staker underneath; goals are envelopes.
+// The goals block: Dib's line, the chips and the swipe carousel of goal cards. Works for one goal or many; the chips and
+// the Dib subject stay in step with the card on screen.
 // v1.2.3: the cards come in the order that needs the user (rankGoals), computed once when Home opens and final at first
 // paint. It never re-ranks while the user stays here: no card moves when a timer ends, a price moves or a deposit lands.
 // An unlocking goal's release is read from its own unlock steps (rankGoals -> dueLocally), so there is no chain read to
 // land late and reorder under the user's finger. Display only: the stored list is never reordered. We freeze the order
 // as a list of ids and render fresh goal objects by id, so the cards stay live.
-function GoalWallet({ goals, earned, switching = false }) {
-  const { t } = useApp()
+function Goals({ goals, earned, switching = false }) {
+  const { t, go } = useApp()
   const nowRef = useRef(Date.now()) // the clock the order is read with, captured once when Home opens
   // The frozen order, as ids, computed once and never set again.
   const orderIds = useRef(null)
   if (!orderIds.current) orderIds.current = rankGoals(goals, { now: nowRef.current }).map((g) => g.id)
   // The goal the user left Home for (rule 2): open on it wherever it ranks. Peeked here (no clear, so StrictMode's
   // double render is safe), used for the starting card, then cleared once in an effect below.
-  const openIdRef = useRef(null)
   const [i, setI] = useState(() => {
     const id = peekLeftFor()
-    openIdRef.current = id
     const idx = id ? orderIds.current.indexOf(id) : -1
     return idx >= 0 ? idx : 0
   })
@@ -266,7 +345,7 @@ function GoalWallet({ goals, earned, switching = false }) {
   }
   const indexOf = (el) => Math.max(0, Math.min(cards.length - 1, Math.round(el.scrollLeft / (el.children[0].offsetWidth + 12))))
   // v1.0.10: each card keeps its natural height (no stretch to the tallest), and the row takes the height of the card
-  // on screen, so the photos below move up under a short card. Set only once a swipe has settled (no finger down,
+  // on screen, so the cards below move up under a short card. Set only once a swipe has settled (no finger down,
   // no scroll for 150 ms); the 200 ms ease is in CSS. Display only.
   const [h, setH] = useState(null)
   const touching = useRef(false)
@@ -311,32 +390,24 @@ function GoalWallet({ goals, earned, switching = false }) {
   const up = () => { touching.current = false; later() }
   return (
     <>
-      <div className="greet-row"><GoalsLabel count={cards.length} /><CarouselDots count={cards.length} current={cur} /></div>
-      <StatsCard />
-      <div className="gw-tabs" role="tablist" ref={tabsRef}>
+      <DibLine goal={cards[cur]} />
+      {/* One chip per goal (logo, face value, percent); the selected one is the card on screen, so a tap scrolls to it.
+          A square sparkle chip, right aligned, opens the catalogue like New goal. More than 3 goals: the row scrolls. */}
+      <div className="gchips" ref={tabsRef}>
         {cards.map((g, k) => (
-          <button type="button" role="tab" aria-selected={k === i} key={g.id} className={`gw-tab${k === i ? ' on' : ''}`} onClick={() => pick(k)}>
-            <BrandLogo brand={goalBrand(g)} />
-            <span>{detailText(t, g, { short: true })}</span>
-            <b>{Math.round(progress(g) * 100)}%</b>
-          </button>
+          <Chip key={g.id} selected={k === i} className="gchip"
+            brand={goalBrand(g)} label={detailText(t, g, { short: true })} value={`${Math.round(progress(g) * 100)}%`}
+            onClick={() => pick(k)} />
         ))}
+        <button type="button" className="chunk-chip gchip-new" aria-label={t('home_new2')} onClick={() => go('catalog')}>
+          <Icon name="sparkle" size={22} />
+        </button>
       </div>
-      <div className="gwallet" ref={ref} onScroll={onScroll} onTouchStart={down} onTouchEnd={up} onTouchCancel={up} style={h ? { height: h } : undefined}>
+      <div className={`gwallet${cards.length === 1 ? ' one' : ''}`} ref={ref} onScroll={onScroll} onTouchStart={down} onTouchEnd={up} onTouchCancel={up} style={h ? { height: h } : undefined}>
         {/* onClickCapture: a card button leaves Home for that goal, so Home opens on it on the way back (rule 2). */}
         {cards.map((g) => <div className="gw-card" key={g.id} onClickCapture={() => noteLeftFor(g.id)}><GoalHero goal={g} earned={earned} switching={switching} /></div>)}
       </div>
     </>
-  )
-}
-
-// Where the wallet is: one dot per goal, the current one a coral pill.
-function CarouselDots({ count, current }) {
-  const { t } = useApp()
-  return (
-    <span className="cdots" role="img" aria-label={t('carousel_dot', { i: current + 1, n: count })}>
-      {Array.from({ length: count }, (_, k) => <i key={k} className={k === current ? 'on' : undefined} />)}
-    </span>
   )
 }
 
@@ -347,6 +418,18 @@ function GoalHero({ goal, earned, switching = false }) {
   const p = planOf(goal)
   const pct = progress(goal)
   const brand = goalBrand(goal)
+  // Milestone pop (4c): which path nodes this goal crossed since Home last showed it, read once per mount. The node
+  // scales and bursts sparkles (chunky.css), once per threshold per goal. Reduced motion records the percent but never
+  // pops: the node just shows done. Display only.
+  const [pop, setPop] = useState([])
+  useEffect(() => {
+    if (reducedMotion()) { takePathCrossings(goal.id, pct * 100); return undefined }
+    const crossed = takePathCrossings(goal.id, pct * 100)
+    if (!crossed.length) return undefined
+    setPop(crossed)
+    const id = setTimeout(() => setPop([]), 700)
+    return () => clearTimeout(id)
+  }, [goal.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const next = Math.max(1, Math.min(p.remaining, p.pace.amount || p.weekly))
   const cap = addCaptionKey(p, next) // the Add button's caption (display only)
   const savedShown = useCountUp(p.saved)
@@ -367,12 +450,12 @@ function GoalHero({ goal, earned, switching = false }) {
     const el = acts.current
     if (!el) return undefined
     const check = () => {
+      // Measure with Details present (solo removed): the chunky buttons keep their labels on one line (white-space
+      // nowrap), so Start unlock overflowing its shared width is the signal that it needs the row to itself.
       el.classList.remove('solo')
       if (!startLabel) return
-      const r = document.createRange()
-      r.selectNodeContents(el.firstElementChild)
-      const tops = new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)))
-      el.classList.toggle('solo', tops.size > 1)
+      const btn = el.firstElementChild
+      el.classList.toggle('solo', btn.scrollWidth > btn.clientWidth + 1)
     }
     check()
     if (typeof ResizeObserver !== 'function') return undefined
@@ -383,14 +466,14 @@ function GoalHero({ goal, earned, switching = false }) {
   const main = saving && pct < 1
     ? <AddButton label={t('goal_add', { nim: fmtNim(next, lang) })} caption={cap ? t(cap) : null} onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: next })} />
     : saving
-      ? <button type="button" className="btn" onClick={() => go('unlock', { goalId: goal.id })}>{t('home_start_unlock')}</button>
+      ? <ChunkyButton variant="primary" onClick={() => go('unlock', { goalId: goal.id })}>{t('home_start_unlock')}</ChunkyButton>
       : goal.status === 'unlocking' && due
-        ? <button type="button" className={`btn${withdraw ? ' mint' : ''}`} onClick={() => go('unlock', { goalId: goal.id, mode: withdraw ? 'withdraw' : undefined })}>{t('home_finish_unlock')}</button>
+        ? <ChunkyButton variant="primary" onClick={() => go('unlock', { goalId: goal.id, mode: withdraw ? 'withdraw' : undefined })}>{t('home_finish_unlock')}</ChunkyButton>
         : goal.status === 'unlocking'
-          ? <button type="button" className="btn ghost" onClick={details}>{t('home_details')}</button>
+          ? <ChunkyButton variant="secondary" onClick={details}>{t('home_details')}</ChunkyButton>
           : goal.status === 'ready'
-            ? <button type="button" className="btn" onClick={details}>{t('card_get')}</button>
-            : <button type="button" className="btn" onClick={details}>{t('home_details')}</button>
+            ? <ChunkyButton variant="primary" onClick={details}>{t('card_get')}</ChunkyButton>
+            : <ChunkyButton variant="secondary" onClick={details}>{t('home_details')}</ChunkyButton>
   // Line under the big number for a saving goal with something saved: "{amount} to go", plus the value in the Currency
   // choice when there is a live rate (same amount as the count-up, so they move together). Like the header pill, the
   // value is dropped when it would push the line to a second line (a very large amount in a long-valued currency): the
@@ -419,8 +502,7 @@ function GoalHero({ goal, earned, switching = false }) {
     ? t('goal_to_go_fiat', { amount: toGoAmount, fiat: toGoFiat })
     : t('goal_to_go', { amount: toGoAmount })
   return (
-      <section className={`hero goal-card${goalPace(goal) ? ' has-dot' : ''}`}>
-        <GoalDot goal={goal} />
+      <ChunkyCard as="section" className="hero goal-card gh2">
         <div className="top">
           <BrandLogo brand={brand} />
           <div className="tx"><div className="t1">{keepTail(itemLabel(t, goal))}</div><DateLine goal={goal} date={fmtDate(goal.deadline, lang)} days={t(p.daysLeft === 1 ? 'days_left_one' : 'days_left_other', { count: p.daysLeft })} /></div>
@@ -444,13 +526,13 @@ function GoalHero({ goal, earned, switching = false }) {
             <GoalStatus goal={goal} earned={earned?.byGoal[goal.id]} ready={rs} partly={earned?.gap != null && !switching} switching={switching} />
           </div>
         </div>
-        <MilestoneLine milestone={milestone} />
+        <MilestonePath percent={pct * 100} pop={pop} />
         <CardIssue goal={goal} />
         <div className="acts" ref={acts}>
           {main}
-          {saving && <button type="button" className="btn outline" onClick={details}>{t('home_details')}</button>}
+          {saving && <ChunkyButton variant="secondary" onClick={details}>{t('home_details')}</ChunkyButton>}
         </div>
-      </section>
+      </ChunkyCard>
   )
 }
 
@@ -541,8 +623,10 @@ function AddButton({ label, caption, onClick }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [label, caption])
-  if (!caption) return <button type="button" className="btn" onClick={onClick}>{label}</button>
-  return <button type="button" ref={ref} className="btn cap" onClick={onClick}><span>{label}</span><small>{caption}</small></button>
+  // Tap feel (4c): the onboarding tick on the Add press, only when Sound is on (playTick is silent otherwise).
+  const tap = () => { playTick(); onClick?.() }
+  if (!caption) return <ChunkyButton variant="primary" onClick={tap}>{label}</ChunkyButton>
+  return <ChunkyButton variant="primary" ref={ref} className="cap" onClick={tap}><span>{label}</span><small>{caption}</small></ChunkyButton>
 }
 
 // The pace band (Goal Details). dot: the status dot at its start; children: the late band's actions.

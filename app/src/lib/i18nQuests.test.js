@@ -10,6 +10,7 @@ const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 const KEYS = [
   'quest_meta', 'quest_done', 'quest_done_toast', 'quest_two', 'quest_two_text', 'quest_two_btn', 'quest_days5', 'quest_days5_text',
   'today', 'count', 'footer', 'day_done', 'xp_today', 'next_quests', 'quest_strip', 'quest_strip_done',
+  'prof_quests_daily', 'prof_quests_week', 'quest_prog_days',
   'dq_checkin', 'dq_savings', 'dq_catalog', 'dq_category', 'dq_goal', 'dq_history', 'dq_badges', 'dq_add',
   'xp_r_daily', 'xp_r_dayfull', 'badge_g_quest',
   'badge_dayone', 'badge_dayone_how', 'badge_days7', 'badge_days7_how', 'badge_quests50', 'badge_quests50_how',

@@ -14,6 +14,7 @@ import { compactNim, goalWeekly, insights, longestRunWeeks, monthShareStats, rec
 import { useEarnLog, weekGrowth } from '../lib/earnLog.js'
 import { labSample } from '../lib/labSample.js'
 import ShareMonth, { monthName } from './ShareMonth.jsx'
+import { ChunkyCard, ChunkyButton } from './chunky.jsx'
 
 // The weekday of a timestamp in the app's language ("Thursday", fr "jeudi", es "jueves"): the {day} of po_recap_since.
 const weekdayName = (ms, lang) => new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(ms)).replace(NNBSP, ' ')
@@ -67,31 +68,47 @@ function MiniBars({ weekly }) {
   )
 }
 
-// The "NIM added per week" card (Insights page).
+// The "NIM added per week" card (Insights page). Dibs 2.0 part 22: a chunky card with a coral chart tile beside the
+// title and the 8-week total under it.
 export function WeeklyCard({ data }) {
   const { t, lang } = useApp()
   return (
-    <section className="card ins-card">
-      {/* v1.3.1: title on its own line (never wrapping), total under it as the small grey line, left aligned. */}
-      <div className="sec-head ins-weekly-head"><h3>{t('ins_weekly')}</h3><span className="small">{t('ins_total8', { n: fmtNim(data.total8, lang) })}</span></div>
+    <ChunkyCard className="card ins-card">
+      <div className="ins-weekly-head">
+        <span className="v2tile t36 coral" aria-hidden="true"><Icon name="chart" size={20} stroke={2.3} /></span>
+        <div className="ins-weekly-htx">
+          <h3>{t('ins_weekly')}</h3>
+          <span className="small">{t('ins_total8', { n: fmtNim(data.total8, lang) })}</span>
+        </div>
+      </div>
       <Bars weekly={data.weekly} weekStarts={data.weekStarts} amounts />
-    </section>
+    </ChunkyCard>
   )
 }
 
-// The weeks-saved ring and the three tiles (This month, Goals, Deposits).
+// The weeks-saved ring and the three small stats (This month, Goals, Deposits). Dibs 2.0 part 22: the ring in a chunky
+// card, each stat its own chunky card with a 30 px icon tile.
 export function WeeksRow({ data }) {
   const { t, lang } = useApp()
   return (
     <div className="ins-row2">
-      <div className="card ins-ring-card">
-        <Ring value={data.weeksSaved / 8} size={78} stroke={11} color="#15896A" label={t('ins_ring_label', { n: data.weeksSaved })} />
+      <ChunkyCard className="card ins-ring-card">
+        <Ring value={data.weeksSaved / 8} size={78} stroke={8} track="var(--chunk-track)" color="#15896A" label={t('ins_ring_label', { n: data.weeksSaved })} />
         <div className="ins-ring-tx"><b>{t('ins_ring_n', { n: data.weeksSaved })}</b><span>{t('ins_ring')}</span></div>
-      </div>
+      </ChunkyCard>
       <div className="ins-tiles">
-        <div className="ins-tile"><b>+{fmtNim(data.thisMonth, lang)}</b><span>{t('ins_tile_month')}</span></div>
-        <div className="ins-tile"><b>{data.goalsCount}</b><span>{t('ins_tile_goals')}</span></div>
-        <div className="ins-tile"><b>{data.depositsThisMonth}</b><span>{t('ins_tile_deposits')}</span></div>
+        <ChunkyCard className="ins-tile">
+          <span className="v2tile t30 mint" aria-hidden="true"><Icon name="coins" size={17} stroke={2.3} /></span>
+          <span className="ins-tile-tx"><b>+{fmtNim(data.thisMonth, lang)}</b><span>{t('ins_tile_month')}</span></span>
+        </ChunkyCard>
+        <ChunkyCard className="ins-tile">
+          <span className="v2tile t30 coral" aria-hidden="true"><Icon name="flag" size={17} stroke={2.3} /></span>
+          <span className="ins-tile-tx"><b>{data.goalsCount}</b><span>{t('ins_tile_goals')}</span></span>
+        </ChunkyCard>
+        <ChunkyCard className="ins-tile">
+          <span className="v2tile t30 butter" aria-hidden="true"><Icon name="check" size={17} stroke={2.6} /></span>
+          <span className="ins-tile-tx"><b>{data.depositsThisMonth}</b><span>{t('ins_tile_deposits')}</span></span>
+        </ChunkyCard>
       </div>
     </div>
   )
@@ -103,7 +120,7 @@ export function GoalsSideBySide({ goals }) {
   const list = goals.filter((g) => g.status === 'saving' || g.status === 'unlocking' || g.status === 'ready')
   if (!list.length) return null
   return (
-    <section className="card ins-goals">
+    <ChunkyCard className="card ins-goals">
       <h3>{t('ins_goals')}</h3>
       {list.map((g) => {
         const pct = Math.round(progress(g) * 100)
@@ -117,7 +134,7 @@ export function GoalsSideBySide({ goals }) {
           </div>
         )
       })}
-    </section>
+    </ChunkyCard>
   )
 }
 
@@ -128,7 +145,7 @@ export function DayGrid({ days }) {
   const level = (n) => { if (n <= 0 || best <= 0) return 0; const s = n / best; return s <= 1 / 3 ? 1 : s <= 2 / 3 ? 2 : 3 }
   const total = days.filter((n) => n > 0).length
   return (
-    <section className="card ins-days">
+    <ChunkyCard className="card ins-days">
       <div className="sec-head"><h3>{t('ins_days')}</h3><span className="small">{t('ins_days_range')}</span></div>
       <div className="ins-grid" role="img" aria-label={t('ins_days_label', { d: total })}>
         {days.map((n, i) => <i key={i} className={`ins-cell l${level(n)}`} />)}
@@ -138,7 +155,7 @@ export function DayGrid({ days }) {
         <i className="ins-cell l0" /><i className="ins-cell l1" /><i className="ins-cell l2" /><i className="ins-cell l3" />
         <span>{t('ins_more')}</span>
       </div>
-    </section>
+    </ChunkyCard>
   )
 }
 
@@ -148,14 +165,15 @@ export function InsightsRow({ goals }) {
   const data = insights(goals, Date.now())
   if (!data.hasAny) return null
   return (
-    <button type="button" className="ins-link" onClick={() => go('insights')}>
-      <div className="ins-link-tx">
+    <ChunkyCard as="button" type="button" className="sv-ins" onClick={() => go('insights')}>
+      <span className="sv-ins-tile" aria-hidden="true"><Icon name="chart" size={20} /></span>
+      <span className="sv-ins-tx">
         <b>{t('ins_title')}</b>
         <span>{t('ins_total8', { n: fmtNim(data.total8, lang) })}</span>
-      </div>
+      </span>
       <MiniBars weekly={data.weekly} />
-      <span className="chev" aria-hidden="true">›</span>
-    </button>
+      <Icon name="chevron" size={18} />
+    </ChunkyCard>
   )
 }
 
@@ -209,15 +227,18 @@ export function RecapCard({ goals }) {
 }
 
 // Week by week on a goal (Goal details): the same 8 bars for this goal. Hidden with no counted deposit.
+// Dibs 2.0 part 8b: the header sits outside a chunky card; the bars are restyled through the .gw2 class (CSS only).
 export function GoalWeekCard({ goal }) {
   const { t, lang } = useApp()
   const { weekly, total8 } = goalWeekly(goal, Date.now())
   if (!(total8 > 0)) return null
   return (
-    <section className="card ins-card">
-      <div className="sec-head"><h3>{t('gw_title')}</h3><span className="small">{t('ins_total8', { n: fmtNim(total8, lang) })}</span></div>
-      <Bars weekly={weekly} ends />
-    </section>
+    <div className="gd-plan">
+      <div className="gd-sec"><h3>{t('gw_title')}</h3><span className="gd-sec-r">{t('ins_total8', { n: fmtNim(total8, lang) })}</span></div>
+      <ChunkyCard className="gw2">
+        <Bars weekly={weekly} ends />
+      </ChunkyCard>
+    </div>
   )
 }
 
@@ -243,7 +264,7 @@ export function PersonalBests({ goals }) {
   const bw = data.bestWeek
   const run = longestRunWeeks(goals, now)
   return (
-    <section className="card ins-bests">
+    <ChunkyCard className="card ins-bests">
       <h3>{t('ins_bests')}</h3>
       <div className="bests-tiles">
         <div className="best-tile star">
@@ -253,14 +274,15 @@ export function PersonalBests({ goals }) {
         </div>
         <div className="best-tile run">
           <span className="best-ic" aria-hidden="true">↗</span>
-          <b>{t('ins_run_n', { n: run })}</b>
+          {/* Dibs 2.0 part 22: plural so a single week reads "1 week", not "1 weeks". */}
+          <b>{t(run === 1 ? 'ins_run_n_one' : 'ins_run_n_other', { n: run })}</b>
           <span>{t('ins_run')}</span>
         </div>
       </div>
       {/* Part 2: the two Insights badges with their state. */}
       <BestBadgeRow id="best_week" earned={Boolean(badges.best_week)} />
       <BestBadgeRow id="weeks8" earned={Boolean(badges.weeks8)} progressText={`${Math.min(8, weeks8Progress(goals, now))} / 8`} />
-    </section>
+    </ChunkyCard>
   )
 }
 
@@ -272,10 +294,10 @@ export function ShareMonthButton({ goals }) {
   if (!(stats.nim > 0)) return null
   return (
     <>
-      <button type="button" className="btn ghost sm-btn" onClick={() => setOpen(true)}>
+      <ChunkyButton variant="secondary" size={52} className="sm-btn" onClick={() => setOpen(true)}>
         <span className="sm-btn-ic" aria-hidden="true"><Icon name="share" size={18} /></span>
         {t('share_month_btn', { month: monthName(Date.now(), lang) })}
-      </button>
+      </ChunkyButton>
       {open && <ShareMonth onClose={() => setOpen(false)} />}
     </>
   )

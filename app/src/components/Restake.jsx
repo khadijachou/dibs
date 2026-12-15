@@ -9,6 +9,7 @@ import { settlingNow } from '../lib/earned.js'
 import { isRestake, restakeAmount, settleRestake, startRestake } from '../lib/restake.js'
 import { audioContext, playDeposit } from '../lib/sound.js'
 import { fmtNim } from '../lib/format.js'
+import { ChunkyButton } from './chunky.jsx'
 
 // The button inside Savings' gap band: stakes the gap from the wallet onto the existing staker. One tap, one add-stake,
 // no deposit recorded and no goal changed (lib/restake.js). gapExact is the figure on screen not rounded (lib/stakeGap.js
@@ -31,9 +32,9 @@ export function RestakeButton({ gapExact, switching = false }) {
   const waiting = busy || isRestake(pending.get(address))
   if (waiting) {
     return (
-      <button type="button" className="btn restake-btn is-waiting" disabled aria-busy="true">
+      <ChunkyButton variant="butter" className="sv-restake-btn is-waiting" disabled aria-busy="true">
         <span className="btn-spin" aria-hidden="true" />{t('restake_waiting')}
-      </button>
+      </ChunkyButton>
     )
   }
   if (gapExact == null) return null
@@ -54,9 +55,9 @@ export function RestakeButton({ gapExact, switching = false }) {
     window.dispatchEvent(new Event('dibs:goals')) // Savings shows the checking state; the watcher settles it
   }
   return (
-    <button type="button" className="btn restake-btn" onClick={onTap}>
+    <ChunkyButton variant="butter" className="sv-restake-btn" onClick={onTap}>
       {t('restake_btn', { n: fmtNim(n, lang) })}
-    </button>
+    </ChunkyButton>
   )
 }
 

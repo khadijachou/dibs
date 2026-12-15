@@ -31,6 +31,8 @@ import Redeem from './screens/Redeem.jsx'
 import Done from './screens/Done.jsx'
 import Lab from './screens/Lab.jsx'
 import Splash from './screens/Splash.jsx'
+import { MIN_SPLASH_MS } from './lib/splashTiming.js'
+import { saveSplashBrands } from './lib/splashBrands.js'
 import Onboarding from './screens/Onboarding.jsx'
 import Stake from './screens/Stake.jsx'
 import PoolRewards from './screens/PoolRewards.jsx'
@@ -58,14 +60,16 @@ import GiftReveal from './components/GiftReveal.jsx'
 import { refreshBoards, clearQueue as clearBoardsQueue, onAnyBoard } from './lib/boards.js'
 import { Icon, TabBar, TAB_ROUTES } from './components/ui.jsx'
 import { preloadAvatar } from './components/Avatar.jsx'
-import WelcomeBack from './components/WelcomeBack.jsx'
+import { readSnap } from './lib/homeSnap.js'
 import RewardMoment from './components/RewardMoment.jsx'
+import { enqueueMoment } from './lib/dibMoments.js'
 import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
 import ShareConfirmSheet from './components/ShareConfirmSheet.jsx'
 import { check as checkBadges, getBadges, setShared, shareEarns } from './lib/badges.js'
 import { addSharedId, getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
+import { getMonthly, settleMonthly } from './lib/monthly.js'
 import { shareBadge as sharePoster, shareMonth as sharePosterMonth, shareRewards as sharePosterRewards } from './lib/poster.js'
 import { getName } from './lib/name.js'
 import { bigSheetFor, catchUp14 } from './lib/bigUpdate.js'
@@ -179,47 +183,51 @@ export default function App() {
   // first paint; this wires the live follow for as long as the choice stays Auto. One listener, started once on launch.
   useEffect(() => { startThemeAuto() }, [])
 
-  // Landing: splash at least 900 ms, onboarding on first run without waiting for the wallet.
+  // Landing: splash at least 800 ms, onboarding on first run without waiting for the wallet.
   const [onboarded, setOnboarded] = useState(() => { try { return localStorage.getItem('dibs.onboarded') === '1' } catch { return false } })
+  // Instant Home (Dibs 2.0 part 13b): a same-day snapshot (lib/homeSnap.js) lets Home paint at once, no splash, while
+  // start() refreshes in the background. The snapshot is read once at launch; `instant` holds for the whole session.
+  const [homeSnap] = useState(() => {
+    let onb = false
+    try { onb = localStorage.getItem('dibs.onboarded') === '1' } catch { /* private mode */ }
+    return onb ? readSnap(Date.now()) : null // useInstantHome() is the same rule, kept pure and tested on its own
+  })
+  const instant = homeSnap != null
   const [splashMin, setSplashMin] = useState(false)
-  const [splashGone, setSplashGone] = useState(false)
+  const [splashGone, setSplashGone] = useState(instant) // instant Home shows no splash
   const hideSplash = useCallback(() => setSplashGone(true), [])
-  // Welcome back: only for users who were already onboarded when the app opened, once per launch.
-  const [welcome, setWelcome] = useState(() => { try { return localStorage.getItem('dibs.onboarded') === '1' } catch { return false } })
-  const endWelcome = useCallback(() => setWelcome(false), [])
-  // A launch that reopens another screen (a payment in progress, a goal) skips it: never shown later in the session.
-  useEffect(() => { if (ready && splashGone && route.name !== 'home') setWelcome(false) }, [ready, splashGone]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Reward moment (v1.10.3, lib/rewardMoment.js, components/RewardMoment.jsx): on a launch where it shows, the popup
-  // REPLACES Welcome back. `moment` is { growth, pool, badge } once it should render; `launchSnap` is the launch's facts
-  // from the same read that feeds the Home line (built in runBadgeCheck); `landed` means the launch landing has been
-  // decided (so Welcome back waits for the decision and the two are never both chosen). One decision, one of two outcomes.
+  // Reward moment (v1.10.3, lib/rewardMoment.js, components/RewardMoment.jsx): shown on a returning launch where the
+  // staking total grew. `moment` is { growth, pool, badge } once it should render; `launchSnap` is the launch's facts
+  // from the same read that feeds the Home line (built in runBadgeCheck). One decision per launch (landingDecided).
   const [moment, setMoment] = useState(null)
-  const [landed, setLanded] = useState(false)
   const [launchSnap, setLaunchSnap] = useState(null)
   const landingDecided = useRef(false)
   const launchSnapRef = useRef(null)
   const launchFactsRef = useRef(null)
   const splashGoneAt = useRef(null)
   useEffect(() => { if (splashGone && splashGoneAt.current == null) splashGoneAt.current = performance.now() }, [splashGone])
-  useEffect(() => { const id = setTimeout(() => setSplashMin(true), 900); return () => clearTimeout(id) }, [])
+  useEffect(() => { const id = setTimeout(() => setSplashMin(true), MIN_SPLASH_MS); return () => clearTimeout(id) }, [])
   // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
   // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
   // appears later. HowItWorks stays mounted on the (now unreachable) 'steps' branch and is still used by Home.
-  const [intro, setIntro] = useState(null) // null | 'welcome' | 'steps'
-  const endIntroWelcome = useCallback(() => {
-    try { localStorage.setItem('dibs.introSeen', '1') } catch { /* private mode */ }
-    setIntro(null); window.scrollTo(0, 0)
-  }, [])
+  const [intro, setIntro] = useState(null) // null | 'steps' (the 'welcome' pop-up is gone; intro stays null in practice)
   const endIntro = useCallback(() => { setIntro(null); window.scrollTo(0, 0) }, [])
-  const finishOnboarding = useCallback(() => {
+  // opts.open: 'catalog' when the user picked categories on screen 2 (their brands come first, lib/obCats.js); else the
+  // usual first screen (Home). Dibs 2.0: screen 6 greets the user by name, so the old "Welcome, {name}" popup no longer
+  // shows (dibs.introSeen is written here so it never fires later either).
+  // opts.open: a screen to open once the app is ready (deferred, since start() sets the launch route and ready together,
+  // and may finish after onboarding does). Screen 6's Get started passes 'catalog' when the user picked categories.
+  const [pendingOpen, setPendingOpen] = useState(null)
+  const pendingOpenRef = useRef(null) // start() re-runs as the address settles; it reads the intent here each time
+  const finishOnboarding = useCallback((opts = {}) => {
     try { localStorage.setItem('dibs.onboarded', '1') } catch { /* private mode */ }
+    try { localStorage.setItem('dibs.ob2', '1') } catch { /* private mode */ } // finished the 2.0 onboarding: the Home Friends card may show (lib/friendsCard.js)
     try { localStorage.setItem('dibs.bigSeen', appVersion) } catch { /* private mode */ } // a fresh arrival has seen this version
     try { localStorage.setItem('dibs.bigSeen14b', '1') } catch { /* private mode */ } // a new user does not need the 1.4 catch-up
+    try { localStorage.setItem('dibs.introSeen', '1') } catch { /* private mode */ } // screen 6 already greeted
     markNewsSeen() // someone who just arrived has nothing unread: no dot on More
-    let seen = false
-    try { seen = localStorage.getItem('dibs.introSeen') === '1' } catch { /* private mode */ }
-    if (!seen) setIntro('welcome')
     setOnboarded(true)
+    if (opts.open) { pendingOpenRef.current = opts.open; setPendingOpen(opts.open) }
     window.scrollTo(0, 0)
   }, [])
   // More > How it works: the same three slides, reopened over the app.
@@ -265,7 +273,7 @@ export default function App() {
     // Daily quests (lib/quests.js): keep today's set live and complete the Add NIM quest from the ledger, before the
     // badge check reads the daily records.
     try { checkDaily(listGoals(addr)) } catch { /* display only */ }
-    const ids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length })
+    const ids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly() })
     // Level up (lib/seen.js): a "lvl:N" item in the same queue, after any badge. The first run of this version stores
     // the current level silently.
     let lvl = null
@@ -281,6 +289,15 @@ export default function App() {
     }
     // Quest of the week (lib/quests.js): picked at the first check of the week; a toast the first time it is done.
     try { const w = checkQuest(listGoals(addr)); if (w.justDone) { toastRef.current?.(tRef.current('quest_done_toast', { xp: weeklyXp(w.quest.id) })); playTing() } } catch { /* display only */ }
+    // Monthly challenge (lib/monthly.js): once this month's 20 quests are done, mark the reward (once), then earn the
+    // month badge through the normal badge path so it carries its +50 XP and shows the usual new-badge stamp. Runs after
+    // the daily and weekly checks and on every app start, so a quest finished just before midnight is caught next launch.
+    try {
+      if (settleMonthly()) {
+        const mids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly() })
+        if (mids.length) setStamps((q) => { const [head, ...rest] = q; const next = [...rest, ...mids.filter((id) => !q.includes(id))]; const isLvl = (id) => id.startsWith('lvl:'); return [...(head ? [head] : []), ...next.filter((id) => !isLvl(id)), ...next.filter(isLvl)] })
+      }
+    } catch { /* display only */ }
     // v1.10.3 "Reward moment": the launch snapshot for the landing decision, built once, after this launch's badge check
     // so any newly earned staking badge (group 'grow') can be folded into the popup instead of getting its own band.
     if (launchFactsRef.current && !launchSnapRef.current) {
@@ -323,9 +340,12 @@ export default function App() {
       if (catalogFromServer()) prunePrefs(catalogBrands()) // never judged from the 3-item fallback list
       getPrices().then(setPrices)
       // Home shows the welcome screen to new users and the hub to returning ones (UI v2.2).
-      // After a reload, the screen that was open comes back (its back goes to the screen's parent).
-      setRoute(restoredRoute(window.history.state, addr))
-      setHistory([])
+      // After a reload, the screen that was open comes back (its back goes to the screen's parent). Onboarding can ask
+      // to land on another screen (the catalogue, after picking categories): start() re-runs while address settles, so
+      // it reads the intent from a ref each time, not once, and never resets over it.
+      const open = pendingOpenRef.current
+      setRoute(open ? { name: open, params: {} } : restoredRoute(window.history.state, addr))
+      setHistory(open ? [HOME] : [])
       setReady(true)
     } catch (e) {
       setFatal(e)
@@ -333,6 +353,17 @@ export default function App() {
   }, [refreshBalance])
 
   useEffect(() => { start() }, [start])
+
+  // Onboarding asked to open a screen (the catalogue, when categories were picked): do it once the app is ready, so it
+  // lands on top of start()'s launch route (which is set together with ready) instead of racing it.
+  useEffect(() => {
+    if (!ready || !pendingOpen) return
+    // The ref stays set so start()'s address-settle re-runs keep landing here too; it lives only for this session.
+    setHistory([HOME])
+    setRoute({ name: pendingOpen, params: {} })
+    setPendingOpen(null)
+    window.scrollTo(0, 0)
+  }, [ready, pendingOpen])
 
   // Usage stats (only with consent, see lib/stats.js): once a day app_open and the Stake tab's own numbers,
   // and whatever an earlier open could not send. Read only; never waits on anything.
@@ -352,6 +383,9 @@ export default function App() {
   // nothing on screen changes in this part. Reads the staker itself, then lists its transactions through the same
   // endpoint. Guarded so it runs once per wallet per launch.
   useEffect(() => { if (ready && address) primePayouts(address) }, [ready, address])
+  // The splash cards read their brands from localStorage so they never wait for the catalogue; save the current
+  // popular picks once the app is ready (the catalogue has loaded by then) for the next launch. Display only.
+  useEffect(() => { if (ready) saveSplashBrands() }, [ready])
   // Friends: the one-time "profile is back" sheet (a restore fires dibs:friends:back), and the once-per-launch
   // upload of shared data when Friends is on. Both are no-ops with Friends off or friendsUrl empty.
   const [backSheet, setBackSheet] = useState(false)
@@ -533,12 +567,12 @@ export default function App() {
   // Decide the reveal once, the moment Welcome back has closed and Home is clear (same gating as the big-update sheet).
   useEffect(() => {
     if (revealTried.current || !revealReady || !ready || !splashGone || isLab) return
-    if (intro || howTo || welcome || moment || route.name !== 'home') return // v1.10.3: also wait for the reward popup
+    if (intro || howTo || moment || route.name !== 'home') return // v1.10.3: also wait for the reward popup
     if (stamps.length || payPending() || overlayOpen() || blocks.current > 0) return
     revealTried.current = true // decided once this launch
     const g = nextReveal(giftsRef.current || [])
     if (g) setRevealGift(g)
-  }, [revealReady, ready, splashGone, isLab, intro, howTo, welcome, moment, route.name, stamps])
+  }, [revealReady, ready, splashGone, isLab, intro, howTo, moment, route.name, stamps])
   const endBig = useCallback((after) => {
     setBigSheet((s) => {
       if (s) {
@@ -553,7 +587,7 @@ export default function App() {
     if (bigTried.current || !ready || !splashGone) return
     // Order on launch: splash, then Welcome back, then the gift reveal, then this. Never over the Lab, the intro or How
     // it works, and only on Home. Wait while the reveal is still being decided or is open.
-    if (isLab || intro || howTo || welcome || route.name !== 'home') return
+    if (isLab || intro || howTo || route.name !== 'home') return
     if (!revealReady || revealGift) return
     bigTried.current = true // decided once this launch; a blocker now means it waits for the next launch
     if (shareAsk || stamps.length || payPending() || overlayOpen()) return
@@ -570,7 +604,7 @@ export default function App() {
     try { seen14b = localStorage.getItem('dibs.bigSeen14b') } catch { /* private mode */ }
     const catchUp = catchUp14({ stored, seen14b, friendsEnabled: friendsEnabled(), friendsState: friendsGetState(), onboarded, news: NEWS })
     if (catchUp) setBigSheet(catchUp)
-  }, [ready, splashGone, isLab, intro, howTo, welcome, route.name, shareAsk, stamps, onboarded, revealReady, revealGift])
+  }, [ready, splashGone, isLab, intro, howTo, route.name, shareAsk, stamps, onboarded, revealReady, revealGift])
 
   // Rank reached sheet (lib/looks.js, components/LookParts.jsx): once when the user's rank goes up, AFTER any badge
   // stamp and level-up band, never over a Nimiq Pay request, the intro, Welcome back or the big-update sheet, and only
@@ -578,14 +612,14 @@ export default function App() {
   // rank silently (rankToAnnounce), so nobody gets a sheet for ranks already reached. Closing it marks the rank seen.
   useEffect(() => {
     if (!ready || !splashGone || !address || isLab) return
-    if (intro || howTo || welcome || moment || bigSheet || backSheet || shareAsk || rankSheet || revealGift || !revealReady) return
+    if (intro || howTo || moment || bigSheet || backSheet || shareAsk || rankSheet || revealGift || !revealReady) return
     if (stamps.length || payPending() || overlayOpen() || blocks.current > 0) return
     if (!TAB_ROUTES.includes(route.name)) return
     let summ
     try { summ = xpSummary({ goals: listGoals(address), badges: getBadges() }) } catch { return }
     const rk = rankToAnnounce(summ.rank.id) // first run stores silently and returns null
     if (rk) setRankSheet({ rank: rk, level: summ.level })
-  }, [ready, splashGone, address, isLab, intro, howTo, welcome, moment, bigSheet, backSheet, shareAsk, rankSheet, stamps, route, revealGift, revealReady])
+  }, [ready, splashGone, address, isLab, intro, howTo, moment, bigSheet, backSheet, shareAsk, rankSheet, stamps, route, revealGift, revealReady])
   // New gift banner at a between-rank level (lib/giftBanners.js): the two banners that are not ranks (love 3, gamer 15)
   // have no rank sheet, so a one-time toast announces them on the next launch after the level is reached. First run of
   // this build seeds dibs.gbSeen silently, so nothing is announced retroactively. Waits for the same clear state as the
@@ -593,7 +627,7 @@ export default function App() {
   const gbTried = useRef(false)
   useEffect(() => {
     if (gbTried.current || !ready || !splashGone || !address || isLab) return
-    if (intro || howTo || welcome || moment || bigSheet || backSheet || shareAsk || rankSheet || revealGift || !revealReady) return
+    if (intro || howTo || moment || bigSheet || backSheet || shareAsk || rankSheet || revealGift || !revealReady) return
     if (stamps.length || payPending() || overlayOpen() || blocks.current > 0) return
     if (!TAB_ROUTES.includes(route.name)) return
     gbTried.current = true
@@ -601,17 +635,17 @@ export default function App() {
     try { lvl = xpSummary({ goals: listGoals(address), badges: getBadges() }).level } catch { return }
     const b = gbToAnnounce(lvl)
     if (b) { toast(t('gb_new', { line: t(lineKey(b.id)) })); playTing() }
-  }, [ready, splashGone, address, isLab, intro, howTo, welcome, moment, bigSheet, backSheet, shareAsk, rankSheet, stamps, route, revealGift, revealReady]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, splashGone, address, isLab, intro, howTo, moment, bigSheet, backSheet, shareAsk, rankSheet, stamps, route, revealGift, revealReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const closeRank = useCallback(() => setRankSheet((s) => { if (s) markRankSeen(s.rank); return null }), [])
 
-  // v1.10.3 "Reward moment": decide the launch landing once — the reward popup REPLACES Welcome back, or Welcome back
-  // shows as today. Made the moment the earned figure is known (launchSnap) or 1.2 s after the splash ends, before
-  // Welcome back renders (`landed` gates it), so the two are decided together and can never both show. On a launch where
-  // the popup shows, the staking badge it carries is pulled out of the band queue. The day is NOT marked here: the popup
-  // writes dibs.rewardMomentDay only when it actually appears (so a What's new "Show me" that drops it marks nothing).
+  // v1.10.3 "Reward moment": decide the launch landing once. The old Welcome back pop-up is gone (13b); the reward
+  // moment still shows on a returning launch where the staking total grew, on Home. Made the moment the earned figure is
+  // known (launchSnap) or 1.2 s after the launch settles. On a launch where the popup shows, the staking badge it carries
+  // is pulled out of the band queue. The day is NOT marked here: the popup writes dibs.rewardMomentDay only when it
+  // actually appears (so a What's new "Show me" that drops it marks nothing).
   useEffect(() => {
     if (landingDecided.current || !ready || !splashGone) return undefined
-    if (isLab || route.name !== 'home' || !welcome) { landingDecided.current = true; setLanded(true); return undefined }
+    if (isLab || route.name !== 'home' || !onboarded) { landingDecided.current = true; return undefined }
     const decide = (figureLate) => {
       if (landingDecided.current) return
       landingDecided.current = true
@@ -623,17 +657,15 @@ export default function App() {
         onHome: route.name === 'home', lab: isLab, pending: blocks.current > 0 || payPending(), figureLate,
       })
       if (show) {
-        setWelcome(false) // the popup takes Welcome back's place this launch
         setMoment({ growth: snap.growth, pool: snap.pool, badge: snap.growBadge })
         if (snap.growBadge) setStamps((q) => q.filter((id) => id !== snap.growBadge)) // fold the staking badge into the popup
       }
-      setLanded(true)
     }
     if (launchSnap) { decide(false); return undefined }
     const elapsed = performance.now() - (splashGoneAt.current ?? performance.now())
     const id = setTimeout(() => decide(true), Math.max(0, 1200 - elapsed))
     return () => clearTimeout(id)
-  }, [ready, splashGone, isLab, route.name, welcome, launchSnap]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, splashGone, isLab, route.name, onboarded, launchSnap]) // eslint-disable-line react-hooks/exhaustive-deps
   // The popup only ever lives on Home: if the route leaves Home before (or when) it closes, drop it for this launch (a
   // What's new "Show me" that navigates away, or the See rewards button). It never reappears later in the session.
   useEffect(() => { if (moment && route.name !== 'home') setMoment(null) }, [route.name, moment])
@@ -675,13 +707,17 @@ export default function App() {
 
   toastRef.current = toast
   tRef.current = t
-  const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth, shareRewards }
+  // Instant Home (13b): while start() refreshes behind a snapshot, `refreshing` fades the snapshot numbers and disables
+  // every money action; `snap` carries the display fallbacks (balance, fiat rate). Both are display only.
+  const refreshing = instant && !ready
+  const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth, shareRewards, refreshing, snap: homeSnap }
 
   // The launch splash leaves (ring completes, then fades) once the next screen is ready to show.
   const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab))
   if (!splashGone) return <AppCtx.Provider value={ctx}><Splash done={splashDone} onGone={hideSplash} /></AppCtx.Provider>
   if (!onboarded && !isLab) return <AppCtx.Provider value={ctx}><Onboarding onDone={finishOnboarding} /></AppCtx.Provider>
-  if (fatal) {
+  // A cold start shows the full error screen; an instant-Home launch keeps the faded snapshot and shows a notice (below).
+  if (fatal && !instant) {
     return (
       <AppCtx.Provider value={ctx}>
         <div className="app"><div className="screen center" style={{ justifyContent: 'center' }}>
@@ -692,7 +728,8 @@ export default function App() {
       </AppCtx.Provider>
     )
   }
-  if (!ready) {
+  // A cold start waits on the splash until ready; instant Home renders now from the snapshot and refreshes behind it.
+  if (!ready && !instant) {
     return <AppCtx.Provider value={ctx}><Splash /></AppCtx.Provider>
   }
 
@@ -703,18 +740,24 @@ export default function App() {
   const tabs = !isLab && TAB_ROUTES.includes(route.name)
   return (
     <AppCtx.Provider value={ctx}>
-      {/* Welcome back waits for the launch landing decision (v1.10.3), so it never flashes before a reward popup replaces it. */}
-      {welcome && landed && !isLab && route.name === 'home' && <WelcomeBack onDone={endWelcome} />}
-      {/* Reward moment: after the What's new sheet closes (the popup waits for it), on Home, in place of Welcome back. */}
+      {/* Instant Home refresh (13b): a 4 px coral indeterminate bar at the very top while start() refreshes the snapshot. */}
+      {refreshing && <div className="refresh-bar" aria-hidden="true"><span /></div>}
+      {/* Refresh failed on an instant-Home launch: keep the faded snapshot, pin the existing error notice with a retry. */}
+      {fatal && instant && (
+        <div className="refresh-fail" role="alert">
+          <span>{t('noAccount')}</span>
+          <button type="button" className="btn small" onClick={start}>{t('retry')}</button>
+        </div>
+      )}
+      {/* Reward moment (13b: the old Welcome back pop-up is gone): on Home, after the What's new sheet closes. */}
       {moment && !isLab && !bigSheet && route.name === 'home' && (
         <RewardMoment growth={moment.growth} pool={moment.pool} badge={moment.badge}
-          onClose={() => setMoment(null)} onSee={() => { setMoment(null); go('poolRewards') }} />
+          onClose={() => { enqueueMoment('rewards_in', { amount: moment.growth }); setMoment(null) }} onSee={() => { setMoment(null); go('poolRewards') }} />
       )}
-      {intro === 'welcome' && !isLab && <WelcomeBack first onDone={endIntroWelcome} />}
       {intro === 'steps' && !isLab && <HowItWorks onDone={endIntro} />}
       {/* First-run intro: Home is not mounted behind it, so it loads (with its own entrance) after "Got it". */}
       {intro && !isLab ? <div className="app intro-bg" aria-hidden="true" /> : (
-        <div className={`app${tabs ? ' with-tabs' : ''}`}><Screen {...route.params} />{tabs && <TabBar current={route.name} />}<BadgeStamp id={stamps[0] || null} isBlocked={isBlocked} onDone={endStamp} />{toastText && <div className="toast" role="status" onClick={closeToast}><i aria-hidden="true">i</i><span className="toast-tx">{toastText}</span><button type="button" className="toast-x" aria-label={t('ob_close')} onClick={closeToast}><Icon name="close" size={20} stroke={2} /></button></div>}</div>
+        <div className={`app${tabs ? ' with-tabs' : ''}${refreshing ? ' refreshing' : ''}`}><Screen {...route.params} />{tabs && <TabBar current={route.name} />}<BadgeStamp id={stamps[0] || null} isBlocked={isBlocked} onDone={endStamp} />{toastText && <div className="toast" role="status" onClick={closeToast}><i aria-hidden="true">i</i><span className="toast-tx">{toastText}</span><button type="button" className="toast-x" aria-label={t('ob_close')} onClick={closeToast}><Icon name="close" size={20} stroke={2} /></button></div>}</div>
       )}
       <RestakeWatcher />
       {shareAsk && !isLab && <ShareConfirmSheet onYes={confirmShare} onClose={() => setShareAsk(null)} />}

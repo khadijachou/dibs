@@ -7,6 +7,7 @@ import { effectiveCurrency } from '../lib/currency.js'
 import { host } from '../lib/nimiq.js'
 import { caretAfterDigits, cleanDigits, digitsBefore, formatAmount } from '../lib/addPreview.js'
 import { timeText } from './ReleaseClock.jsx'
+import { ChunkyButton, ChunkyCard } from './chunky.jsx'
 
 // The Savings NIM converter (v1.6.2, display only): an editable NIM amount and its value at the live rate, with a 7-day
 // sparkline. No money moves here: it reads the live price and the last price kept on the phone. No buy or sell wording.
@@ -92,39 +93,45 @@ export function ConverterCard() {
   const pct = pct7d(series)
   const showSpark = Array.isArray(series) && series.length >= 2 && pct != null
   const curLabel = auto ? t('conv_auto_label', { cur: shownCur }) : shownCur
+  // The section title and the "live rate" line come from the one existing string ("NIM converter · live rate"): the
+  // part before the "·" is the header outside the card, the part after is the small mint-dot line under the chips.
+  const [convTitle, liveLabel] = t('conv_title').split('·').map((s) => s.trim())
 
   return (
-    <section className="card conv-card">
-      <span className="stake-label">{t('conv_title')}</span>
-      <div className="conv-fields">
-        <label className="conv-field">
-          <input type="text" inputMode="numeric" className="conv-in" value={formatAmount(nim, lang)}
-            onFocus={() => { editingCur.current = false }} onInput={onNimInput} aria-label="NIM" />
-          <span className="conv-unit">NIM</span>
-        </label>
-        <span className="conv-eq" aria-hidden="true">=</span>
-        <label className="conv-field">
-          <input type="text" inputMode="decimal" className="conv-in" value={curText}
-            onFocus={() => { editingCur.current = true }} onInput={onCurInput} aria-label={curLabel} />
-          <span className="conv-unit">{curLabel}</span>
-        </label>
-      </div>
-      <div className="conv-segs" role="group">
-        {CONV_OPTS.map((o) => (
-          <button type="button" key={o} className={`conv-seg${choice === o ? ' on' : ''}`} onClick={() => pickCur(o)}>
-            {o === 'auto' ? t('conv_auto') : o}
-          </button>
-        ))}
-      </div>
-      {showSpark && (
-        <div className="conv-trend">
-          <svg className="conv-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={sparkPoints(series)} fill="none" />
-          </svg>
-          <span className="conv-pct">{t('conv_7d', { x: fmtSigned1(pct, lang) })}</span>
+    <section className="sv-conv">
+      <div className="gd-sec"><h3>{convTitle}</h3></div>
+      <ChunkyCard className="sv-conv-card">
+        <div className="sv-conv-fields">
+          <label className="sv-conv-field">
+            <input type="text" inputMode="numeric" className="sv-conv-in" value={formatAmount(nim, lang)}
+              onFocus={() => { editingCur.current = false }} onInput={onNimInput} aria-label="NIM" />
+            <span className="sv-conv-unit">NIM</span>
+          </label>
+          <span className="sv-conv-eq" aria-hidden="true">=</span>
+          <label className="sv-conv-field">
+            <input type="text" inputMode="decimal" className="sv-conv-in" value={curText}
+              onFocus={() => { editingCur.current = true }} onInput={onCurInput} aria-label={curLabel} />
+            <span className="sv-conv-unit">{curLabel}</span>
+          </label>
         </div>
-      )}
-      {usingLast && <p className="conv-asof">{t('conv_asof', { time: timeText(last.at, lang) })}</p>}
+        <div className="sv-conv-chips" role="group">
+          {CONV_OPTS.map((o) => (
+            <ChunkyButton key={o} variant={choice === o ? 'primary' : 'secondary'} className="sv-cur" onClick={() => pickCur(o)}>
+              {o === 'auto' ? t('conv_auto') : o}
+            </ChunkyButton>
+          ))}
+        </div>
+        <p className="sv-live">{liveLabel}</p>
+        {showSpark && (
+          <div className="conv-trend">
+            <svg className="conv-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
+              <polyline points={sparkPoints(series)} fill="none" />
+            </svg>
+            <span className="conv-pct">{t('conv_7d', { x: fmtSigned1(pct, lang) })}</span>
+          </div>
+        )}
+        {usingLast && <p className="conv-asof">{t('conv_asof', { time: timeText(last.at, lang) })}</p>}
+      </ChunkyCard>
     </section>
   )
 }

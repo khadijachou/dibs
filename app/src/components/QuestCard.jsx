@@ -1,31 +1,79 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { listGoals } from '../lib/goals.js'
-import { checkQuest, currentDaily, dailyState, weeklyXp } from '../lib/quests.js'
-import { XP_EVENT, dayKey } from '../lib/xp.js'
-import { detailText } from '../lib/itemName.js'
-import { fmtNim } from '../lib/format.js'
-import { goalBrand } from '../screens/Home.jsx'
+import { checkQuest, dailyState, weeklyXp } from '../lib/quests.js'
+import { XP_EVENT, dayKey, getDailyDays, getQuestsDone } from '../lib/xp.js'
+import { MONTHLY_TARGET, MONTHLY_XP, getMonthly, lastOfMonth, longMonth, monthState, subMonth, upperMonth } from '../lib/monthly.js'
+import { fmtDate } from '../lib/format.js'
+import { Icon } from './ui.jsx'
+import { ChunkyCard, ProgressTrack } from './chunky.jsx'
+import { MonthBadge } from './MonthBadge.jsx'
 import DailyQuests from './DailyQuests.jsx'
 
-// Profile, Quests section (v1.2.0): the section title, the Today card (daily quests), then the Quest of the week card.
-// The weekly card is optional (hidden when no quest applies or its goal is gone); the daily card is always there.
-const short = (t, g) => `${goalBrand(g).name} ${detailText(t, g, { short: true })}` // same name as WeekCard
+// Profile, Quests section (v1.2.0, restyled Dibs 2.0 part 7b): the daily quests (their own "Daily quests" header lives in
+// DailyQuests), then the Quest of the week, each row its own chunky card. The weekly card always shows now: with the
+// week's quest when there is one, else an empty line. id: lets Home's strip scroll to the section.
 
-// title: the section title (Profile's "Quests"); id: lets Home's strip scroll to it.
-export default function QuestCard({ title = null, id = undefined }) {
+export default function QuestCard({ id = undefined }) {
   return (
     <section className="quest" id={id}>
-      {title && <div className="sec-head"><h3>{title}</h3></div>}
+      <ChallengeCard />
       <DailyQuests />
       <WeekCard />
     </section>
   )
 }
 
-// Quest of the week card (round, week, new, two, days5). Optional; hidden when none applies or its goal is gone.
+// This month's challenge (Dibs 2.0 part 7a): finish 20 quests for +50 XP and the month badge. Display only, read from the
+// records the app already keeps (lib/monthly.js). No pressure: nothing counts down and a missed month simply starts over.
+// view is a Lab-only override of the month state; without it the card reads and watches storage.
+export function ChallengeCard({ view = null }) {
+  const { t, lang } = useApp()
+  const read = () => monthState({ days: getDailyDays(), weeklyDone: getQuestsDone(), monthly: getMonthly() })
+  const [st, setSt] = useState(view || read)
+  useEffect(() => {
+    if (view) { setSt(view); return undefined }
+    const on = () => setSt(read())
+    const events = ['dibs:goals', XP_EVENT, 'dibs:badges']
+    events.forEach((e) => window.addEventListener(e, on))
+    return () => events.forEach((e) => window.removeEventListener(e, on))
+  }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const { key, count, done } = st
+  const pct = Math.min(100, Math.round((count / MONTHLY_TARGET) * 100))
+  const sub = t('month_sub', { date: fmtDate(lastOfMonth(key), lang), month: subMonth(key, lang), xp: MONTHLY_XP })
+  return (
+    <div className={`chunk-card month-card${done ? ' done' : ''}`}>
+      <div className="month-top">
+        <MonthBadge monthKey={key} size={76} earned={done} className="month-art" />
+        <div className="month-tx">
+          <span className="month-tag">{t('month_tag', { MONTH: upperMonth(key, lang) })}{done ? ` ${t('month_done')}` : ''}</span>
+          <b className="month-title">{t('month_title', { n: MONTHLY_TARGET })}</b>
+          <p className="month-sub">{sub}</p>
+        </div>
+      </div>
+      <div className="month-bar">
+        <ProgressTrack className="month-track" percent={pct} color="#E8482A" label={`${count} / ${MONTHLY_TARGET}`} />
+        <span className={`month-gift${done ? ' on' : ''}`} aria-hidden="true"><Icon name={done ? 'check' : 'gift'} size={22} stroke={done ? 3 : 2.3} /></span>
+      </div>
+    </div>
+  )
+}
+
+// Icon per weekly kind for the 60 px mint tile.
+const WEEK_ICON = { round: 'chart', week: 'calendar', new: 'gift', two: 'flag', days5: 'calendar' }
+// The track label is the quest's own progress: a count for two/days5, else the percent it has reached.
+const weekLabel = (t, quest, state) => (quest.id === 'two' ? `${state.count ?? (state.done ? 2 : 0)} / 2`
+  : quest.id === 'days5' ? t('quest_prog_days', { n: state.count ?? (state.done ? 5 : 0) })
+  : `${Math.round((state.done ? 1 : (state.progress || 0)) * 100)}%`)
+
+// Quest of the week (round, week, new, two, days5): its own header row, then one chunky card. Same shape as the daily
+// cards, with a 60 px mint tile, the quest's own progress on a mint track, and the reward column. No quest this week (or
+// its goal is gone): the header still shows, and the card carries the "a new quest on Monday" line. Tap targets are
+// unchanged: tapping the card goes where the old action button went (new to the category, two to Savings, round/week to
+// the goal's Add), and days5 and done cards are not tappable.
 function WeekCard() {
-  const { t, lang, address, go } = useApp()
+  const { t, address, go } = useApp()
   const read = () => checkQuest(listGoals(address))
   const [q, setQ] = useState(read)
   useEffect(() => {
@@ -36,39 +84,42 @@ function WeekCard() {
   }, [address]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { quest, state } = q
-  if (!quest || !state || state.hidden) return null
-  const goal = quest.goalId ? listGoals(address).find((g) => g.id === quest.goalId) : null
-  const item = goal ? short(t, goal) : ''
-  const amount = fmtNim(quest.amount || 0, lang)
-  const category = quest.chip ? t(`chip_${quest.chip}`) : ''
+  const header = (
+    <div className="sec-head">
+      <h3>{t('prof_quests_week')}</h3>
+      <span className="small">{t('quest_next')}</span>
+    </div>
+  )
+  if (!quest || !state || state.hidden) {
+    return <>{header}<ChunkyCard className="q3 w3 w3-empty"><p className="w3-emptytx">{t('quest_next')}</p></ChunkyCard></>
+  }
   const name = t(`quest_${quest.id}`)
   const xp = weeklyXp(quest.id)
-  const n = state.count ?? 0
-  const text = state.done ? t('quest_next')
-    : quest.id === 'round' ? t('quest_round_text', { item, from: quest.from, to: quest.to, amount })
-    : quest.id === 'week' ? t('quest_week_text', { amount, item })
-    : quest.id === 'two' ? t('quest_two_text', { n })
-    : quest.id === 'days5' ? t('quest_days5_text', { n })
-    : t('quest_new_text', { category })
-  const action = state.done ? null
-    : quest.id === 'new' ? <button type="button" className="btn quest-btn" onClick={() => go('catalog', { chip: quest.chip })}>{t('quest_browse', { category })}</button>
+  const onTap = state.done ? null
+    : quest.id === 'new' ? () => go('catalog', { chip: quest.chip })
     : quest.id === 'days5' ? null
-    : quest.id === 'two' ? <button type="button" className="btn quest-btn" onClick={() => go('stake')}>{t('quest_two_btn')}</button>
-    : <button type="button" className="btn quest-btn" onClick={() => go('goal', { goalId: quest.goalId, mode: 'add', amount: quest.amount })}>{t('quest_add', { amount })}</button>
-
+    : quest.id === 'two' ? () => go('stake')
+    : () => go('goal', { goalId: quest.goalId, mode: 'add', amount: quest.amount })
+  const inner = (
+    <>
+      <span className="q3-tile q3-60 t-mint" aria-hidden="true"><Icon name={WEEK_ICON[quest.id] || 'gift'} size={30} stroke={2.3} /></span>
+      <span className="q3-mid">
+        <span className={`q3-name${state.done ? ' done' : ''}`}>{name}</span>
+        <ProgressTrack className="q3-track mint" percent={Math.round((state.done ? 1 : (state.progress || 0)) * 100)} color="#15896A" label={weekLabel(t, quest, state)} />
+      </span>
+      <span className="q3-rew">
+        <span className={`q3-gift${state.done ? ' done' : ''}`} aria-hidden="true">{state.done ? <Icon name="check" size={22} stroke={3} /> : <Icon name="gift" size={22} stroke={2.3} />}</span>
+        <em className={`q3-xp${state.done ? ' done' : ''}`}>{t('xp_plus', { n: xp })}</em>
+      </span>
+    </>
+  )
   return (
-    <div className={`quest-card${state.done ? ' done' : ''}`}>
-      <div className="quest-top">
-        <span className="quest-meta">{state.done ? t('quest_done', { xp }) : t('quest_meta', { xp })}</span>
-        {!state.done && <span className="quest-ends">{t('quest_ends')}</span>}
-      </div>
-      <b className="quest-name">{name}</b>
-      <p className="quest-text">{text}</p>
-      <div className="quest-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(state.progress * 100)} aria-label={name}>
-        <i style={{ width: `${Math.round(state.progress * 100)}%` }} />
-      </div>
-      {action}
-    </div>
+    <>
+      {header}
+      {onTap
+        ? <ChunkyCard as="button" type="button" className="q3 w3 q3-tap" onClick={onTap}>{inner}</ChunkyCard>
+        : <ChunkyCard className="q3 w3">{inner}</ChunkyCard>}
+    </>
   )
 }
 
@@ -83,6 +134,22 @@ export function dailyStrip(goals, now = Date.now()) {
   return { doneCount: st.doneCount, total: st.total, full: st.full }
 }
 
+// Home's second quest line (Dibs 2.0 part 7a): this month's challenge progress, muted, under the butter bar. view is a
+// Lab-only override; without it the line reads and watches storage like the card.
+export function MonthHomeLine({ view = null }) {
+  const { t, lang } = useApp()
+  const read = () => monthState({ days: getDailyDays(), weeklyDone: getQuestsDone(), monthly: getMonthly() })
+  const [m, setM] = useState(view || read)
+  useEffect(() => {
+    if (view) { setM(view); return undefined }
+    const on = () => setM(read())
+    const events = ['dibs:goals', XP_EVENT, 'dibs:badges']
+    events.forEach((e) => window.addEventListener(e, on))
+    return () => events.forEach((e) => window.removeEventListener(e, on))
+  }, [view]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <small className="month-home">{t('month_home', { month: longMonth(m.key, lang), done: m.count, n: MONTHLY_TARGET })}</small>
+}
+
 export function QuestStrip({ onOpen }) {
   const { t, address } = useApp()
   const [, redraw] = useState(0)
@@ -95,21 +162,16 @@ export function QuestStrip({ onOpen }) {
   }, [address])
   const d = dailyStrip(listGoals(address))
   if (!d) return null
-  const sub = d.full ? <small className="qs-done">{t('quest_strip_done')}</small> : <small>{t('quest_strip', { n: d.doneCount, total: d.total })}</small>
+  // Dibs 2.0 part 4b: a butter flag tile, "Today's quests", and a butter progress track with "{done} / 3" on it.
   return (
-    <button type="button" className="sheet-row quest-strip" onClick={onOpen}>
-      <span className="si qs-ic" aria-hidden="true"><StarIcon /></span>
-      <span><b>{t('quests_title')}</b>{sub}</span>
-      <span className="qs-bars" aria-hidden="true">
-        {Array.from({ length: d.total }, (_, i) => <i key={i} className={i < d.doneCount ? 'on' : undefined} />)}
+    <button type="button" className="quest-strip2" onClick={onOpen}>
+      <span className="qs2-tile" aria-hidden="true"><Icon name="flag" size={22} stroke={2.4} /></span>
+      <span className="qs2-tx">
+        <b>{t('home_quests_title')}</b>
+        <ProgressTrack className="qs2-track" percent={(d.doneCount / d.total) * 100} color="#FFC94D" label={`${d.doneCount} / ${d.total}`} />
+        <MonthHomeLine />
       </span>
       <span className="chev" aria-hidden="true">›</span>
     </button>
   )
 }
-
-const StarIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2.8l2.8 5.7 6.3.9-4.55 4.43 1.07 6.27L12 17.1l-5.62 2.96 1.07-6.27L2.9 9.4l6.3-.9z" />
-  </svg>
-)

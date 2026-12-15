@@ -10,6 +10,10 @@ import { CURRENCY_EVENT, effectiveCurrency, getCurrency } from '../lib/currency.
 import { host } from '../lib/nimiq.js'
 import { useUnreadNews } from '../lib/newsSeen.js'
 import { getTheme, THEME_EVENT } from '../lib/theme.js'
+import { MASCOT, MASCOT_HAT, WORDMARK } from './logoArt.js'
+import { StatItem } from './chunky.jsx'
+import { listGoals } from '../lib/goals.js'
+import { insights } from '../lib/insights.js'
 import FullscreenSheet from './FullscreenSheet.jsx'
 
 const PATHS = {
@@ -53,6 +57,8 @@ const PATHS = {
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" /></>,
   coins: <><ellipse cx="8.5" cy="7.5" rx="5.5" ry="3" /><path d="M3 7.5v4c0 1.66 2.46 3 5.5 3" /><path d="M10 8.7c2.6.4 4.5 1.6 4.5 3.3 0 1.66-2.46 3-5.5 3M14.5 12v4c0 1.66-2.46 3-5.5 3-1.14 0-2.2-.19-3-.5" /></>,
   flag: <path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6" />,
+  // Dibs 2.0 part 21: the Card sheet Region tile (and the "My region isn't here" GlobeIcon, which reuses this).
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" /></>,
 }
 
 // Bottom tab bar on the four top-level screens (App.jsx decides where it shows).
@@ -65,51 +71,27 @@ const TABS = [
 ]
 export const TAB_ROUTES = TABS.map((x) => x.route)
 
-// The pill behind the active tab's icon: measured on the icon (not the label), slides to the new tab (250 ms, like
-// the catalogue chip highlight). The first placement and reduced motion jump.
-const PILL_W = 52
-const PILL_H = 26
-function useTabPill(current) {
-  const bar = useRef(null)
-  const pill = useRef(null)
-  const placed = useRef(false)
-  useLayoutEffect(() => {
-    const place = () => {
-      const nav = bar.current
-      const icon = nav?.querySelector('.tab.on svg')
-      const el = pill.current
-      if (!nav || !el) return
-      if (!icon) { el.style.opacity = '0'; return }
-      const n = nav.getBoundingClientRect()
-      const r = icon.getBoundingClientRect()
-      const x = r.left - n.left + r.width / 2 - PILL_W / 2
-      const y = r.top - n.top + r.height / 2 - PILL_H / 2
-      el.classList.toggle('slide', placed.current)
-      el.style.transform = `translate(${x}px, ${y}px)`
-      el.style.opacity = '1'
-      placed.current = true
-    }
-    place()
-    const onResize = () => { placed.current = false; place() }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [current])
-  return { bar, pill }
+// The five tab glyphs, each a filled 32 px drawing (home-v2-reference.jsx TI), keyed by route (savings = Stake).
+// Coloured like the app icon, so the same in both themes. Decorative: the button carries the accessible name.
+const TAB_ICONS = {
+  home: <svg viewBox="0 0 32 32"><path d="M4 15.5 16 5l12 10.5V27a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#E8482A" /><path d="M4 15.5 16 5l12 10.5" fill="none" stroke="#B02A10" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /><rect x="12.5" y="18" width="7" height="11" rx="2" fill="#FFF6EC" /></svg>,
+  stake: <svg viewBox="0 0 32 32"><ellipse cx="16" cy="24" rx="10" ry="4" fill="#C99A1E" /><rect x="6" y="18" width="20" height="6" fill="#C99A1E" /><ellipse cx="16" cy="18" rx="10" ry="4" fill="#FFC94D" /><ellipse cx="16" cy="15" rx="10" ry="4" fill="#C99A1E" /><rect x="6" y="9" width="20" height="6" fill="#C99A1E" /><ellipse cx="16" cy="9" rx="10" ry="4" fill="#FFD976" /><ellipse cx="16" cy="9" rx="5" ry="1.8" fill="#C99A1E" opacity=".45" /></svg>,
+  history: <svg viewBox="0 0 32 32"><circle cx="16" cy="16.5" r="12" fill="#15896A" /><circle cx="16" cy="16.5" r="8.5" fill="#E2F3EC" /><path d="M16 11v6l4 2.5" fill="none" stroke="#15896A" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" /></svg>,
+  profile: <svg viewBox="0 0 32 32"><circle cx="16" cy="11.5" r="6.5" fill="#FF7A5C" /><path d="M4.5 28c1-6.5 5.6-10 11.5-10s10.5 3.5 11.5 10z" fill="#FF7A5C" /><path d="M8 27.5c1.3-4.3 4.4-6.4 8-6.4" fill="none" stroke="#FFF1EA" strokeWidth="2" strokeLinecap="round" opacity=".7" /></svg>,
+  more: <svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="7" fill="#8E86A0" /><circle cx="10" cy="16" r="2.6" fill="#FFF6EC" /><circle cx="16" cy="16" r="2.6" fill="#FFF6EC" /><circle cx="22" cy="16" r="2.6" fill="#FFF6EC" /></svg>,
 }
 
 export function TabBar({ current }) {
   const { t, reset } = useApp()
-  const { bar, pill } = useTabPill(current)
   const unread = useUnreadNews() // important news not opened yet: a coral dot on the More icon
   return (
-    <nav className="tabbar" aria-label={t('tabs_label')} ref={bar}>
-      <i className="tab-pill" ref={pill} aria-hidden="true" />
+    <nav className="tabbar" aria-label={t('tabs_label')}>
       {TABS.map((x) => (
-        <button type="button" key={x.route} className={`tab${x.route === current ? ' on' : ''}`} aria-current={x.route === current ? 'page' : undefined}
+        <button type="button" key={x.route} className={`tab${x.route === current ? ' on' : ''}`} aria-label={t(x.label)} aria-current={x.route === current ? 'page' : undefined}
           onClick={() => { if (x.route !== current) { reset(x.route); window.scrollTo(0, 0) } }}>
-          <span className="tab-ico"><Icon name={x.icon} size={22} stroke={x.icon === 'tabMore' ? 2.6 : 1.9} />
-            {x.route === 'more' && unread && <i className="news-dot" aria-hidden="true" />}</span>
-          <span>{t(x.label)}</span>
+          <span className="tab-ico" aria-hidden="true">{TAB_ICONS[x.route]}</span>
+          {x.route === 'more' && unread && <i className="news-dot" aria-hidden="true" />}
+          <span className="sr-only">{t(x.label)}</span>
           {x.route === 'more' && unread && <span className="sr-only">{t('news_new')}</span>}
         </button>
       ))}
@@ -159,22 +141,47 @@ export function DibsMark({ className = '', color = CORAL }) {
   return <svg className={className} aria-hidden="true" viewBox="-0.5 -0.5 193 250.5" fill={color}>{MARK}</svg>
 }
 
-// "dibs" wordmark (brand kit): the mark as the "d", then "ibs" in Poppins Bold (700), letter-spacing -0.012em.
-// The letters are Poppins Bold outlines (from the font file), so the wordmark never waits for the web font and
-// is sharp at any density. The mark is drawn in coral, "ibs" in cream (ink on light). Box 360 x 139, like
-// public/dibs-logo/dibs-wordmark-*.svg, so the ring of the "d" is not cut: mark at x 0 to 98, baseline at y 136.6,
-// font size 169.8 in this box. A color prop still makes the whole wordmark one colour.
-// Size it with CSS height only (.wordmark 26 px, .splash-word 34 px).
+// The v1 "ibs" outline is kept exported: the badge medal (components/Badge.jsx) and other v1 callers still use it.
 export const IBS = 'M117 16.43Q117 9.64 121.84 5.14Q126.68 0.64 134.32 0.64Q141.79 0.64 146.63 5.14Q151.47 9.64 151.47 16.43Q151.47 23.05 146.63 27.55Q141.79 32.05 134.32 32.05Q126.68 32.05 121.84 27.55Q117 23.05 117 16.43ZM148.75 41.9V136.64H119.72V41.9ZM226 40.54Q237.72 40.54 247.23 46.49Q256.73 52.43 262.25 63.46Q267.77 74.5 267.77 89.1Q267.77 103.7 262.25 114.82Q256.73 125.95 247.23 131.97Q237.72 138 226 138Q215.99 138 208.51 134.01Q201.04 130.02 196.8 123.4V136.64H167.77V11H196.8V55.31Q200.87 48.69 208.51 44.62Q216.16 40.54 226 40.54ZM217.34 65.84Q208.68 65.84 202.66 72.12Q196.63 78.41 196.63 89.27Q196.63 100.14 202.66 106.42Q208.68 112.7 217.34 112.7Q226 112.7 232.11 106.33Q238.23 99.97 238.23 89.1Q238.23 78.24 232.2 72.04Q226.17 65.84 217.34 65.84ZM275.92 105.57H304.61Q305.12 110.49 309.2 113.55Q313.27 116.61 319.22 116.61Q324.65 116.61 327.62 114.48Q330.59 112.36 330.59 108.97Q330.59 104.89 326.35 102.94Q322.1 100.99 312.59 98.61Q302.41 96.23 295.61 93.6Q288.82 90.97 283.9 85.28Q278.98 79.59 278.98 69.92Q278.98 61.77 283.48 55.06Q287.97 48.35 296.72 44.45Q305.46 40.54 317.52 40.54Q335.34 40.54 345.62 49.37Q355.89 58.2 357.42 72.8H330.59Q329.91 67.88 326.26 64.99Q322.61 62.11 316.67 62.11Q311.57 62.11 308.86 64.06Q306.14 66.01 306.14 69.41Q306.14 73.48 310.47 75.52Q314.8 77.56 323.97 79.59Q334.5 82.31 341.12 84.94Q347.74 87.57 352.75 93.43Q357.76 99.29 357.93 109.14Q357.93 117.46 353.26 123.99Q348.59 130.53 339.84 134.26Q331.1 138 319.55 138Q307.16 138 297.48 133.76Q287.8 129.51 282.2 122.13Q276.6 114.74 275.92 105.57Z'
-export function Wordmark({ cream = true, color, className = '' }) {
-  const letters = color || (cream ? CREAM : INK)
+
+// The v3 squirrel mascot: the traced art (potrace groups with a transform) from public/dibs-logo-v3/mascot.svg,
+// as data in logoArt.js (each path byte for byte). Drawn inline so it is sharp at any density and on the first frame.
+// Size it with CSS height only (.lockup-m 44 px, .splash-mascot 120 px). Decorative, so aria-hidden.
+export function Mascot({ className = '' }) {
   return (
-    <svg className={`wordmark ${className}`} role="img" aria-label="Dibs" viewBox="0 0 360 139">
-      <g fill={color || CORAL} transform="translate(0 11) scale(0.510417)">{MARK}</g>
-      <path fill={letters} d={IBS} />
+    <svg className={className} aria-hidden="true" viewBox={MASCOT.viewBox}>
+      {MASCOT.groups.map((g, i) => <path key={i} transform={g.transform} fill={g.fill} d={g.d} />)}
     </svg>
   )
 }
+
+// The holiday squirrel (Dib wearing a hat), traced art from public/dibs-logo-v3/mascot-hat.svg as data in logoArt.js
+// (MASCOT_HAT, each path byte for byte). Only the December splash uses it; drawn inline like Mascot, sized by CSS.
+export function MascotHat({ className = '' }) {
+  return (
+    <svg className={className} aria-hidden="true" viewBox={MASCOT_HAT.viewBox}>
+      {MASCOT_HAT.groups.map((g, i) => <path key={i} transform={g.transform} fill={g.fill} d={g.d} />)}
+    </svg>
+  )
+}
+
+// "dibs" wordmark v3: the traced art from public/dibs-logo-v3/wordmark-on-light.svg, as data in logoArt.js (each path
+// byte for byte, viewBox 164 2226 2357 953). The 'd' group is always coral; the 'ibs' group is cream when cream, ink
+// otherwise. A color prop paints the whole wordmark one colour. Size it with CSS height only (.wordmark 25-34 px).
+export function Wordmark({ cream = true, color, className = '' }) {
+  const ibs = color || (cream ? CREAM : INK)
+  return (
+    <svg className={`wordmark ${className}`} role="img" aria-label="Dibs" viewBox={WORDMARK.viewBox}>
+      {WORDMARK.groups.map((g, i) => (
+        <path key={i} transform={g.transform} fill={color || (g.role === 'ibs' ? ibs : CORAL)} d={g.d} />
+      ))}
+    </svg>
+  )
+}
+
+// Dibs 2.0 part 6a: the header shows the v3 wordmark only (Dib the mascot is gone from the header, app-wide; it still
+// appears on the splash, onboarding, the Home line, moments, the empty Home and the Profile quests). The side-by-side
+// lockup (mascot + wordmark) is retired. cream flows to the wordmark (header on ink).
 
 // The brand logo tile, the one component for every brand logo in the app (catalogue, goal cards, Plan, timer ring,
 // flip face, Stake, sheets, splash, onboarding). Always the same box: a div.blogo tile that clips its content
@@ -227,30 +234,6 @@ export function LangSwitch({ onPick }) {
   )
 }
 
-// More header chip: shows the current language, opens the same three choices.
-export function LangChip() {
-  const { t, lang } = useApp()
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  return (
-    <div className="lang-chip" ref={ref}>
-      <button type="button" className="chip" aria-expanded={open} aria-label={`${t('lang_label')}: ${lang.toUpperCase()}`} onClick={() => setOpen((o) => !o)}>
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18" /></svg>
-        {lang.toUpperCase()}
-      </button>
-      {open && <div className="lang-pop"><LangSwitch onPick={() => setOpen(false)} /></div>}
-    </div>
-  )
-}
-
 // Does " · value" fit in the header? Judged on the final value (a hidden copy in .bal-m), never per
 // count-up frame: the room the header's items need without the shown value, plus the final value,
 // against the header's width. Re-checked on resize, on a new value and once the fonts are in.
@@ -286,9 +269,14 @@ export const useCurrencyChoice = () => useSyncExternalStore(onCurrency, getCurre
 // The rate for NIM values in the Currency choice (in Auto the Nimiq Pay currency): only with a live rate; a missing
 // rate falls back to USD, then to null (lib/fiatValue.js pickFiat). One path for the header pill and Savings.
 export function useFiat() {
-  const { prices } = useApp()
+  const { prices, refreshing, snap } = useApp()
   useCurrencyChoice()
-  return prices?.live ? pickFiat(prices.rates, effectiveCurrency(host.fiat())) : null
+  const live = prices?.live ? pickFiat(prices.rates, effectiveCurrency(host.fiat())) : null
+  if (live) return live
+  // Instant Home (13b): while start() refreshes, show the snapshot rate (display only, faded with its value) so the
+  // balance and to-go fiat still render; the real rate replaces it the moment prices land.
+  if (refreshing && Number.isFinite(snap?.fiatRate)) return { code: effectiveCurrency(host.fiat()) || 'USD', rate: snap.fiatRate }
+  return null
 }
 
 // The look in effect ('dark' or 'light'), live: re-renders on any theme change (a tap, the Appearance row, or a live
@@ -296,8 +284,8 @@ export function useFiat() {
 const onTheme = (cb) => { window.addEventListener(THEME_EVENT, cb); return () => window.removeEventListener(THEME_EVENT, cb) }
 export const useThemeLook = () => useSyncExternalStore(onTheme, getTheme, () => 'dark')
 
-export function Header({ onBack, onInk = false, langChip = false }) {
-  const { t, balance, demo, lang, reset, isBlocked } = useApp()
+export function Header({ onBack, onInk = false }) {
+  const { t, balance, demo, lang, reset, isBlocked, go, address, refreshing, snap } = useApp()
   // The balance pill opens Savings from any screen that shows it; on Savings itself it does nothing visible.
   // While a Nimiq Pay request is open (a deposit, an unlock step, a payment) back is blocked, so the pill is too:
   // leaving the waiting screen would strand the deposit (the goal never records it, dibs:pending stays).
@@ -307,7 +295,18 @@ export function Header({ onBack, onInk = false, langChip = false }) {
     try { name = window.history.state?.route?.name } catch { /* no history state */ }
     if (name !== 'stake') { reset('stake'); window.scrollTo(0, 0) }
   }
-  const balanceShown = useCountUp(balance)
+  // Weeks saved out of the last 8 (lib/insights.js), read from the ledger. Taps to Insights, the same destination
+  // as the Savings and recap links; blocked while a Nimiq Pay request is open, like the balance. The weeks item is
+  // hidden until the first deposit ever (hasAny): a brand-new user never sees a bare "0". Applies on every screen.
+  const ins = insights(listGoals(address), Date.now())
+  const weeksSaved = ins.weeksSaved
+  const everDeposited = ins.hasAny
+  const openInsights = () => { if (isBlocked?.()) return; go('insights') }
+  // Instant Home (13b): until the real balance lands, show the snapshot balance faded, with a small coral spinner; the
+  // count-up then runs from the snapshot to the fresh figure. baseBal is the number on screen (real, else snapshot).
+  const baseBal = balance != null ? balance : (refreshing ? (Number.isFinite(snap?.balance) ? snap.balance : null) : null)
+  const balLoading = refreshing && balance == null && baseBal != null
+  const balanceShown = useCountUp(baseBal)
   const fs = useFullscreen()
   const [fsAsk, setFsAsk] = useState(false)
   const headerRef = useRef(null)
@@ -315,8 +314,8 @@ export function Header({ onBack, onInk = false, langChip = false }) {
   // rate; a missing rate falls back to USD, then to nothing (lib/fiatValue.js pickFiat).
   const choice = useCurrencyChoice()
   const fiat = useFiat()
-  const finalValue = balance == null ? null : fmtFiatValue(balance, fiat, lang)
-  const fits = useValueFits(headerRef, finalValue, [lang, choice, demo, onBack ? 1 : 0, langChip, fs.supported && !fs.on])
+  const finalValue = baseBal == null ? null : fmtFiatValue(baseBal, fiat, lang)
+  const fits = useValueFits(headerRef, finalValue, [lang, choice, demo, onBack ? 1 : 0, fs.supported && !fs.on])
   const valueShown = finalValue && fits ? fmtFiatValue(Math.round(balanceShown), fiat, lang) : null
   return (
     <header ref={headerRef} className={`header${onInk ? ' on-ink' : ''}`}>
@@ -326,19 +325,30 @@ export function Header({ onBack, onInk = false, langChip = false }) {
         <div style={{ width: 8 }} aria-hidden="true" />
       )}
       <div className="grow">
-        <button type="button" className="home-link" aria-label="Dibs" onClick={() => reset('home')}><Wordmark cream /></button>
+        <button type="button" className="home-link" aria-label="Dibs" onClick={() => reset('home')}><Wordmark cream className="header-wm" /></button>
       </div>
       {demo && <span className="badge-demo">{t('demo')}</span>}
-      {langChip && <LangChip />}
-      {balance == null
-        ? <span className="chip sk" aria-label={t('goal_reading')}>000,000 NIM</span>
-        : (
-          <button type="button" className="chip bal" aria-label={t('balance_open')} onClick={openSavings}>
-            {fmtNim(Math.round(balanceShown), lang)} NIM
-            {valueShown && <span className="bal-v"><span aria-hidden="true">{' · '}</span>{valueShown}</span>}
-            {finalValue && <span className="bal-m" aria-hidden="true">{' · '}{finalValue}</span>}
-          </button>
+      <div className="hstats">
+        {everDeposited && (
+          <StatItem className="hstat-weeks" onClick={openInsights} aria-label={t('recap_weeks', { n: weeksSaved })}
+            tile={<span className="chunk-tile-mint"><Icon name="calendar" size={17} stroke={2.6} /></span>} value={weeksSaved} />
         )}
+        {baseBal == null
+          ? <StatItem className="hstat-bal" aria-label={t('goal_reading')}
+              tile={<span className="chunk-coin" />} value={<span className="bal-sk">000,000 NIM</span>} />
+          : (
+            <StatItem className={`hstat-bal${balLoading ? ' bal-loading' : ''}`} onClick={balLoading ? undefined : openSavings} aria-label={t('balance_open')}
+              tile={<span className="chunk-coin" />}
+              value={<>
+                <span className="bal-num">
+                  {fmtNim(Math.round(balanceShown), lang)} NIM
+                  {valueShown && <span className="bal-v">{' · '}{valueShown}</span>}
+                </span>
+                {balLoading && <span className="bal-spin" aria-hidden="true" />}
+                {finalValue && <span className="bal-m" aria-hidden="true">{' · '}{finalValue}</span>}
+              </>} />
+          )}
+      </div>
       {/* Only inside Nimiq Pay, and hidden in full screen: Nimiq Pay shows its own exit button there. */}
       {fs.supported && !fs.on && (
         <button type="button" className="icon-btn fs-btn" aria-label={t('fs_btn')} onClick={() => setFsAsk(true)}><Icon name="expand" size={20} /></button>

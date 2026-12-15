@@ -1,0 +1,77 @@
+// Dibs 2.0 part 25 guard: Add NIM, Change your pool and Keep in your wallet were restyled to the chunky v2 look. The
+// restyle is display only, so every money-moving onClick / onChange / disabled expression on these screens must survive
+// the change verbatim, no lib file other than i18n.js may differ from the base commit, and the one new string
+// (keep_all_chosen) must exist in all three languages with no em dash and no "!".
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { execSync } from 'node:child_process'
+
+const SRC = new URL('../', import.meta.url)
+const read = (f) => readFileSync(new URL(f, SRC), 'utf8')
+
+// The exact expressions listed in the part 25 STEP 0 report. Each must appear verbatim in the restyled source.
+const GOAL = read('screens/Goal.jsx')
+const POOL = read('components/PoolPicker.jsx')
+const KEEP = read('components/KeepInWallet.jsx')
+
+const EXPECT = [
+  // Add NIM (screens/Goal.jsx): the amount field handler, the quick chips, the two fix pills, the pool row and the bar.
+  [GOAL, 'const left = digitsBefore(el.value, el.selectionStart)'],
+  [GOAL, 'setAmount(next)'],
+  [GOAL, "onClick={() => setAmount(String(q.value))}"],
+  [GOAL, "className={`pill${amountNim === q.value ? ' on' : ''}`}"],
+  [GOAL, 'onClick={() => setAmount(String(MIN_NEW_STAKER_NIM))}'],
+  [GOAL, 'onClick={() => setAmount(String(Math.floor(balance)))}'],
+  [GOAL, 'onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }}'],
+  [GOAL, 'disabled={busy || !!pend}'],
+  [GOAL, 'disabled={busy || !!pend || invalid || balance == null || switchPaused}'],
+  [GOAL, 'onClick={add}'],
+  // Pool picker and SwitchPoolSheet (components/PoolPicker.jsx).
+  [POOL, 'onClick={() => setOpen(true)}'],
+  [POOL, 'onUse={(a) => { onChange(a); setOpen(false) }}'],
+  [POOL, 'onClick={() => setSel(p.address)}'],
+  [POOL, 'onClick={() => onUse(selected.address)}'],
+  [POOL, 'onClick={() => !current && setSel(p.address)}'],
+  [POOL, 'disabled={current}'],
+  [POOL, 'aria-checked={on || false}'],
+  [POOL, 'disabled={!selected} onClick={() => selected && onPick(selected)}'],
+  // Keep in your wallet (components/KeepInWallet.jsx).
+  [KEEP, 'disabled={single}'],
+  [KEEP, 'onClick={() => !single && setPicked((p) => toggle(p, r.id))}'],
+  [KEEP, 'disabled={!canDo} onClick={confirm}'],
+]
+
+test('every onClick / onChange / disabled expression from the part 25 report survives verbatim', () => {
+  for (const [src, expr] of EXPECT) assert.ok(src.includes(expr), `missing verbatim: ${expr}`)
+})
+
+// Pool logos are shown as sent, never redrawn: the <img> source is still the validated data URL, and the fallback is a
+// letter tile (never the logo recoloured). The validity rule lives in lib/pools.js (unchanged, checked below).
+test('pool logos are shown as sent and fall back to a letter tile', () => {
+  assert.ok(POOL.includes('<img className="pool-logo" src={pool.logo}'), 'the logo is still the <img> from pool.logo')
+  assert.ok(POOL.includes('pool-fallback'), 'a pool with no valid logo gets a letter tile')
+})
+
+// No part-25 lib logic changed: only i18n.js (the one new key), poster.js (the month image redrawn in Dibs 2.0 part
+// 27a, display only) and news.js (the 2.0.0 release set the What's new date, content only) may differ from the base
+// commit; test files are ignored.
+const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
+test('no file under lib/ other than i18n.js (and the poster.js redraw and the news.js release date) differs from the base commit', () => {
+  const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
+  const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)
+  const offenders = changed.filter((f) => !f.endsWith('/i18n.js') && !f.endsWith('/poster.js') && !f.endsWith('/news.js') && !f.endsWith('.test.js'))
+  assert.deepEqual(offenders, [], `lib files changed outside i18n.js: ${offenders.join(', ')}`)
+})
+
+// The one new string, in all three languages, with no em dash and no "!".
+test('keep_all_chosen exists in en, fr and es with no em dash or "!"', () => {
+  const i18n = read('lib/i18n.js')
+  const hits = [...i18n.matchAll(/keep_all_chosen:\s*(["'])(.*?)\1/g)].map((m) => m[2])
+  assert.equal(hits.length, 3, 'keep_all_chosen is defined once per language (en, fr, es)')
+  for (const v of hits) {
+    assert.ok(v.includes('{n}'), `keep_all_chosen keeps its {n} placeholder: ${v}`)
+    assert.ok(!v.includes('—'), `keep_all_chosen has no em dash: ${v}`)
+    assert.ok(!v.includes('!'), `keep_all_chosen has no "!": ${v}`)
+  }
+})

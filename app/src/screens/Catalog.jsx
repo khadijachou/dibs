@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { BrandLogo, Header, Icon, Notice } from '../components/ui.jsx'
-import { CHIPS, brandGrad, catalogBrands, filterBrands } from '../lib/brands.js'
+import { ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
+import { CHIP_ICONS, CHIPS, brandEdge, brandGrad, catalogBrands, filterBrands } from '../lib/brands.js'
 import { catalogFromServer, catalogLoaded, refreshCatalog } from '../lib/catalog.js'
 import { getGoal, listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
@@ -12,6 +14,7 @@ import { useWishlist } from '../components/FriendsParts.jsx'
 import { toggle as toggleWish } from '../lib/wishlist.js'
 import { enabled as friendsEnabled, isOn as friendsIsOn, getVis as friendsVis, loadFriends, syncQuiet } from '../lib/friends.js'
 import OccasionArt from '../components/OccasionArt.jsx'
+import { orderByPicks, readObCats } from '../lib/obCats.js'
 import { OCCASIONS, holidaysDate } from '../lib/occasions.js'
 import { fmtDate } from '../lib/format.js'
 
@@ -22,46 +25,32 @@ const STAGGER_MAX_MS = 400
 // The Popular row, in this order (a brand missing from the live catalogue is skipped).
 const POPULAR = ['netflix', 'playstation', 'airbnb', 'starbucks']
 
-// Category chip highlight. It lives inside the active chip (inset 0), so at rest it covers that chip exactly,
-// whatever the fonts, language or screen width; nothing is measured ahead of time. On a switch it slides from the
-// previous chip with a transform-only Web Animation (FLIP: both rects read at tap time). Reduced motion: no slide.
-const SLIDE_MS = 280
-export function useChipSlide(active, reduced) {
-  const hl = useRef(null)
-  const from = useRef(null)
-  const remember = () => { from.current = hl.current?.getBoundingClientRect() || null }
-  useLayoutEffect(() => {
-    const el = hl.current
-    const a = from.current
-    from.current = null
-    // Keep the whole active chip inside the scrolling row (horizontal only, never the page).
-    const chipEl = el?.parentElement
-    const row = chipEl?.parentElement
-    if (chipEl && row) {
-      const left = chipEl.offsetLeft - row.offsetLeft
-      const right = left + chipEl.offsetWidth
-      if (left < row.scrollLeft) row.scrollLeft = left - 8
-      else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth + 8
-    }
-    if (!el || !a || reduced || typeof el.animate !== 'function') return
-    const b = el.getBoundingClientRect()
-    if (!b.width) return
-    el.animate(
-      [{ transform: `translateX(${a.left - b.left}px) scaleX(${a.width / b.width})` }, { transform: 'none' }],
-      { duration: SLIDE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' },
-    )
-  }, [active, reduced])
-  return { hl, remember }
+// Keep the active chip inside the scrolling row (horizontal only, never the page) when it changes.
+function useChipInView(active) {
+  const row = useRef(null)
+  useEffect(() => {
+    const r = row.current
+    const el = r?.querySelector('.catc-chip.on')
+    if (!r || !el) return
+    const left = el.offsetLeft - r.offsetLeft
+    const right = left + el.offsetWidth
+    if (left < r.scrollLeft) r.scrollLeft = left - 8
+    else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth + 8
+  }, [active])
+  return row
 }
 
 // The catalogue's search field and category chips (Catalog, Add a preference). Counts come from `brands`.
+// Dibs 2.0 part 15: the placeholder is plural (cat_search_one / cat_search_other). The input stays 16 px (a form field:
+// iOS zooms the page on focus below 16 px), so "Inter 15" is honoured by the box, not the typed text.
 export function BrandSearch({ brands, q, onQ }) {
   const { t } = useApp()
+  const label = t(brands.length === 1 ? 'cat_search_one' : 'cat_search_other', { count: brands.length })
   return (
     <label className="cat-search">
       <Icon name="search" size={18} />
-      <input type="search" value={q} onChange={(e) => onQ(e.target.value)} placeholder={t('cat_search', { count: brands.length })}
-        aria-label={t('cat_search', { count: brands.length })} autoComplete="off" enterKeyHint="search" />
+      <input type="search" value={q} onChange={(e) => onQ(e.target.value)} placeholder={label}
+        aria-label={label} autoComplete="off" enterKeyHint="search" />
     </label>
   )
 }
@@ -73,9 +62,11 @@ const NEW_CHIP = 'tools'
 const NEW_CHIP_KEY = 'dibs.chipNew180'
 const newChipSeen = () => { try { return localStorage.getItem(NEW_CHIP_KEY) === '1' } catch { return false } }
 
+// Dibs 2.0 part 15: the category chips are chunky buttons (40 px, 2 px border, a solid bottom edge). Each chip except
+// "All" carries its category's 16 px icon (CHIP_ICONS). Selected = coral with a #B02A10 edge and cream text. The row
+// scrolls sideways, never wraps, and keeps the active chip in view.
 export function BrandChips({ brands, chip, onChip }) {
   const { t } = useApp()
-  const reduced = useReducedMotion()
   const usedChips = CHIPS.filter((c) => brands.some((b) => b.chip === c))
   const [seen, setSeen] = useState(newChipSeen)
   useEffect(() => {
@@ -83,30 +74,31 @@ export function BrandChips({ brands, chip, onChip }) {
     setSeen(true)
     try { localStorage.setItem(NEW_CHIP_KEY, '1') } catch { /* private mode: the dot goes for this session only */ }
   }, [chip, seen])
-  const slide = useChipSlide(chip, reduced)
-  const pickChip = (c) => { if (c === chip) return; slide.remember(); onChip(c) }
-  const chipBtn = (c, label) => (
-    <button type="button" key={c} className={`cat${chip === c ? ' on' : ''}`} aria-pressed={chip === c} onClick={() => pickChip(c)}>
-      {chip === c && <i className="cat-hl" ref={slide.hl} aria-hidden="true" />}
+  const row = useChipInView(chip)
+  const chipBtn = (c, label, icon) => (
+    <button type="button" key={c} className={`catc-chip${chip === c ? ' on' : ''}`} aria-pressed={chip === c} onClick={() => { if (c !== chip) onChip(c) }}>
+      {icon && <span className="catc-ic" aria-hidden="true"><Icon name={icon} size={16} stroke={2.2} /></span>}
       <span>{label}{c === NEW_CHIP && !seen && <><i className="cat-new" aria-hidden="true" /><span className="sr-only"> · {t('chip_new')}</span></>}</span>
     </button>
   )
   return (
-    <div className="cats hl" role="group">
-      {chipBtn('all', t('chip_all', { count: brands.length }))}
-      {usedChips.map((c) => chipBtn(c, t('chip_' + c)))}
+    <div className="catc" role="group" ref={row}>
+      {chipBtn('all', t('chip_all', { count: brands.length }), null)}
+      {usedChips.map((c) => chipBtn(c, t('chip_' + c), CHIP_ICONS[c]))}
     </div>
   )
 }
 
-// A brand as a gift card: logo and delivery pill on top, name and lowest price at the bottom. A tap opens the sheet.
-// The heart (bottom right) toggles the wishlist; it is a sibling button, not nested in the tile, and never navigates.
+// A brand as a gift card (Dibs 2.0 part 15): the logo on its white plate at top left, the Code / Link tag and the
+// wishlist heart at top right, the name (up to two lines) and lowest price at the bottom. The brand's own background and
+// text colour never change; a solid bottom edge (brandEdge) in the brand's dark shade gives the chunky look. A tap opens
+// the sheet. The heart is a sibling button, not nested in the tile, so a tap on it never navigates.
 export function GiftTile({ brand, big = false, style, onOpen, hearted = false, onHeart }) {
   const { t } = useApp()
   return (
     <div className={`gtile-wrap${big ? ' big' : ''}`} style={style}>
       <button type="button" className={`gtile${big ? ' big' : ''}`} aria-haspopup="dialog"
-        style={{ background: brandGrad(brand.key) }} onClick={() => onOpen(brand)}>
+        style={{ background: brandGrad(brand.key), '--tile-edge': brandEdge(brand.key) }} onClick={() => onOpen(brand)}>
         <i className="gift-sheen" aria-hidden="true" />
         <span className="gtile-top">
           <BrandLogo brand={brand} />
@@ -120,7 +112,7 @@ export function GiftTile({ brand, big = false, style, onOpen, hearted = false, o
       {onHeart && (
         <button type="button" className="gtile-heart" aria-pressed={hearted}
           aria-label={t(hearted ? 'frd_wl_remove' : 'frd_wl_add', { brand: brand.name })} onClick={() => onHeart(brand)}>
-          <span className="gtile-heart-ic" aria-hidden="true"><Icon name={hearted ? 'heartFilled' : 'heart'} size={18} /></span>
+          <span className="gtile-heart-ic" aria-hidden="true"><Icon name={hearted ? 'heartFilled' : 'heart'} size={16} /></span>
         </button>
       )}
     </div>
@@ -131,10 +123,11 @@ export function GiftTile({ brand, big = false, style, onOpen, hearted = false, o
 // gift / birthday / holidays. Holidays is hidden off-season (holidaysDate null). Once one is tapped (or set by a
 // promo banner, part 3) the row becomes a single bar with an × to clear; the user then picks a brand and value as
 // today and the chosen occasion rides to Plan. Only on the "All" chip with an empty search, never in Change or Move.
+// Dibs 2.0 part 15: each tile is a ChunkyCard with a 38 px icon tile (gift coral, birthday butter, holidays mint).
 const OCC_TILES = [
-  { kind: 'gift', name: 'occ_gift', sub: 'occ_gift_sub' },
-  { kind: 'birthday', name: 'occ_bday', sub: 'occ_bday_sub' },
-  { kind: 'holidays', name: 'occ_hol', sub: 'occ_hol_sub' },
+  { kind: 'gift', name: 'occ_gift', sub: 'occ_gift_sub', icon: 'gift' },
+  { kind: 'birthday', name: 'occ_bday', sub: 'occ_bday_sub', icon: 'sparkle' },
+  { kind: 'holidays', name: 'occ_hol', sub: 'occ_hol_sub', icon: 'calendar' },
 ]
 function OccasionRow({ occ, onPick, onClear }) {
   const { t, lang } = useApp()
@@ -159,14 +152,24 @@ function OccasionRow({ occ, onPick, onClear }) {
       <h3 className="occ-title">{t('occ_title')}</h3>
       <div className="occ-row">
         {OCC_TILES.map((o) => (o.kind === 'holidays' && !holDate ? null : (
-          <button type="button" key={o.kind} className="occ-tile" onClick={() => onPick(o.kind)}>
-            <span className="occ-tile-art" aria-hidden="true"><OccasionArt kind={o.kind} size="tile" /></span>
+          <ChunkyCard as="button" type="button" key={o.kind} className="occ-tile2" onClick={() => onPick(o.kind)}>
+            <span className={`occ-ic occ-ic-${o.kind}`} aria-hidden="true"><Icon name={o.icon} size={20} stroke={2.2} /></span>
             <span className="occ-tile-tx"><b>{t(o.name)}</b><span>{t(o.sub, o.kind === 'holidays' ? { date: holDate } : {})}</span></span>
-          </button>
+          </ChunkyCard>
         )))}
       </div>
     </section>
   )
+}
+
+// The Dib line under the title. "card value" is coral where that phrase appears verbatim in the active language
+// (cat_sub). change_sub and other subs have no such phrase, so they show plain.
+const CORAL_VALUE = { en: 'card value', fr: 'la valeur de la carte', es: 'el valor de la tarjeta' }
+function catDibText(sub, lang) {
+  const word = CORAL_VALUE[lang] || CORAL_VALUE.en
+  const i = sub.indexOf(word)
+  if (i < 0) return sub
+  return <>{sub.slice(0, i)}<b>{word}</b>{sub.slice(i + word.length)}</>
 }
 
 // The one catalogue: Goals > New goal and See all, Move > A new goal, Change card, More > Catalogue.
@@ -196,7 +199,10 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
     setOcc(kind)
   }
   const query = q.trim()
-  const shown = filterBrands(brands, { q, chip })
+  // The "All" view leads with the categories picked during onboarding (dibs.ob.cats); the chips row, the Popular row
+  // and every other view keep their usual order (lib/obCats.js).
+  const filtered = filterBrands(brands, { q, chip })
+  const shown = chip === 'all' ? orderByPicks(filtered, readObCats()) : filtered
   const popular = POPULAR.map((k) => brands.find((b) => b.key === k)).filter(Boolean)
   // Wishlist hearts: toggle locally, and only push to the Friends server when Wishlist is shared (friends/everyone).
   const wished = useWishlist()
@@ -232,9 +238,10 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
     <>
       <Header onBack={canGoBack ? back : undefined} />
       <main className="screen">
-        <div>
-          <h2 className="title">{t('cat_title')}</h2>
-          <p className="sub" style={{ marginTop: 6 }}>{t(changeFor ? 'change_sub' : 'cat_sub')}</p>
+        <div className="cat-head">
+          <h2 className="title cat-h1">{t('cat_title')}</h2>
+          <DibSays className="cat-dib" layout="side" size={70} art={<Dib pose="plan" size={70} />}
+            text={catDibText(t(changeFor ? 'change_sub' : 'cat_sub'), t.lang)} />
         </div>
         {!changeFor && !moveFrom && chip === 'all' && !query && (
           <OccasionRow occ={occ} onPick={pickOccasion} onClear={() => setOcc(null)} />
@@ -242,7 +249,7 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
         <BrandSearch brands={brands} q={q} onQ={setQ} />
         {!query && chip === 'all' && popular.length > 0 && (
           <section className="cat-pop">
-            <div className="sec-head"><h3>{t('cat_popular')}</h3></div>
+            <div className="sec-head cat-pop-head"><h3>{t('cat_popular')}</h3><span>{t('cat_pop_region')}</span></div>
             <div className="pop-row">
               {popular.map((b) => <GiftTile key={b.key} brand={b} big onOpen={openSheet} hearted={wished.includes(b.key)} onHeart={onHeart} />)}
             </div>
@@ -263,19 +270,20 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
             ))}
           </div>
         )}
-        <section className="cat-source">
+        {/* Dibs 2.0 part 15: the "where the cards come from" footer is one ChunkyCard. */}
+        <ChunkyCard as="section" className="cat-source">
           <div className="cat-source-head">
             <img className="cat-source-logo" src="/logos/bittrefill.png" alt="" aria-hidden="true" />
           </div>
           <p>{t('cat_src_body')}</p>
           {/* v1.0.9: an "i" in a circle before the sentence, aligned with its first line; the text wraps beside it. */}
           <p className="cat-source-legal">
-            <svg className="cat-source-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <svg className="cat-source-i" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" /><path d="M12 11v6" /><path d="M12 7.5v.01" />
             </svg>
             <span>{t('cat_src_legal')}</span>
           </p>
-        </section>
+        </ChunkyCard>
       </main>
       {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} changeGoal={changeGoal} />}
     </>

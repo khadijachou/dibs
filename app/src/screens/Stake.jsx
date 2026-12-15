@@ -24,9 +24,11 @@ import { KeepLink } from '../components/KeepInWallet.jsx'
 import { pending } from '../lib/deposit.js'
 import { isRestake, wholeGap } from '../lib/restake.js'
 import { ConverterCard } from '../components/NimNumbers.jsx'
+import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 
 export default function Stake() {
-  const { t, lang, address } = useApp()
+  const { t, lang, address, go } = useApp()
   const [state, setState] = useState({ status: 'loading' }) // loading | down | ok
   // Switch pool (v1.9): the moving / ready / recovering banner and its sheets, and the "Change" entry in the Pool row.
   // onReload refreshes the figures after step 1 or step 2 lands. The controller does its own chain read.
@@ -76,7 +78,14 @@ export default function Stake() {
         {/* The live NIM converter (v1.6.2): hides itself when no rate has ever been read. */}
         <ConverterCard />
         {unlocking.map((g) => <UnstakingCard key={g.id} goal={g} chainAt={state.releaseAt} retired={stageOf(st, savedNim(g)).current === 'remove'} />)}
-        {!st && <p className="small">{t('stake_none')}</p>}
+        {/* Empty state (no goals, nothing staked): the only Dib on Savings, stash pose with the existing sentence, then
+            the same primary button as the empty Home, opening the catalogue. */}
+        {!st && (
+          <div className="sv-empty-wrap">
+            <DibSays className="sv-empty" layout="above" size={150} art={<Dib pose="stash" size={150} />} text={t('stake_none')} />
+            <ChunkyButton variant="primary" size={56} className="sv-empty-cta" onClick={() => go('catalog')}>{t('home_empty_cta')}</ChunkyButton>
+          </div>
+        )}
         {active.length > 0 && <WeekCard goals={active} />}
         <InsightsRow goals={goals} />
       </>
@@ -87,9 +96,13 @@ export default function Stake() {
     <>
       <Header />
       <main className="screen">
-        <h2 className="title">{t('tab_stake')}</h2>
+        <h2 className="title sv-title">{t('tab_stake')}</h2>
         {body}
-        <p className="small stake-line"><span className="stake-line-ic"><Icon name="info" size={16} /></span><span>{t('stake_line')}</span></p>
+        {/* The staking note: a bordered card with a mint shield tile, pushed to the bottom (Dibs 2.0 part 9). */}
+        <div className="sv-note">
+          <span className="sv-note-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>
+          <p>{t('stake_line')}</p>
+        </div>
       </main>
       {sw.overlay}
     </>
@@ -169,78 +182,81 @@ function StakeHero({ st, sum, block, sw }) {
   // on hold: Dibs cannot tell which goal each reward belongs to until all goal NIM is staked again.
   const first = !!st && earned === 0 && earnState !== 'stopped'
   return (
-    <section className="hero stake-hero">
-      <span className="stake-label">{t('stake_total_saved')}</span>
-      <div className="stake-total">
-        <span className="n">{fmtNim(totalSaved, lang)} NIM</span>
-        {value && <span className="stake-fiat">{value}</span>}
+    <ChunkyCard className="sv-hero">
+      <span className="sv-label">{t('stake_total_saved')}</span>
+      <div className="sv-total">
+        <span className="n">{fmtNim(totalSaved, lang)}<em>NIM</em></span>
+        {value && <span className="sv-fiat">{value}</span>}
       </div>
       {st && (
         <>
           {segments.length > 0 && (
-            <div className="stake-bar" aria-hidden="true">
+            <div className="sv-bar" aria-hidden="true">
               {/* During a switch the whole bar is the neutral "Moving to {pool}" colour (nothing is earning). */}
-              {segments.map((p) => <i key={p.key} className={`seg sp-${p.key}${switching ? ' sw-neutral' : ''}`} style={{ flexGrow: p.share }} />)}
+              {segments.map((p) => <i key={p.key} className={`sv-seg sp-${p.key}${switching ? ' sw-neutral' : ''}`} style={{ flexGrow: p.share }} />)}
             </div>
           )}
-          <ul className="stake-rows">
+          <ul className="sv-legend">
             {rows.map((r) => (
               <li key={r.key} className={`sp-${r.key}${r.neutral ? ' sw-neutral' : ''}`}>
-                <i className="sq" aria-hidden="true" />
-                <span className="lbl">{r.label}{r.note && <small>{r.note}</small>}</span>
-                <b className="amt">{fmtNim(r.nim, lang)} NIM</b>
+                <span className={`sv-leg-tile tile-${r.key}`} aria-hidden="true"><Icon name={r.neutral ? 'swap' : LEG_ICON[r.key]} size={16} /></span>
+                <span className="sv-leg-lbl">{r.label}{r.note && <small>{r.note}</small>}</span>
+                <b className="sv-leg-amt">{fmtNim(r.nim, lang)} NIM</b>
               </li>
             ))}
           </ul>
           {hasGap && !restaking && (
-            <div className="stake-gap">
-              <span className="stake-gap-ic" aria-hidden="true"><Icon name="wallet" size={18} /></span>
-              <div className="stake-gap-tx">
+            <ChunkyCard className="sv-gap">
+              <span className="sv-gap-ic" aria-hidden="true"><Icon name="wallet" size={18} /></span>
+              <div className="sv-gap-tx">
                 <b>{t('gap_title', { gap: fmtNim(wholeGap(gapExact), lang) })}</b>
-                <p>{t('gap_line')}{' '}<button type="button" className="stake-gap-why" onClick={() => go('faq', { open: 'gap' })}>{t('gap_why')}</button></p>
+                <p>{t('gap_line')}{' '}<button type="button" className="sv-gap-why" onClick={() => go('faq', { open: 'gap' })}>{t('gap_why')}</button></p>
                 <RestakeButton gapExact={gapExact} switching={switching} />
                 <KeepLink gap={wholeGap(gapExact)} />
               </div>
-            </div>
+            </ChunkyCard>
           )}
           {restaking && (
-            <div className="stake-gap checking">
-              <span className="stake-gap-ic" aria-hidden="true"><Icon name="wallet" size={18} /></span>
-              <div className="stake-gap-tx">
+            <ChunkyCard className="sv-gap checking">
+              <span className="sv-gap-ic" aria-hidden="true"><Icon name="wallet" size={18} /></span>
+              <div className="sv-gap-tx">
                 <b>{t('restake_checking_title', { n: fmtNim(restaking.nim, lang) })}</b>
                 <p>{t('restake_checking_line')}</p>
                 {/* Same button, still visible and disabled with its spinner, until the watcher settles the record.
                     No "Why?" link in the checking state. gapExact is null here; the pending restake drives the wait. */}
                 <RestakeButton gapExact={null} switching={switching} />
               </div>
-            </div>
+            </ChunkyCard>
           )}
         </>
       )}
-      <div className="stake-facts">
-        <div>
-          <span>{t('stake_earned')}</span>
+      <div className="sv-facts">
+        <div className="sv-fact">
+          <span className="sv-fact-lab">{t('stake_earned')}</span>
           {/* v1.10 "Your rewards": the figure opens the Rewards page (same number, same colour, also on hold). */}
-          <button type="button" className="po-open" onClick={() => go('poolRewards')}>
+          <button type="button" className="sv-fact-val po-open" onClick={() => go('poolRewards')}>
             {hasGap ? <b className="on-hold">{t('stake_on_hold')}</b>
               : earned == null ? <b>-</b>
               : first ? <b className="first">{t('stake_first_reward')}</b>
               : <b className="mint">{fmtEarned(earned, lang)} NIM</b>}
-            <Icon name="chevron" size={16} />
+            <Icon name="chevron" size={15} />
           </button>
-          {!hasGap && earned != null && (first ? <span>{t('stake_first_reward_sub')}</span>
-            : since && <span>{t('stake_since', { date: fmtDateYear(since, lang) })}</span>)}
+          {!hasGap && earned != null && (first ? <span className="sv-fact-sub">{t('stake_first_reward_sub')}</span>
+            : since && <span className="sv-fact-sub">{t('stake_since', { date: fmtDateYear(since, lang) })}</span>)}
         </div>
-        <div>
-          <span>{t('stake_pool')}</span>
+        <div className="sv-fact">
+          <span className="sv-fact-lab">{t('stake_pool')}</span>
           {/* During a switch nothing earns: the dot goes muted grey, the old pool name muted, and sw_status replaces the
               payout line. Change stays hidden (canChange is false while switching). */}
-          <b className={switching ? 'sw-muted' : undefined}><i className={`dot${switching ? ' sw-off' : ''}`} aria-hidden="true" />{poolName()}</b>
-          {switching ? <span>{t('sw_status')}</span> : poolSub && <span>{poolSub}</span>}
+          <b className={`sv-fact-val sv-pool${switching ? ' sw-muted' : ''}`}><i className={`dot${switching ? ' sw-off' : ''}`} aria-hidden="true" />{poolName()}</b>
+          {switching ? <span className="sv-fact-sub">{t('sw_status')}</span> : poolSub && <span className="sv-fact-sub">{poolSub}</span>}
           {/* Switch pool (v1.9): hidden until the pools list loads; tapping opens the picker (or the Blocked sheet). */}
           {sw?.canChange && <button type="button" className="sw-change" onClick={sw.onChange}>{t('sw_change')}</button>}
         </div>
       </div>
-    </section>
+    </ChunkyCard>
   )
 }
+
+// The legend tile icon per split key (switching rows use swap). Display only.
+const LEG_ICON = { earning: 'chart', outside: 'coins', unlocking: 'history', wallet: 'wallet' }

@@ -53,8 +53,9 @@ test('the new Profile keys exist in en, fr and es with the same placeholders, no
   assert.equal(T.es('rw_claim_pill'), 'Reclamar')
 })
 
+// Note: prof_saved was a removed key but Dibs 2.0 part 6a reintroduces it as the Saved tile label, so it is live again.
 test('the removed Profile keys are gone from every language', () => {
-  for (const k of ['prof_intro', 'xp_intro_1', 'xp_intro_2', 'prof_usd', 'prof_earning', 'prof_earned_pill', 'rw_state_claim', 'prof_saved']) {
+  for (const k of ['prof_intro', 'xp_intro_1', 'xp_intro_2', 'prof_usd', 'prof_earning', 'prof_earned_pill', 'rw_state_claim']) {
     assert.ok(!new RegExp(`^ {2}${k}:`, 'm').test(src), k)
   }
 })

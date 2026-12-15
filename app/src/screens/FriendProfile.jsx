@@ -2,9 +2,11 @@
 // an id is a friend's profile (only the cards the server returned, plus what they keep private, and Remove friend).
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { Header, Sheet, BrandLogo } from '../components/ui.jsx'
+import { Header, Sheet, BrandLogo, Icon } from '../components/ui.jsx'
+import { ChunkyCard } from '../components/chunky.jsx'
 import { Avatar, FriendAvatar } from '../components/Avatar.jsx'
 import { Medal } from '../components/Badge.jsx'
+import { ACCENT_IDS } from '../lib/accent.js'
 import { badgeById } from '../lib/badges.js'
 import { NAME_MAX } from '../lib/name.js'
 import { fmtNim } from '../lib/format.js'
@@ -50,84 +52,101 @@ function ProfileCards({ profile, friend = null }) {
   return (
     <>
       {totals && (
-        <section className="card frd-card">
-          <div className="sec-head"><h3>{t('frd_item_totals')} <span className="frd-muted-ttl">{t('frd_in_dibs')}</span></h3></div>
-          <div className={`frd-totals${hasEarned ? '' : ' one'}`}>
-            <div className="frd-total-tile"><b>{fmtNim(totals.saved, lang)}</b><span>{t('frd_saved_label')}</span></div>
-            {hasEarned && <div className="frd-total-tile earned"><b>+{fmtNim(totals.earned, lang)}</b><span>{t('frd_earned_label')}</span></div>}
+        <ChunkyCard className="frd2-card">
+          <div className="frd2-sec-head"><h3>{t('frd_item_totals')} <span className="frd-muted-ttl">{t('frd_in_dibs')}</span></h3></div>
+          <div className={`frd2-totals${hasEarned ? '' : ' one'}`}>
+            <div className="frd2-total">
+              <span className="v2tile t36 coral" aria-hidden="true"><Icon name="coins" size={20} stroke={2.2} /></span>
+              <span className="frd2-total-tx"><b>{fmtNim(totals.saved, lang)}</b><small>{t('frd_saved_label')}</small></span>
+            </div>
+            {hasEarned && (
+              <div className="frd2-total">
+                <span className="v2tile t36 mint" aria-hidden="true"><Icon name="chart" size={20} stroke={2.2} /></span>
+                <span className="frd2-total-tx"><b>+{fmtNim(totals.earned, lang)}</b><small>{t('frd_earned_label')}</small></span>
+              </div>
+            )}
           </div>
-        </section>
+        </ChunkyCard>
       )}
       {goals.length > 0 && (
-        <section className="card frd-card">
-          <div className="sec-head"><h3>{t('frd_item_goals')} · {goals.length}</h3></div>
-          {goals.map((g, i) => {
+        <ChunkyCard className="frd2-card">
+          <div className="frd2-sec-head"><h3>{t('frd_item_goals')}</h3><span className="frd2-count">{goals.length}</span></div>
+          <div className="frd2-goals">{goals.map((g, i) => {
             const b = brandByKey(g.brandKey)
             return (
-              <div className="frd-goal-row" key={g.brandKey + i}>
-                <BrandLogo brand={b} className="frd-brand-logo" />
-                <span className="frd-row-mid"><b>{g.value ? `${b.name} · ${g.value}` : b.name}</b><span className="frd-goalbar" aria-hidden="true"><i style={{ width: `${g.pct}%` }} /></span></span>
-                <span className="frd-pct">{g.pct}%</span>
+              <div className="frd2-goal" key={g.brandKey + i}>
+                <BrandLogo brand={b} className="frd2-goal-logo" />
+                <span className="frd2-goal-mid"><b>{g.value ? `${b.name} · ${g.value}` : b.name}</b><span className="frd2-bar" aria-hidden="true"><i style={{ width: `${g.pct}%` }} /></span></span>
+                <span className="frd2-pct">{g.pct}%</span>
               </div>
             )
-          })}
-        </section>
+          })}</div>
+        </ChunkyCard>
       )}
       {badges.length > 0 && (
-        <section className="card frd-card">
-          <div className="sec-head"><h3>{t('frd_item_badges')} · {badges.length}</h3></div>
-          <div className="frd-badge-grid">{badges.map((id) => (
-            <span key={id} className="frd-badge"><Medal id={id} earned size={48} /><small>{t(`badge_${id}`)}</small></span>
+        <ChunkyCard className="frd2-card">
+          <div className="frd2-sec-head"><h3>{t('frd_item_badges')}</h3><span className="frd2-count">{badges.length}</span></div>
+          <div className="frd2-badges">{badges.map((id) => (
+            <span key={id} className="frd2-badge"><Medal id={id} earned size={52} /><small>{t(`badge_${id}`)}</small></span>
           ))}</div>
-        </section>
+        </ChunkyCard>
       )}
       {cards.length > 0 && (
-        <section className="card frd-card">
-          <div className="sec-head"><h3>{t('frd_item_cards')} · {cards.length}</h3></div>
-          <div className="frd-card-chips">{cards.map((c, i) => (
-            <span className="frd-card-chip" key={c.b.key + i}><BrandLogo brand={c.b} className="frd-chip-logo" /><span>{c.value ? `${c.b.name} ${c.value}` : c.b.name}</span></span>
+        <ChunkyCard className="frd2-card">
+          <div className="frd2-sec-head"><h3>{t('frd_item_cards')}</h3><span className="frd2-count">{cards.length}</span></div>
+          <div className="frd2-chips">{cards.map((c, i) => (
+            <span className="frd2-chip" key={c.b.key + i}><BrandLogo brand={c.b} className="frd2-chip-logo" /><span>{c.value ? `${c.b.name} ${c.value}` : c.b.name}</span></span>
           ))}</div>
-        </section>
+        </ChunkyCard>
       )}
       {wishlist.length > 0 && (
-        <section className="card frd-card">
-          <div className="sec-head"><h3>{t('frd_item_wishlist')} · {wishlist.length}</h3></div>
-          {wishlist.map((b) => {
+        <ChunkyCard className="frd2-card">
+          <div className="frd2-sec-head"><h3>{t('frd_item_wishlist')}</h3><span className="frd2-count">{wishlist.length}</span></div>
+          <div className="frd2-wishes">{wishlist.map((b) => {
             const w = wishes[b.key]
             const status = w?.status
             const mineGoalId = friend && status === 'mine' ? findGiftGoal(address, friend.id, b.key) : null
             const inner = (
               <>
-                <BrandLogo brand={b} className="frd-brand-logo" />
-                <span className="frd-row-mid"><b>{b.name}</b><small>{t('ob_gift')}</small></span>
+                <BrandLogo brand={b} className="frd2-wish-logo" />
+                <span className="frd2-wish-mid"><b>{b.name}</b><small>{t('ob_gift')}</small></span>
                 {friend && <WishPill status={status} thanked={w?.thanked} delivered={w?.delivered} openedAt={w?.openedAt} name={profile.name} onCall={() => setGiftBrand(b)} />}
               </>
             )
             return mineGoalId
-              ? <button type="button" className="frd-brand-row frd-wish-open" key={b.key} onClick={() => go('goal', { goalId: mineGoalId })}>{inner}</button>
-              : <div className="frd-brand-row" key={b.key}>{inner}</div>
-          })}
-        </section>
+              ? <button type="button" className="frd2-wish frd2-wish-open" key={b.key} onClick={() => go('goal', { goalId: mineGoalId })}>{inner}</button>
+              : <div className="frd2-wish" key={b.key}>{inner}</div>
+          })}</div>
+        </ChunkyCard>
       )}
       {giftBrand && <BrandSheet brand={giftBrand} onClose={() => setGiftBrand(null)} onPick={pickGift} />}
     </>
   )
 }
 
+// The hidden-items note ("{name} keeps some things private: …") as a chunky note card. Reuses PrivateLine (its data and
+// rules are unchanged); renders nothing when nothing is hidden, so no empty card shows.
+function HiddenNote({ name, hidden }) {
+  if (!Array.isArray(hidden) || !hidden.length) return null
+  return <ChunkyCard className="frd2-note"><PrivateLine name={name} hidden={hidden} /></ChunkyCard>
+}
+
 // Avatar, name and the level/since line, shared by a friend's profile and the "see it as a friend" preview.
 // The avatar is the one the friend chose to share (a letter avatar when they do not), never an identicon of a seed.
 function ProfileHead({ profile, since, banner }) {
   const { t, lang } = useApp()
-  const parts = []
-  if (profile.level) parts.push(t('frd_level_rank', { n: profile.level.level, rank: t(`rank_${profile.level.rank}`) }))
-  if (since) parts.push(t('frd_since', { date: fmtSince(since, lang) }))
+  // Their chosen accent colours the band, the avatar edge and the name; an unchosen or unknown accent defaults to coral.
+  const accent = ACCENT_IDS.includes(profile.look?.accent) ? profile.look.accent : 'coral'
+  // The line under the chip: a friend profile shows "Friends since {date}"; the View as preview keeps its banner text.
+  const sinceLine = banner || (since ? t('frd_since_line', { date: fmtSince(since, lang) }) : null)
   return (
-    <div className="frd-prof-head">
-      <FriendAvatar avatar={profile.avatar} name={profile.name} size={64} frame={profile.look?.frame} />
-      <h3 className={accentClass(profile.look?.accent)}>{profile.name}</h3>
-      {parts.length > 0 && <p className="frd-sub">{parts.join(' · ')}</p>}
-      {banner && <p className="frd-asfriend-banner">{banner}</p>}
-    </div>
+    <ChunkyCard className={`frd-hero acc-${accent}`}>
+      <span className="frd-hero-band" aria-hidden="true" />
+      <span className="frd-hero-av"><FriendAvatar avatar={profile.avatar} name={profile.name} size={84} frame={profile.look?.frame} /></span>
+      <h3 className={`frd-hero-name ${accentClass(accent)}`}>{profile.name}</h3>
+      {profile.level && <span className="frd-hero-chip">{t('frd_level_rank', { n: profile.level.level, rank: t(`rank_${profile.level.rank}`) })}</span>}
+      {sinceLine && <p className="frd-hero-since">{sinceLine}</p>}
+    </ChunkyCard>
   )
 }
 
@@ -146,7 +165,7 @@ export function AsFriendPreview({ onClose }) {
         <>
           <ProfileHead profile={preview} banner={t('frd_as_friend_banner')} />
           <ProfileCards profile={preview} />
-          <PrivateLine name={preview.name} hidden={preview.hidden} />
+          <HiddenNote name={preview.name} hidden={preview.hidden} />
         </>
       )}
     </Sheet>
@@ -183,8 +202,8 @@ function FriendProfileView({ id, since }) {
           <>
             <ProfileHead profile={profile} since={since} />
             <ProfileCards profile={profile} friend={{ id, name: profile.name }} />
-            <PrivateLine name={profile.name} hidden={profile.hidden} />
-            <button type="button" className="frd-muted-link" onClick={() => setConfirm(true)}>{t('frd_remove')}</button>
+            <HiddenNote name={profile.name} hidden={profile.hidden} />
+            <button type="button" className="frd-muted-link frd2-remove" onClick={() => setConfirm(true)}>{t('frd_remove')}</button>
           </>
         )}
       </main>

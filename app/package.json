@@ -1,7 +1,7 @@
 {
   "name": "dibs-app",
   "private": true,
-  "version": "1.11.8",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -20,6 +20,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "6.1.2",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.6",
     "vite": "8.3.5"
   }
 }

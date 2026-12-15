@@ -30,7 +30,8 @@ export function soundPlan(state, hasTap) {
 
 const hasTapped = () => !navigator.userActivation || navigator.userActivation.hasBeenActive
 // dibs.sound missing (a new user) = on; only 'off' silences. screens/More.jsx reads it the same way.
-const soundOff = () => { try { return localStorage.getItem('dibs.sound') === 'off' } catch { return false } }
+// Exported so the onboarding voice (lib/dibVoice.js) can stay silent under the same rule.
+export const soundOff = () => { try { return localStorage.getItem('dibs.sound') === 'off' } catch { return false } }
 // 'ambient' follows the iPhone silent switch and mixes with other audio (intended).
 const ambient = () => { if (navigator.audioSession) { try { navigator.audioSession.type = 'ambient' } catch { /* older Safari */ } } }
 
@@ -385,6 +386,14 @@ export const SOUNDS = {
     end = Math.max(end, note(ctx, out, t0 + 0.56, { f: 1046.5, peak: 0.05, attack: 0.008, decay: 0.28 })) // quiet C6
     return end
   },
+  // Onboarding tile tick (Dibs 2.0): a short high click, ~1.7 kHz falling to its half, about 90 ms. The low variant
+  // (unselect) is the same click a little lower. Triangle so the click reads crisp. ~90 ms, like a soft key tap.
+  tick(ctx, out, t0) {
+    return note(ctx, out, t0, { f: 1700, f1: 850, glide: 0.07, type: 'triangle', peak: 0.11, attack: 0.003, decay: 0.09 })
+  },
+  tickLow(ctx, out, t0) {
+    return note(ctx, out, t0, { f: 1300, f1: 650, glide: 0.07, type: 'triangle', peak: 0.11, attack: 0.003, decay: 0.09 })
+  },
 }
 
 function playIfUnlocked(build) {
@@ -405,6 +414,9 @@ export const playClink = () => playIfUnlocked(SOUNDS.clink)
 export const playMilestone = () => playIfUnlocked(SOUNDS.milestone)
 export const playGoalDone = () => playIfUnlocked(SOUNDS.goalDone)
 export const playTing = () => playIfUnlocked(SOUNDS.ting)
+// Onboarding tiles: select plays the high tick, unselect the lower one. Like every small sound they only play when a
+// tap in this session already unlocked audio (tapping the tile is that tap), and stay silent when dibs.sound is 'off'.
+export const playTick = (low = false) => playIfUnlocked(low ? SOUNDS.tickLow : SOUNDS.tick)
 
 // The reward-moment chime (components/RewardMoment.jsx). The popup is not started by a tap, so it may only play when an
 // earlier tap already unlocked audio (the playIfUnlocked path). Returns true when the page allows sound now (a tap has

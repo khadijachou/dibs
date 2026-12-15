@@ -35,6 +35,10 @@ export function cardToday(goal, item, prices, { free = null, rate7d = null } = {
   }
 }
 
+// The "This card today" badge tone. A positive change means the card now costs MORE NIM than when the user called dibs
+// (ct_more): not good news, so it stays neutral. Only a cheaper card (negative change) is mint. Zero is neutral.
+export const changeTone = (pct) => (pct < 0 ? 'mint' : 'neutral')
+
 const MINUS = '−'
 // A change in NIM: "+1,234", "−56", "0" (no sign).
 export const fmtChange = (n, lang = 'en') => (n === 0 ? '0' : (n > 0 ? '+' : MINUS) + fmtNim(Math.abs(n), lang))

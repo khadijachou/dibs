@@ -1,15 +1,39 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
-import { BrandLogo, Header } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 import { BRANDS, catalogBrands, filterBrands, prefBrands, worksText } from '../lib/brands.js'
 import { readPrefs, removePref, setPref } from '../lib/prefs.js'
-import BrandSheet, { RegionMissing } from '../components/BrandSheet.jsx'
+import { copyText } from '../lib/clipboard.js'
+import { HELP_EMAIL } from '../components/LegalText.jsx'
+import BrandSheet from '../components/BrandSheet.jsx'
 import { BrandChips, BrandSearch } from './Catalog.jsx'
 
 // A saved brand, from the live catalogue (logo, versions, works-with lines), else from the static list.
 const brandFor = (key, brands) => brands.find((b) => b.key === key) || BRANDS.find((b) => b.key === key) || { key, name: key }
 
+// "Your region isn't here?" (Dibs 2.0 part 20): a chunky card, a butter info tile beside the title, the contact email
+// as a chip on the track fill. Same text, same email and same copy-on-tap as the shared RegionMissing (components
+// /BrandSheet.jsx), kept here so the card matches the reading-pages style. Display only.
+function RegionMissingCard() {
+  const { t, toast } = useApp()
+  const copyEmail = async () => { if (await copyText(HELP_EMAIL)) toast(t('help_copied')) }
+  return (
+    <ChunkyCard className="rd-region">
+      <div className="rd-region-head">
+        <span className="rd-tile butter" aria-hidden="true"><Icon name="info" size={20} stroke={2.4} /></span>
+        <h3>{t('region_missing_title')}</h3>
+      </div>
+      <p>{t('region_missing_body')}</p>
+      <button type="button" className="rd-region-email" aria-label={t('help_email')} onClick={copyEmail}>{HELP_EMAIL}</button>
+    </ChunkyCard>
+  )
+}
+
 // More > Your accounts: the card version saved for each brand (lib/prefs.js). Change opens the version step.
+// Dibs 2.0 part 20: no accounts shows a waving Dib with his line; with accounts, the subtitle and one chunky card
+// per account. Display only: the Change and Add handlers are unchanged.
 export default function Accounts() {
   const { t, go, back, canGoBack } = useApp()
   const [prefs, setPrefs] = useState(readPrefs)
@@ -27,28 +51,31 @@ export default function Accounts() {
     <>
       <Header onBack={canGoBack ? back : undefined} />
       <main className="screen">
-        <div>
-          <h2 className="title">{t('accounts_title')}</h2>
-          <p className="sub" style={{ marginTop: 6 }}>{t('accounts_lead')}</p>
-        </div>
-        {rows.length > 0 && (
-          <div className="acc-list">
-            {rows.map((r) => (
-              <div className="acc-row" key={r.key}>
-                <BrandLogo brand={r.brand} />
-                <div className="acc-main">
-                  <div className="acc-top">
-                    <span className="acc-np"><b>{r.brand.name}</b><span className="acc-pill">{t(`region_${r.version}`)}</span></span>
-                    {r.brand.regions?.length > 0 && <button type="button" className="acc-change" onClick={() => setEdit(r.key)}>{t('accounts_change')}</button>}
+        <h2 className="title rd-title">{t('accounts_title')}</h2>
+        {rows.length === 0 ? (
+          <DibSays className="rd-acc-dib" size={84} art={<Dib pose="wave" size={84} />}
+            text={<><b>{t('acc_dib_lead')}</b> {t('acc_dib')}</>} />
+        ) : (
+          <>
+            <p className="sub" style={{ marginTop: 6 }}>{t('accounts_lead')}</p>
+            <div className="rd-acc-list">
+              {rows.map((r) => (
+                <ChunkyCard className="rd-acc" key={r.key}>
+                  <span className="rd-acc-logo" aria-hidden="true"><BrandLogo brand={r.brand} /></span>
+                  <div className="rd-acc-main">
+                    <div className="rd-acc-top">
+                      <span className="rd-acc-np"><b>{r.brand.name}</b><span className="rd-acc-pill">{t(`region_${r.version}`)}</span></span>
+                      {r.brand.regions?.length > 0 && <button type="button" className="rd-acc-change" onClick={() => setEdit(r.key)}>{t('accounts_change')}</button>}
+                    </div>
+                    {r.works && <small>{worksText(t, r.works)}</small>}
                   </div>
-                  {r.works && <small>{worksText(t, r.works)}</small>}
-                </div>
-              </div>
-            ))}
-          </div>
+                </ChunkyCard>
+              ))}
+            </div>
+          </>
         )}
-        <button type="button" className="btn outline" onClick={() => go('prefAdd')}>{t('accounts_add')}</button>
-        <RegionMissing card />
+        <ChunkyButton variant="primary" size={56} className="rd-acc-add" onClick={() => go('prefAdd')}>{t('accounts_add')}</ChunkyButton>
+        <RegionMissingCard />
       </main>
       {editBrand && (
         <BrandSheet brand={editBrand} pref onClose={close}
@@ -77,27 +104,26 @@ export function AddPreference() {
       <Header onBack={canGoBack ? back : undefined} />
       <main className="screen">
         <div>
-          <h2 className="title">{t('pref_add_title')}</h2>
+          <h2 className="title pref2-title">{t('pref_add_title')}</h2>
           <p className="sub" style={{ marginTop: 6 }}>{t('pref_add_lead')}</p>
         </div>
-        <BrandSearch brands={listBrands} q={q} onQ={setQ} />
+        <div className="pref2-search"><BrandSearch brands={listBrands} q={q} onQ={setQ} /></div>
         <BrandChips brands={listBrands} chip={chip} onChip={setChip} />
         {shown.length === 0 ? (
-          <p className="small center cat-none">{t('cat_none', { q: q.trim() })}</p>
+          <ChunkyCard className="frd2-note pref2-none"><p>{t('cat_none', { q: q.trim() })}</p></ChunkyCard>
         ) : (
-          <div className="acc-list">
+          <ChunkyCard className="pref2-list">
             {shown.map((r) => (
-              <button type="button" className="sheet-row acc-pick" key={r.brand.key} aria-haspopup="dialog" onClick={() => setOpen(r.brand.key)}>
-                <BrandLogo brand={r.brand} />
-                <span>
+              <button type="button" className="pref2-row" key={r.brand.key} aria-haspopup="dialog" onClick={() => setOpen(r.brand.key)}>
+                <BrandLogo brand={r.brand} className="pref2-logo" />
+                <span className="pref2-mid">
                   <b>{r.brand.name}</b>
                   <small>{r.versions.map((v) => t(`region_${v}`)).join(' · ')}</small>
-                  {r.saved && <span className="pref-tag">{t('pref_saved_tag', { version: t(`region_${r.saved}`) })}</span>}
                 </span>
-                <span className="chev" aria-hidden="true">›</span>
+                <span className={`pref2-add${r.saved ? ' saved' : ''}`} aria-hidden="true">{r.saved ? <Icon name="check" size={18} stroke={2.6} /> : '+'}</span>
               </button>
             ))}
-          </div>
+          </ChunkyCard>
         )}
         <p className="small">{t('pref_add_foot')}</p>
       </main>

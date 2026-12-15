@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { HEX, Medal } from './Badge.jsx'
+import { MonthBadge } from './MonthBadge.jsx'
+import { isMonthBadge, monthBadgeKey } from '../lib/badges.js'
+import { monthBadgeName } from '../lib/monthly.js'
 import { JoinBoardsSheet } from './FriendsParts.jsx'
 import { boardsLevelOfferDue, markBoardsLevelShown } from '../lib/boards.js'
 import { playTing } from '../lib/sound.js'
@@ -20,7 +23,7 @@ const codeEntranceOn = () => Boolean(document.querySelector('.done-screen.done-e
 const onCodeScreen = () => Boolean(document.querySelector('.done-screen'))
 
 export default function BadgeStamp({ id, isBlocked, onDone }) {
-  const { t, go } = useApp()
+  const { t, lang, go } = useApp()
   const [shown, setShown] = useState(null)
   const [low, setLow] = useState(false) // on the code screen: sit below the stamp and title, never over them
 
@@ -72,8 +75,10 @@ export default function BadgeStamp({ id, isBlocked, onDone }) {
             ) : (
               <>
                 <button type="button" className="bstamp-main" onClick={open}>
-                  <Medal id={shown} earned size={40} />
-                  <span className="bstamp-txt"><small>{t('badge_stamp')}</small><b>{t(`badge_${shown}`)}</b></span>
+                  {isMonthBadge(shown)
+                    ? <MonthBadge monthKey={monthBadgeKey(shown)} size={40} earned />
+                    : <Medal id={shown} earned size={40} />}
+                  <span className="bstamp-txt"><small>{t('badge_stamp')}</small><b>{isMonthBadge(shown) ? monthBadgeName(monthBadgeKey(shown), t, lang) : t(`badge_${shown}`)}</b></span>
                 </button>
                 <button type="button" className="bstamp-share" onClick={open}>{t('badge_stamp_share')}</button>
               </>

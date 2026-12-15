@@ -3,7 +3,8 @@
 // never a toast elsewhere. No arrows, no "you're behind", no countdown.
 import { useCallback, useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { Header } from '../components/ui.jsx'
+import { Header, Icon } from '../components/ui.jsx'
+import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { accentClass } from '../components/LookParts.jsx'
 import { Skeleton, FriendNotice, JoinBoardsSheet } from '../components/FriendsParts.jsx'
@@ -34,16 +35,18 @@ function Row({ r, isMe, tab }) {
   const levelLine = r.level != null
     ? t('frd_level_rank', { n: r.level, rank: t(`rank_${rankOf(r.level).id}`) })
     : (isFriends ? null : t('board_level_hidden'))
+  const place = r.place ?? null
+  const medal = place >= 1 && place <= 3 ? ` m${place}` : ' mn'
   return (
-    <div className={`brd-row${isMe ? ' me' : ''}`}>
-      <span className="brd-place">{r.place ?? ''}</span>
-      <Avatar seed={r.id} size={40} className="frd-av" frame={isFriends ? r.look?.frame : null} />
+    <ChunkyCard className={`brd-row2${isMe ? ' me' : ''}`}>
+      <span className={`brd-medal${medal}`}>{place ?? ''}</span>
+      <Avatar seed={r.id} size={40} className="frd-av brd-av" frame={isFriends ? r.look?.frame : null} />
       <span className="frd-row-mid">
         <b className={isFriends ? accentClass(r.look?.accent) : undefined}>{r.name}{isMe && <span className="brd-you"> {t('board_you')}</span>}</b>
         {levelLine && <small>{levelLine}</small>}
       </span>
-      {isFriends && <span className="brd-xp">{t('board_xp', { xp: fmtN(r.xp, lang) })}</span>}
-    </div>
+      {isFriends && <span className="brd-val">{t('board_xp', { xp: fmtN(r.xp, lang) })}</span>}
+    </ChunkyCard>
   )
 }
 
@@ -107,9 +110,9 @@ export default function Boards({ tab: initialTab }) {
       <Header onBack={back} />
       <main className="screen">
         <h2 className="title">{t('board_title')}</h2>
-        <div className="brd-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'friends'} className={tab === 'friends' ? 'on' : ''} onClick={() => setTab('friends')}>{t('board_tab_friends')}</button>
-          <button type="button" role="tab" aria-selected={tab === 'global'} className={tab === 'global' ? 'on' : ''} onClick={() => setTab('global')}>{t('board_tab_global')}</button>
+        <div className="brd-tabs2" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'friends'} className={`brd-tab${tab === 'friends' ? ' on' : ''}`} onClick={() => setTab('friends')}><Icon name="users" size={18} stroke={2.2} />{t('board_tab_friends')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'global'} className={`brd-tab${tab === 'global' ? ' on' : ''}`} onClick={() => setTab('global')}><Icon name="chart" size={18} stroke={2.2} />{t('board_tab_global')}</button>
         </div>
 
         {!needFriends && !loading && <p className="brd-meta">{meta}</p>}
@@ -118,19 +121,19 @@ export default function Boards({ tab: initialTab }) {
         {err && <FriendNotice onRetry={() => load(tab)} />}
 
         {!loading && !err && needFriends && (
-          <section className="brd-need">
+          <ChunkyCard className="brd-need2">
             <b>{t('board_need_title')}</b>
             <p className="small">{data.friends === 1 ? t('board_need_sub_one') : data.friends === 0 ? t('board_need_sub_zero') : t('board_need_sub', { n: data.friends })}</p>
             <div className="frd-invite-btns">
-              <button type="button" className="btn" onClick={() => go('friends')}>{t('board_invite')}</button>
-              <button type="button" className="btn ghost" onClick={() => setTab('global')}>{t('board_see_global')}</button>
+              <ChunkyButton onClick={() => go('friends')}>{t('board_invite')}</ChunkyButton>
+              <ChunkyButton variant="secondary" onClick={() => setTab('global')}>{t('board_see_global')}</ChunkyButton>
             </div>
-          </section>
+          </ChunkyCard>
         )}
 
         {!loading && !err && !needFriends && (
           <>
-            <section className="brd-list">
+            <section className="brd-list2">
               {rows.map((r) => <Row key={r.id} r={r} isMe={r.id === myId} tab={tab} />)}
               {meRow && (
                 <>
@@ -139,19 +142,28 @@ export default function Boards({ tab: initialTab }) {
                 </>
               )}
             </section>
-            {hidden > 0 && <p className="brd-hidden">{hidden === 1 ? t('board_hidden_level_one') : t('board_hidden_level', { n: fmtN(hidden, lang) })}</p>}
+            {hidden > 0 && (
+              <ChunkyCard className="brd-note2">
+                <p>{hidden === 1 ? t('board_hidden_level_one') : t('board_hidden_level', { n: fmtN(hidden, lang) })}</p>
+              </ChunkyCard>
+            )}
           </>
         )}
 
-        <section className="brd-leave">
-          <div className="brd-sw-row">
-            <span className="frd-row-mid"><b>{t('board_sw_friends')}</b></span>
-            <button type="button" role="switch" aria-checked={Boolean(st?.friends)} aria-label={t('board_sw_friends')} className={`switch${st?.friends ? ' on' : ''}`} onClick={() => leave('friends', !st?.friends)}><i /></button>
-          </div>
-          <div className="brd-sw-row">
-            <span className="frd-row-mid"><b>{t('board_sw_global')}</b></span>
-            <button type="button" role="switch" aria-checked={Boolean(st?.global)} aria-label={t('board_sw_global')} className={`switch${st?.global ? ' on' : ''}`} onClick={() => leave('global', !st?.global)}><i /></button>
-          </div>
+        <section className="brd-boards2">
+          <h3 className="brd-boards-h">{t('board_yours')}</h3>
+          <ChunkyCard className="brd-sw-card">
+            <div className="brd-sw-row2">
+              <span className="v2tile t36 mint" aria-hidden="true"><Icon name="users" size={20} stroke={2.2} /></span>
+              <span className="frd-row-mid"><b>{t('board_sw_friends')}</b><small>{t('board_sw_friends_sub')}</small></span>
+              <button type="button" role="switch" aria-checked={Boolean(st?.friends)} aria-label={t('board_sw_friends')} className={`switch${st?.friends ? ' on' : ''}`} onClick={() => leave('friends', !st?.friends)}><i /></button>
+            </div>
+            <div className="brd-sw-row2">
+              <span className="v2tile t36 butter" aria-hidden="true"><Icon name="chart" size={20} stroke={2.2} /></span>
+              <span className="frd-row-mid"><b>{t('board_sw_global')}</b><small>{t('board_sw_global_sub')}</small></span>
+              <button type="button" role="switch" aria-checked={Boolean(st?.global)} aria-label={t('board_sw_global')} className={`switch${st?.global ? ' on' : ''}`} onClick={() => leave('global', !st?.global)}><i /></button>
+            </div>
+          </ChunkyCard>
         </section>
       </main>
     </>

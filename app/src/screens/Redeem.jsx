@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp, useBlockBack } from '../App.jsx'
 import { detailText, itemLabel, itemName } from '../lib/itemName.js'
 import { BrandLogo, ErrorBox, FieldError, Header, Icon, Notice } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard } from '../components/chunky.jsx'
 import { classify, lastLogText } from '../lib/errors.js'
 import { getGoal, savedNim, updateGoal } from '../lib/goals.js'
 import { goalVersion } from '../lib/version.js'
@@ -35,7 +36,7 @@ const clearPayLock = (goalId) => { try { if (readPayLock(goalId)) localStorage.r
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''))
 
 export default function Redeem({ goalId }) {
-  const { t, lang, address, prices, refreshBalance, back, go, reset, toast } = useApp()
+  const { t, lang, address, prices, refreshBalance, back, go, reset, toast, refreshing } = useApp()
   const gate = useSwitchGate(address) // Switch pool (v1.9): the purchase's first step is paused while a switch is on
   const goal = getGoal(address, goalId)
   const item = goal && findItem(goal.itemId)
@@ -210,9 +211,9 @@ export default function Redeem({ goalId }) {
   return (
     <>
       <Header onBack={back} />
-      <main className="screen">
+      <main className={`screen${!unavailable ? ' gd-has-bar' : ''}`}>
         {apiMode && !unavailable ? (
-          <h2 className="title pay-title"><span className="pay-title-1">{t('redeem_title1')}</span><span className="pay-title-2">{itemName(t, goal)}</span></h2>
+          <h2 className="title pay-title"><span className="pay-title-1">{t('redeem_title1')}</span>{' '}<span className="pay-title-2">{itemName(t, goal)}</span></h2>
         ) : (
           <h2 className="title">{t('redeem_title', { name: itemName(t, goal) })}</h2>
         )}
@@ -221,84 +222,86 @@ export default function Redeem({ goalId }) {
           <CardIssue goal={goal} force />
         ) : apiMode ? (
           <>
-            {/* Steps: 1 Receipt until an order exists, 2 Pay once it does (and while locked or expired). */}
-            <ol className="pay-steps" aria-hidden="true">
+            {/* Steps: 1 Receipt until an order exists, 2 Pay once it does (and while locked or expired). The last node
+                (Your code) is butter with the gift until it is done. Same step logic as before, display only. */}
+            <ol className="pay2-path" aria-hidden="true">
               {[t('redeem_step_receipt'), t('redeem_step_pay'), t('redeem_step_code')].map((label, i) => {
                 const n = i + 1
                 const current = order ? 2 : 1
                 const state = n < current ? 'done' : n === current ? 'now' : 'next'
+                const code = n === 3 && state !== 'done'
                 return (
-                  <li key={n} className={`pay-step ${state}`}>
-                    <span className="pay-step-n">{state === 'done' ? <Icon name="check" size={14} /> : n}</span>
-                    <span className="pay-step-l">{label}</span>
+                  <li key={n} className={`pay2-step is-${state}${code ? ' is-code' : ''}`}>
+                    <span className="pay2-node">{state === 'done' ? <Icon name="check" size={20} stroke={3} /> : code ? <Icon name="gift" size={18} stroke={2.4} /> : n}</span>
+                    <span className="pay2-lab">{label}</span>
                   </li>
                 )
               })}
             </ol>
 
             {/* The card, its price, and Change card (hidden while a payment is locked). */}
-            <section className="card pay-card">
-              <div className="pay-card-row">
+            <ChunkyCard as="section" className="pay2-card">
+              <div className="pay2-card-row">
                 {(() => {
                   const brand = goalBrand(goal)
                   const name = (goal.brandName || brand.name || '').replace(/ gift card$/i, '')
                   return (
-                    <div className="pay-brand">
-                      <BrandLogo brand={brand} className="pay-logo" />
-                      <div className="pay-brand-txt">
-                        <b className="pay-brand-name">{name}</b>
-                        <span className="pay-brand-sub">{detailText(t, goal)} · {t(`region_${goalVersion(goal).region}`)}</span>
+                    <div className="pay2-brand">
+                      <BrandLogo brand={brand} className="pay2-logo" />
+                      <div className="pay2-brand-txt">
+                        <b className="pay2-brand-name">{name}</b>
+                        <span className="pay2-brand-sub">{detailText(t, goal)} · {t(`region_${goalVersion(goal).region}`)}</span>
                       </div>
                     </div>
                   )
                 })()}
-                <div className="pay-card-right">
-                  <b className="pay-price">{fmtUsd(orderUsd ?? goal.usd, lang)} USD</b>
-                  {!locked && <button type="button" className="pay-change" onClick={() => go('catalog', { changeFor: goal.id })}>{t('avail_change')}</button>}
+                <div className="pay2-card-right">
+                  <b className="pay2-price">{fmtUsd(orderUsd ?? goal.usd, lang)} USD</b>
+                  {!locked && <ChunkyButton variant="secondary" className="pay2-change" onClick={() => go('catalog', { changeFor: goal.id })}>{t('avail_change')}</ChunkyButton>}
                 </div>
               </div>
-            </section>
+            </ChunkyCard>
 
-            {/* Step 1: the email for the receipt. */}
+            {/* Step 1: the email for the receipt. The section title sits outside the field. */}
             {!order && (
-              <section className="card pay-email-card">
-                <label htmlFor="email" className="pay-field-label">{t('redeem_email')}</label>
-                <div className="pay-email">
-                  <svg className="pay-email-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
+              <>
+                <label htmlFor="email" className="pay2-sec-h">{t('redeem_email')}</label>
+                <div className="pay2-email">
+                  <svg className="pay2-email-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
                   <input id="email" className={`email${emailTouched && emailBad ? ' bad' : ''}`} type="email" inputMode="email" autoComplete="email" value={email}
                     aria-invalid={emailTouched && emailBad} aria-describedby={emailTouched && emailBad ? 'email-err' : undefined}
                     onChange={(e) => setEmail(e.target.value)} onBlur={() => setEmailTouched(true)} placeholder="you@example.com" />
                 </div>
                 {emailTouched && emailBad && <div id="email-err"><FieldError>{t('redeem_email_bad')}</FieldError></div>}
-                <p className="small pay-email-why">{t('redeem_email_why')}</p>
-              </section>
+                <p className="pay2-email-why">{t('redeem_email_why')}</p>
+              </>
             )}
 
-            {/* Step 2: You pay. One total, where it comes from, and the price lock. */}
+            {/* Step 2: You pay. One total, where it comes from in the inner-list style, and the price lock. */}
             {order?.invoice && !expired && (
-              <section className="card pay-you">
-                <div className="pay-total">
-                  <span className="pay-total-main"><b>{payNim != null ? fmtNim(payNim, lang) : '—'}</b><span className="pay-total-unit">NIM</span></span>
+              <ChunkyCard as="section" className="pay2-you">
+                <div className="pay2-total">
+                  <span className="pay2-total-main"><b>{payNim != null ? fmtNim(payNim, lang) : '—'}</b><span className="pay2-total-unit">NIM</span></span>
                   {payNim != null && (() => {
                     const fiat = prices?.live ? pickFiat(prices.rates, effectiveCurrency(host.fiat())) : null
                     const approx = fmtFiatValue(payNim, fiat, lang)
-                    return approx ? <span className="pay-approx">≈ {approx}</span> : null
+                    return approx ? <span className="pay2-approx">≈ {approx}</span> : null
                   })()}
                 </div>
-                <div className="pay-rows">
-                  <div className="pay-row"><span>{t('redeem_row_price')}</span><b>{fmtUsd(invoiceUsd ?? orderUsd ?? goal.usd, lang)} USD</b></div>
-                  {payNim != null && <div className="pay-row"><span>{t('redeem_row_saved')}</span><b>{fmtNim(Math.min(saved, payNim), lang)} NIM</b></div>}
-                  {priceUp && <div className="pay-row extra"><span>{t('redeem_row_wallet')}</span><b>+{fmtNim(payNim - saved, lang)} NIM</b></div>}
-                  <div className="pay-row receipt"><span>{t('redeem_row_receipt')}</span><b>{email}</b></div>
+                <div className="pay2-rows">
+                  <div><span>{t('redeem_row_price')}</span><b>{fmtUsd(invoiceUsd ?? orderUsd ?? goal.usd, lang)} USD</b></div>
+                  {payNim != null && <div><span>{t('redeem_row_saved')}</span><b>{fmtNim(Math.min(saved, payNim), lang)} NIM</b></div>}
+                  {priceUp && <div className="extra"><span>{t('redeem_row_wallet')}</span><b>+{fmtNim(payNim - saved, lang)} NIM</b></div>}
+                  <div className="receipt"><span>{t('redeem_row_receipt')}</span><b>{email}</b></div>
                 </div>
-                {priceUp && <p className="pay-moved">{t('redeem_price_moved')}</p>}
+                {priceUp && <p className="pay2-moved">{t('redeem_price_moved')}</p>}
                 {left != null && (
-                  <p className="pay-lock">
-                    <svg className="pay-lock-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></svg>
+                  <p className="pay2-lock">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></svg>
                     <span className="countdown">{t('redeem_expires', { time: mmss(left) })}</span>
                   </p>
                 )}
-              </section>
+              </ChunkyCard>
             )}
             {expired && <Notice tone="info" title={t('err_PAY_EXPIRED_title')} sub={t('err_PAY_EXPIRED_sub')} safe={t('safe_nothingCharged')} />}
           </>
@@ -352,8 +355,11 @@ export default function Redeem({ goalId }) {
                 <p className="ct-band-sub">{t('ct_pay_short_sub')}</p>
               </div>
             )}
-            {order?.invoice && !expired && <p className="pay-note"><Icon name="info" size={18} /><span>{t('redeem_pay_nim')}</span></p>}
-            <p className="pay-note"><Icon name="shield" size={18} /><span>{t('redeem_source')}</span></p>
+            {order?.invoice && !expired && <p className="pay2-note"><Icon name="info" size={18} /><span>{t('redeem_pay_nim')}</span></p>}
+            <div className="pay2-trust">
+              <span className="pay2-trust-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>
+              <p>{t('redeem_source')}</p>
+            </div>
           </>
         ) : !unavailable ? (
           <>
@@ -378,18 +384,20 @@ export default function Redeem({ goalId }) {
         ) : null}
 
         {gate.paused && !unavailable && <SwitchPausedNotice gate={gate} which="other" />}
-        {!unavailable && <div className="bottom">
-          {expired ? (
-            <button type="button" className="btn" disabled={busy} onClick={() => { setOrder(null); setLeft(null) }}>{t('err_PAY_EXPIRED_cta')}</button>
-          ) : apiMode && !order ? (
-            <button type="button" className="btn" disabled={busy || emailBad || gate.paused} onClick={getInvoice}>{busy ? t('loading_short') : t('redeem_continue')}</button>
-          ) : (
-            <button type="button" className="btn" disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused} onClick={pay}>
-              {busy ? t('redeem_paying') : locked ? t('err_PAY_UNKNOWN_cta') : apiMode ? t('redeem_pay_btn', { nim: fmtNim(payNim, lang) }) : t('redeem_pay')}
-            </button>
-          )}
-        </div>}
       </main>
+      {/* Dibs 2.0 part 18: the main button in a fixed bottom bar (reusing the Goal details bar, so the toast lifts above
+          it). Same label per step, same disabled expression and onClick as before; only the element changed. */}
+      {!unavailable && <div className="gd-bar">
+        {expired ? (
+          <ChunkyButton variant="primary" size={56} className="gd-bar-btn pay2-btn" disabled={busy} onClick={() => { setOrder(null); setLeft(null) }}>{t('err_PAY_EXPIRED_cta')}</ChunkyButton>
+        ) : apiMode && !order ? (
+          <ChunkyButton variant="primary" size={56} className="gd-bar-btn pay2-btn" disabled={busy || emailBad || gate.paused || refreshing} onClick={getInvoice}>{busy ? t('loading_short') : t('redeem_continue')}</ChunkyButton>
+        ) : (
+          <ChunkyButton variant="primary" size={56} className="gd-bar-btn pay2-btn" disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused || refreshing} onClick={pay}>
+            {busy ? t('redeem_paying') : locked ? t('err_PAY_UNKNOWN_cta') : apiMode ? t('redeem_pay_btn', { nim: fmtNim(payNim, lang) }) : t('redeem_pay')}
+          </ChunkyButton>
+        )}
+      </div>}
     </>
   )
 }

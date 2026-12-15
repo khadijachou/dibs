@@ -2,9 +2,12 @@
 // their grid (My look), and the rank-reached sheet. Display only: nothing here pays NIM or grants XP.
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { Sheet, Ring } from './ui.jsx'
+import { Sheet, Ring, Icon } from './ui.jsx'
+import { ChunkyCard, ChunkyButton } from './chunky.jsx'
+import { Dib } from './Dib.jsx'
 import { Avatar, FrameRing } from './Avatar.jsx'
 import { StyleRing } from './GoalRing.jsx'
+import { RANKS } from '../lib/xp.js'
 import { KINDS, getLook, isUnlocked, levelFor, LOOK_EVENT } from '../lib/looks.js'
 import { LEVEL_BANNERS, isUnlocked as bannerUnlocked, bannerForRank } from '../lib/giftBanners.js'
 import GiftBanner from './GiftBanner.jsx'
@@ -63,44 +66,61 @@ function LookTile({ kind, entry, equipped, locked, t, onPick }) {
       onClick={click} aria-pressed={equipped} aria-disabled={locked || undefined}>
       <span className="lk-sw-wrap">
         <Swatch kind={kind} id={entry.id} />
-        {equipped && <span className="lk-check" aria-hidden="true">✓</span>}
       </span>
       <span className="lk-tile-name">{lookName(t, kind, entry.id)}</span>
       {locked && <span className="lk-tile-lock">{LOCK}{t('level_n', { n: levelFor(kind, entry.id) })}</span>}
+      {/* Dibs 2.0 part 22: the check sits top right of the whole tile (grid overflow visible so it is never clipped). */}
+      {equipped && <span className="lk-check" aria-hidden="true">✓</span>}
     </button>
   )
 }
 
-// A card for one kind: a 3-by-2 grid of tiles (My look).
+// A card for one kind: a 30 px icon tile + heading, then a 3-column grid of chunky tiles (My look, Dibs 2.0 part 22).
+const KIND_HEAD = { accent: { icon: 'sparkle', tone: 'coral' }, frame: { icon: 'users', tone: 'mint' }, ring: { icon: 'flag', tone: 'butter' } }
 export function LookGrid({ kind, level, look, t, onPick }) {
+  const head = KIND_HEAD[kind]
   return (
-    <section className="card lk-card">
-      <h3>{t(`look_${kind}`)}</h3>
+    <ChunkyCard className="card lk-card">
+      <div className="lk-card-head">
+        <span className={`v2tile t30 ${head.tone}`} aria-hidden="true"><Icon name={head.icon} size={17} stroke={2.3} /></span>
+        <h3>{t(`look_${kind}`)}</h3>
+      </div>
       <div className="lk-grid">
         {KINDS[kind].map((e) => (
           <LookTile key={e.id} kind={kind} entry={e} equipped={look[kind] === e.id}
             locked={!isUnlocked(kind, e.id, level)} t={t} onPick={onPick} />
         ))}
       </div>
-    </section>
+    </ChunkyCard>
   )
 }
 
 // ---- the rank-reached sheet ---------------------------------------------------------------------------------
 // Shown once when the user reaches a new rank (App.jsx). The avatar in the new frame, the new rank, three rows, and a
 // button into My look. Nothing is equipped automatically.
+// Dibs 2.0 part 27b: Dib cheers over the kicker and rank name, the part 22 rank path shows all six ranks as two rows of
+// three with the reached rank highlighted (coral node with a ring), the unlocks sit in a ChunkyCard, and the CTA is a
+// ChunkyButton. Same text (kicker, rank name, unlock rows, gift banner, look_choose, look_later) and handlers.
 export function RankSheet({ level, rank, onChoose, onClose }) {
-  const { t, walletAddress } = useApp()
+  const { t } = useApp()
   const rows = [['accent', 'look_accent_sub'], ['frame', 'look_frame_sub'], ['ring', 'look_ring_sub']]
   const gb = bannerForRank(rank) // the gift banner this rank unlocks (lib/giftBanners.js), or null for starter
   return (
     <Sheet label={t(`rank_${rank}`)} onClose={onClose}>
       <div className="lk-rank-head">
-        <Avatar address={walletAddress} size={80} frame={rank} />
+        <Dib pose="cheer" size={96} className="lk-rank-dib" />
         <span className="lk-rank-kicker">{t('look_new_rank', { n: level })}</span>
         <h3>{t(`rank_${rank}`)}</h3>
       </div>
-      <ul className="lk-rank-rows">
+      <ol className="lk-rankpath" aria-hidden="true">
+        {RANKS.map((r) => (
+          <li key={r.id} className={`lk-rankpath-node${level >= r.level ? ' on' : ''}${r.id === rank ? ' is-new' : ''}`}>
+            <span className="lk-rankpath-dot">{r.level}</span>
+            <span className="lk-rankpath-name">{t(`rank_${r.id}`)}</span>
+          </li>
+        ))}
+      </ol>
+      <ChunkyCard as="ul" className="lk-rank-rows">
         {rows.map(([kind, sub]) => (
           <li key={kind}>
             <span className="lk-rank-ic">{idsForRank(kind, rank).map((id) => <Swatch key={id} kind={kind} id={id} size={38} />)}</span>
@@ -113,8 +133,8 @@ export function RankSheet({ level, rank, onChoose, onClose }) {
             <span className="lk-rank-tx"><b>{t('gb_new', { line: t(gb.line) })}</b><small>{t('gb_list_sub')}</small></span>
           </li>
         )}
-      </ul>
-      <button type="button" className="btn" onClick={onChoose}>{t('look_choose')}</button>
+      </ChunkyCard>
+      <ChunkyButton variant="primary" size={56} onClick={onChoose}>{t('look_choose')}</ChunkyButton>
       <p className="frd-note lk-rank-later">{t('look_later')}</p>
     </Sheet>
   )
@@ -131,10 +151,12 @@ export function GiftBannerSheet({ level, onClose }) {
         {LEVEL_BANNERS.map((b) => {
           const unlocked = bannerUnlocked(b.id, level)
           return (
-            <li key={b.id} className={`gb-list-row${unlocked ? '' : ' locked'}`}>
-              <span className="gb-list-art"><GiftBanner banner={b.id} thumb /></span>
+            <li key={b.id} className={`gb-row${unlocked ? '' : ' locked'}`}>
+              <span className="gb-row-art"><GiftBanner banner={b.id} thumb /></span>
               <span className="frd-row-mid"><b>{t(b.line)}</b><small>{t('gb_lv', { n: b.level })}</small></span>
-              <span className={`frd-pill ${unlocked ? 'gb-pill-ok' : 'gb-pill-lock'}`}>{t(unlocked ? 'gb_unlocked' : 'gb_locked')}</span>
+              {unlocked
+                ? <span className="gb-ok"><Icon name="check" size={13} stroke={2.8} />{t('gb_unlocked')}</span>
+                : <span className="lk-tile-lock gb-lock">{LOCK}{t('level_n', { n: b.level })}</span>}
             </li>
           )
         })}

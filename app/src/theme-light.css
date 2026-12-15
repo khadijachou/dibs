@@ -43,10 +43,7 @@
 :where(:root[data-theme="light"]) .goal-dot.behind { background: #d99a0b; }
 /* v1.11: two or more weeks reads "to catch up" in butter, like one week (no red on the pace dot). */
 :where(:root[data-theme="light"]) .goal-dot.late { background: #d99a0b; }
-/* Pay screen (v1.2.2): the butter "from your wallet" text and the small coral step number need the
-   readable light shades (butter -> #906607, coral -> #cc3316); the large coral title keeps #E8482A. */
-:where(:root[data-theme="light"]) .pay-row.extra > b, :where(:root[data-theme="light"]) .pay-moved { color: #906607; }
-:where(:root[data-theme="light"]) .pay-step.now .pay-step-n { color: #cc3316; box-shadow: inset 0 0 0 1.5px #cc3316; }
+/* Pay screen light overrides moved to chunky.css (Dibs 2.0 part 18, pay2-* classes). */
 
 /* ---- Ready states: rings and boxes in the ring colours, their text in the text shades ---- */
 :where(:root[data-theme="light"]) .ready-covered { --rs: #15896a; --rs-soft: rgba(21, 137, 106, .08); --rs-line: rgba(21, 137, 106, .35); }
@@ -92,7 +89,7 @@
 :where(:root[data-theme="light"]) .hero .weeks .d.last { background: #e9e1d6; }
 :where(:root[data-theme="light"]) .prof-hero { border: 1px solid rgba(35, 33, 43, .08); background: radial-gradient(120% 140% at 100% 0%, rgba(232, 72, 42, .12), transparent 60%), linear-gradient(160deg, #ffffff, #fbf6ef); box-shadow: 0 24px 48px rgba(35, 33, 43, .10); }
 :where(:root[data-theme="light"]) .stats-card { background: linear-gradient(160deg, #eef8f3, #ffffff); border: 1px solid #cfe9de; }
-:where(:root[data-theme="light"]) .splash { background: radial-gradient(90% 55% at 50% 32%, #fde3dc 0%, #fbf6ef 72%); }
+/* The splash is one coral screen in both themes (Dibs 2.0); the exit blends into var(--ground), which light redefines. */
 :where(:root[data-theme="light"]) .intro-bg { background: radial-gradient(90% 60% at 50% 30%, #fde3dc 0%, #fbf6ef 70%); }
 
 /* ---- Buttons, pills, chips ---- */
@@ -112,18 +109,16 @@
 :where(:root[data-theme="light"]) .btn.mint { box-shadow: 0 10px 24px rgba(21, 137, 106, .22); }
 :where(:root[data-theme="light"]) .pill { border-color: var(--line); }
 :where(:root[data-theme="light"]) .pill.on { background: #fff1ea; }
-:where(:root[data-theme="light"]) .cat { color: var(--muted); }
-:where(:root[data-theme="light"]) .cat.on { background: #23212b; color: #ffffff; border-color: #23212b; } /* active filter chip */
 :where(:root[data-theme="light"]) .chip, :where(:root[data-theme="light"]) .on-ink .chip { background: var(--card); border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .chip.sk::after { background: #e9e1d6; }
-:where(:root[data-theme="light"]) .nbtn { background: var(--card); border-color: var(--line); }
-:where(:root[data-theme="light"]) .nbtn.pri { background: #23212b; color: #ffffff; border-color: #23212b; }
+:where(:root[data-theme="light"]) .bal-sk::after { background: #e9e1d6; }
+/* Notice / toast light values moved to chunky.css (part 14), keyed on the tonal tokens there. */
 :where(:root[data-theme="light"]) .lang-seg { border: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .lang-seg button.on { background: #23212b; color: #ffffff; }
-:where(:root[data-theme="light"]) .lang-pop { border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(35, 33, 43, .12); }
+/* Dibs 2.0 part 12 More: the X tile is an ink tile with the cream glyph in light (cream tile in dark); Rewards keeps its gold tint. */
+:where(:root[data-theme="light"]) .m2-ink { background: #23212b; color: #fff6ec; box-shadow: 0 2px 0 #000; }
+:where(:root[data-theme="light"]) .m2-card.m2-reward { border-color: rgba(217, 154, 11, .45); box-shadow: 0 4px 0 rgba(217, 154, 11, .45); background: linear-gradient(150deg, rgba(255, 201, 77, .26), rgba(255, 201, 77, .06) 70%), var(--card); }
 :where(:root[data-theme="light"]) .more-btn { border: 1px solid var(--line); background: var(--card); }
 :where(:root[data-theme="light"]) .stamp { box-shadow: 0 30px 80px rgba(232, 72, 42, .30); }
-:where(:root[data-theme="light"]) .tab-pill { background: rgba(232, 72, 42, .12); }
 
 /* ---- Switches: white knob, light track, mint on ---- */
 :where(:root[data-theme="light"]) .switch { background: #e9e1d6; }
@@ -137,12 +132,12 @@
 :where(:root[data-theme="light"]) input.email, :where(:root[data-theme="light"]) textarea.invoice { border-color: var(--line); }
 :where(:root[data-theme="light"]) .screen > .bottom { background: linear-gradient(rgba(251, 246, 239, 0), var(--ground) 14px); }
 :where(:root[data-theme="light"]) .acc-row, :where(:root[data-theme="light"]) .sheet-row, :where(:root[data-theme="light"]) .name-input { border: 1.5px solid var(--line); }
-:where(:root[data-theme="light"]) .empty-row, :where(:root[data-theme="light"]) .timeline, :where(:root[data-theme="light"]) .faq,
+:where(:root[data-theme="light"]) .empty-row, :where(:root[data-theme="light"]) .faq,
 :where(:root[data-theme="light"]) .set-row, :where(:root[data-theme="light"]) .help-card, :where(:root[data-theme="light"]) .prof-tile,
-:where(:root[data-theme="light"]) .consent-card, :where(:root[data-theme="light"]) .numbers-card, :where(:root[data-theme="light"]) .cat-search,
+:where(:root[data-theme="light"]) .consent-card, :where(:root[data-theme="light"]) .numbers-card,
 :where(:root[data-theme="light"]) .hiw-panel, :where(:root[data-theme="light"]) .wk-card, :where(:root[data-theme="light"]) .facts > div,
 :where(:root[data-theme="light"]) .ranks-list li { border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .stake-facts, :where(:root[data-theme="light"]) .cat-source, :where(:root[data-theme="light"]) .wk-next { border-top: 1px solid var(--line); }
+:where(:root[data-theme="light"]) .stake-facts, :where(:root[data-theme="light"]) .wk-next { border-top: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .pstats-row { border-top: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .lvl-how { border-top: 1px solid rgba(35, 33, 43, .08); }
 :where(:root[data-theme="light"]) .cat-search:focus-within { border-color: #b9b1a5; }
@@ -161,22 +156,10 @@
 :where(:root[data-theme="light"]) .name-clear { background: #e9e1d6; }
 :where(:root[data-theme="light"]) .avatar-ph { background: #e9e1d6; }
 :where(:root[data-theme="light"]) .avatar img { filter: drop-shadow(0 6px 14px rgba(35, 33, 43, .18)); }
-:where(:root[data-theme="light"]) .fc { background: linear-gradient(145deg, #ffffff, #fbf4ec); box-shadow: 0 18px 36px rgba(35, 33, 43, .12); border: 1px solid rgba(35, 33, 43, .08); color: #23212b; }
-:where(:root[data-theme="light"]) .fc::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; border-radius: 18px 0 0 18px; background: var(--edge); z-index: 2; }
-:where(:root[data-theme="light"]) .fc::after { background: linear-gradient(115deg, rgba(255, 255, 255, .7) 0%, transparent 42%); }
-:where(:root[data-theme="light"]) .fc b { color: #23212b; }
-:where(:root[data-theme="light"]) .fc span { color: #6b6575; }
-:where(:root[data-theme="light"]) .fc-kind { color: #8a8594; }
-:where(:root[data-theme="light"]) .splash-tag .last { color: #a87400; } /* dark butter: readable on the light splash */
-:where(:root[data-theme="light"]) .splash-ver,
-:where(:root[data-theme="light"]) .splash-dot { color: #8a8594; }
 :where(:root[data-theme="light"]) .ob-dots i { background: #e0d7cb; }
 :where(:root[data-theme="light"]) .ob-trust { border: 1px solid var(--line); color: var(--cream); }
 :where(:root[data-theme="light"]) .cdots i { background: #d9d0c3; }
 :where(:root[data-theme="light"]) .cat-source .cat-source-legal { color: var(--muted); }
-/* Plan facts card (v1.0.9): line colour, and the clock in the yellow text shade on the soft butter (mint uses the variables). */
-:where(:root[data-theme="light"]) .plan-facts, :where(:root[data-theme="light"]) .pf-row + .pf-row { border-color: var(--line); }
-:where(:root[data-theme="light"]) .pf-ico.wait { background: var(--gold-soft); color: #906607; }
 :where(:root[data-theme="light"]) .news-rel::before { background: #e3dacd; }
 :where(:root[data-theme="light"]) .news-rel::after { background: #bdb4c2; }
 :where(:root[data-theme="light"]) .news-rel.latest::after { background: #e8482a; box-shadow: 0 0 0 3px rgba(232, 72, 42, .16); }
@@ -192,32 +175,26 @@
 
 /* ---- Sheets, overlays, tab bar ---- */
 :where(:root[data-theme="light"]) .sheet-bg { background: rgba(35, 33, 43, .38); }
-:where(:root[data-theme="light"]) .sheet { background: var(--card); border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .sheet-grab { background: #d9d0c3; }
+:where(:root[data-theme="light"]) .sheet { --chunk-edge: #e6dccf; --chunk-track: #efe6da; background: var(--card); border: 2px solid var(--chunk-edge); border-bottom: 0; }
 :where(:root[data-theme="light"]) .sheet-row.pick-goal.on { background: #fff1ea; }
 :where(:root[data-theme="light"]) .sheet-row .radio { border: 2px solid #b9b1a5; }
 :where(:root[data-theme="light"]) .sheet-row.on .radio { box-shadow: inset 0 0 0 4px #fff1ea; }
 :where(:root[data-theme="light"]) .bs-facts > div, :where(:root[data-theme="light"]) .bs-val { background: var(--card-2); border: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .bs-acts { background: var(--card); border-top: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .tabbar { background: rgba(255, 255, 255, .94); border-top: 1px solid var(--line); }
-:where(:root[data-theme="light"]) .tab:active { background: #f1ebe3; }
-:where(:root[data-theme="light"]) .wb { background: rgba(251, 246, 239, .62); }
-@media (prefers-reduced-motion: reduce) { :where(:root[data-theme="light"]) .wb { background: rgba(251, 246, 239, .9); } }
-:where(:root[data-theme="light"]) .wb-kept { color: #906607; }
+:where(:root[data-theme="light"]) .bs-acts { background: var(--card); border-top: 2px solid var(--chunk-edge); }
+/* Dibs 2.0 part 21: the Card sheet choice buttons and in-store note in light. */
+:where(:root[data-theme="light"]) .bs2-choice small { color: #15896a; }
+:where(:root[data-theme="light"]) .bs2-choice.on { background: #fff1ea; }
+:where(:root[data-theme="light"]) .bs2-note.instore { color: #a86a00; }
 /* Reward moment (v1.10.3): a cream veil, the card pale mint to white, the amount #137b5f, leaves #15896A and a darker butter. */
 :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .62); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .92); } }
-:where(:root[data-theme="light"]) .po-m-card { background: linear-gradient(#e7f5ef, #ffffff 46%); border-color: #d9e7e1; box-shadow: 0 24px 60px rgba(35, 33, 43, .18); }
-:where(:root[data-theme="light"]) .po-m-amount, :where(:root[data-theme="light"]) .po-m-amount small { color: #137b5f; }
+:where(:root[data-theme="light"]) .po-m-card { background: var(--card); border-color: var(--chunk-edge); box-shadow: 0 6px 0 var(--chunk-edge); }
+:where(:root[data-theme="light"]) .po-m-amount, :where(:root[data-theme="light"]) .po-m-amount small { color: #15896A; }
 :where(:root[data-theme="light"]) .po-m-chip { background: rgba(21, 137, 106, .14); color: #137b5f; }
 :where(:root[data-theme="light"]) .po-m-line { color: #5c5866; }
-:where(:root[data-theme="light"]) .po-m-leaf-mint path { fill: #15896A; }
-:where(:root[data-theme="light"]) .po-m-leaf-butter path { fill: #e0a62c; }
-:where(:root[data-theme="light"]) .po-m-acts .btn:focus-visible { outline-color: #23212b; }
-:where(:root[data-theme="light"]) .wb-status { color: var(--cream); }
+:where(:root[data-theme="light"]) .po-m-acts .chunk-btn:focus-visible { outline-color: #23212b; }
 :where(:root[data-theme="light"]) .hiw { background: rgba(35, 33, 43, .38); }
 :where(:root[data-theme="light"]) .hiw-card { background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(35, 33, 43, .16); }
-:where(:root[data-theme="light"]) .toast { background: var(--teal-soft); color: var(--cream); border: 1px solid #bfe3d4; box-shadow: 0 16px 40px rgba(35, 33, 43, .12); }
 html.is-fullscreen:where([data-theme="light"]) body::before { background: linear-gradient(var(--ground) 0, var(--ground) var(--fs-inset), rgba(251, 246, 239, 0) 100%); }
 
 /* ---- Notices and bands ---- */
@@ -225,14 +202,7 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .band-warn { background: #fff1d6; color: #906607; }
 :where(:root[data-theme="light"]) .band-warn .goal-dot { border-color: #fff1d6; }
 :where(:root[data-theme="light"]) .err { color: var(--red); }
-:where(:root[data-theme="light"]) .n-info, :where(:root[data-theme="light"]) .n-wait { border-color: var(--line); }
-:where(:root[data-theme="light"]) .n-info .ic { background: #efe8de; }
-:where(:root[data-theme="light"]) .n-stop { border-color: #f3c2b9; }
-:where(:root[data-theme="light"]) .n-stop .ns { color: var(--red); }
-:where(:root[data-theme="light"]) .n-ok { border-color: #bfe3d4; }
-:where(:root[data-theme="light"]) .n-ok .ns { color: var(--teal); }
-:where(:root[data-theme="light"]) .notice .safe.g { background: var(--teal-soft); color: var(--teal); }
-:where(:root[data-theme="light"]) .notice .safe.r { background: var(--red-soft); color: var(--red); border-color: #f3c2b9; }
+/* Notice tones and the safe line are themed via the tonal tokens in chunky.css (part 14). */
 :where(:root[data-theme="light"]) .ms-line { background: rgba(217, 154, 11, .10); border: 1px solid rgba(217, 154, 11, .30); }
 
 /* ---- Goal status, plan, weeks ---- */
@@ -251,6 +221,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .bsheet-head p, :where(:root[data-theme="light"]) .bsheet-locked,
 :where(:root[data-theme="light"]) .bcell.locked span, :where(:root[data-theme="light"]) .rw-state,
 :where(:root[data-theme="light"]) .rw-note { color: var(--muted); }
+/* The badge medal glow reads a touch stronger on the cream page (Dibs 2.0 part 27a). */
+:where(:root[data-theme="light"]) .bsheet-medal { filter: drop-shadow(0 7px 18px color-mix(in srgb, var(--glow, transparent) 60%, transparent)); }
 :where(:root[data-theme="light"]) .rw-state.wait, :where(:root[data-theme="light"]) .rw-steps, :where(:root[data-theme="light"]) .quest-text { color: var(--cream); }
 :where(:root[data-theme="light"]) .rw-claim { background: #15896A; }
 /* Claim banner: butter at 45 % fades on the light page, so the border takes the yellow shade; the pill stays butter with ink text. */
@@ -275,6 +247,10 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .bj-offer-head b { color: var(--navy); }
 :where(:root[data-theme="light"]) .pstats { border: 1px solid var(--line); background-image: radial-gradient(110% 120% at 100% 0%, rgba(232, 72, 42, .08), transparent 60%); }
 :where(:root[data-theme="light"]) .lvl-card { border: 1px solid var(--line); background-image: radial-gradient(90% 120% at 0% 0%, rgba(232, 72, 42, .07), transparent 60%); }
+/* Dibs 2.0 part 6a: the identity band is warm cream in light; the View-as pill takes ink text on it (the chunky tiles
+   and cards theme through the --chunk-* vars, so they need nothing here). */
+:where(:root[data-theme="light"]) .prof-id2-band { background-color: #FFE3D8; }
+:where(:root[data-theme="light"]) .prof-id2-viewas { color: #7a2a1a; border-color: rgba(176, 42, 16, .3); background: rgba(255, 255, 255, .55); }
 /* Grouped cards (layout B): white with the warm #E6DCCF border, dividers in the same tone; titles stay ink by default. */
 :where(:root[data-theme="light"]) .prof-group { background: #fff; border-color: #E6DCCF; }
 :where(:root[data-theme="light"]) .prof-group .frd-prof-row + .frd-prof-row { border-top-color: #E6DCCF; }
@@ -299,6 +275,11 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .xp-pill.dq-xp.done { color: var(--teal); background: rgba(21, 137, 106, .12); }
 :where(:root[data-theme="light"]) .dq-card.full { border: 1px solid rgba(217, 154, 11, .5); background: radial-gradient(120% 120% at 0% 0%, #fff3d6, #ffffff 55%); }
 :where(:root[data-theme="light"]) .dq-names { border-top-color: rgba(217, 154, 11, .3); }
+/* Dibs 2.0 part 7b: the butter gift reward tile fades on white, so it takes the deeper yellow shade (the done tile stays
+   mint); the "+{xp}" caption under it goes gold, mint once done. The chunky cards and tiles theme through the vars. */
+:where(:root[data-theme="light"]) .q3-gift { background: #FFF1D6; border-color: #F3D98E; color: #906607; }
+:where(:root[data-theme="light"]) .q3-xp { color: #B58400; }
+:where(:root[data-theme="light"]) .q3-xp.done { color: #15896A; }
 
 /* ---- Brand surfaces keep their colours; only their shadows get lighter on a light ground ---- */
 :where(:root[data-theme="light"]) .codecard .face.b { box-shadow: 0 30px 60px rgba(35, 33, 43, .20); }
@@ -310,17 +291,19 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .ob-win span { color: #5d5868; }
 /* Avatars on slide 4: white rings so they read on the cream ground */
 :where(:root[data-theme="light"]) .if-av .avatar { box-shadow: 0 0 0 3px #fff, 0 8px 18px rgba(35, 33, 43, .2); }
-:where(:root[data-theme="light"]) .gtile { box-shadow: 0 10px 24px rgba(35, 33, 43, .18), inset 0 1px 0 rgba(255, 255, 255, .12); }
-:where(:root[data-theme="light"]) .bs-card { box-shadow: 0 18px 40px rgba(35, 33, 43, .20); }
-:where(:root[data-theme="light"]) .bstamp { box-shadow: 0 14px 36px rgba(35, 33, 43, .20); }
+:where(:root[data-theme="light"]) .gtile { box-shadow: 0 5px 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); }
+:where(:root[data-theme="light"]) .gtile:active { box-shadow: 0 0 0 var(--tile-edge, rgba(0, 0, 0, .45)), inset 0 1px 0 rgba(255, 255, 255, .12); }
+:where(:root[data-theme="light"]) .bs-card { box-shadow: 0 5px 0 #0d131b; }
+/* Dibs 2.0 part 27b: the badge stamp is a chunky card; the solid 4 px bottom edge replaces the drop shadow on light. */
+:where(:root[data-theme="light"]) .bstamp { box-shadow: 0 4px 0 var(--chunk-edge); }
 /* Done.jsx ticket (v1.2.1): soft shadow on light (the dark-theme shadow would be too heavy). */
 :where(:root[data-theme="light"]) .ticket { box-shadow: 0 18px 40px rgba(35, 33, 43, .14); }
 
 /* ---- Found on the first light screenshots ---- */
 /* The Dibs wordmark's letters are an SVG fill (cream in dark): ink on the light ground. */
 :where(:root[data-theme="light"]) svg.wordmark path[fill="#FFF6EC"] { fill: #23212b; }
-/* The active chip's sliding highlight (Catalog): dark fill, white text. */
-:where(:root[data-theme="light"]) .cat-hl { background: #23212b; }
+/* The splash wordmark stays cream in both themes: the whole splash is coral. Outscores the ink rule above. */
+:where(:root[data-theme="light"]) .splash-word.wordmark path[fill="#FFF6EC"] { fill: #FFF6EC; }
 /* The shop's white wordmark in the catalogue footer: dark on light. */
 :where(:root[data-theme="light"]) .cat-source-logo { filter: brightness(0); opacity: .8; }
 /* Butter as text reads on ink or coral only: the yellow text shade on light surfaces; butter borders get the light yellow. */
@@ -337,20 +320,13 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
    dark plates keep their own hairline (their colour is the edge). The catalogue tiles and the brand sheet card keep
    their drop shadow, combined with the outline in one declaration. */
 :where(:root[data-theme="light"]) .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12); }
-:where(:root[data-theme="light"]) .gtile .blogo, :where(:root[data-theme="light"]) .bs-card .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12), 0 4px 10px rgba(0, 0, 0, .25); }
+:where(:root[data-theme="light"]) .bs-card .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12), 0 4px 10px rgba(0, 0, 0, .25); }
+:where(:root[data-theme="light"]) .gtile .blogo { box-shadow: inset 0 0 0 1px rgba(35, 33, 43, .12), 0 3px 0 rgba(0, 0, 0, .3); }
 
 /* v1.1.8 call dibs flow (theme-dark.css): light cards and lines; the target card fades from a soft coral (#fff1ea, the
    selected pill colour) to white; the margin chip uses the light yellow pair (#fff1d6 / text #906607). */
 :where(:root[data-theme="light"]) .bs-box { background: var(--card-2); border-color: var(--line); }
-:where(:root[data-theme="light"]) .plan-meta > div { border-color: var(--line); }
-:where(:root[data-theme="light"]) .plan-target { background: linear-gradient(160deg, #fff1ea 0%, var(--card) 72%); }
-:where(:root[data-theme="light"]) .pt-margin { background: #fff1d6; color: #906607; }
-:where(:root[data-theme="light"]) .pt-rows { border-top-color: var(--line); }
-:where(:root[data-theme="light"]) .pt-dot, :where(:root[data-theme="light"]) .ptl-d.end { background: #15896a; }
-:where(:root[data-theme="light"]) .pt-dot.off { background: #b9b6c2; }
-:where(:root[data-theme="light"]) .ptl-d { background: #d6cdc1; }
-:where(:root[data-theme="light"]) .ptl-ln { background: #e9e1d6; }
-:where(:root[data-theme="light"]) .ptl-d.end { box-shadow: 0 0 0 4px rgba(21, 137, 106, .18); }
+/* Plan page light overrides (Dibs 2.0 part 16) live in chunky.css next to the dark look. */
 
 /* ---- v1.1.12 polish batch: butter as text becomes the light yellow text shade; surfaces stay soft butter ---- */
 :where(:root[data-theme="light"]) .lvl-how.rw-how { border-top-color: rgba(217, 154, 11, .22); }
@@ -376,8 +352,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .dyk-tile { background: #fff3d6; color: #a86a00; }
 :where(:root[data-theme="light"]) .dyk-label { color: #a86a00; }
 
-/* Big-update sheet: the butter icon needs the readable light shade (the mint tile uses var(--teal), the coral stays). */
-:where(:root[data-theme="light"]) .bigup-tile.butter { color: #906607; }
+/* Big-update sheet (Dibs 2.0 part 21): tiles are now solid coral / mint / butter with ink or cream glyphs, so the old
+   light butter-text override is gone. */
 
 /* v1.2.9 Savings gap: butter softens to the readable light shades (band #fff6e0, border #e9c877, tile #ffeec4, text
    #a86a00); the wallet row fill and bar segment keep the light yellow fill #d99a0b (like the Unlocking row). */
@@ -392,10 +368,16 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .goal-status.partly { color: #a86a00; }
 :where(:root[data-theme="light"]) .goal-status.partly::before { background: #d99a0b; }
 
-/* Keep it in my wallet (v1.2.11): butter softens to the readable light shades, same as the gap band. */
-:where(:root[data-theme="light"]) .keep-row.on { background: #fff6e0; border-color: #e9c877; }
-:where(:root[data-theme="light"]) .keep-row.on .radio { border-color: #e9c877; background: #e9c877; box-shadow: inset 0 0 0 4px #fff6e0; }
-:where(:root[data-theme="light"]) .keep-new, :where(:root[data-theme="light"]) .keep-rest { color: #a86a00; }
+/* ---- Dibs 2.0 part 9: Savings. Butter text softens to the readable light shades; the rest follows the --chunk vars. ---- */
+:where(:root[data-theme="light"]) .sv-legend li.sp-wallet .sv-leg-amt { color: #a86a00; }
+:where(:root[data-theme="light"]) .sv-fact-val b.on-hold { color: #a86a00; }
+:where(:root[data-theme="light"]) .sv-gap { background: #fff6e0; border-color: #e9c877; }
+:where(:root[data-theme="light"]) .sv-gap-why { color: #a86a00; }
+
+/* Keep it in my wallet (chunky in Dibs 2.0 part 25): the mint selection reads in light, same as the pool picker. */
+:where(:root[data-theme="light"]) .keep-row.on { background: #e4f4ee; border-color: #15896a; box-shadow: 0 4px 0 #0e6a51; }
+:where(:root[data-theme="light"]) .keep-row.on .radio { border-color: #15896a; background: #15896a; }
+:where(:root[data-theme="light"]) .keep-new { color: #15896a; }
 :where(:root[data-theme="light"]) .list .row.kept > span:first-child { color: var(--muted); }
 
 /* ---- See your saving (v1.3.0): light colours only; the layout is in theme-dark.css ---- */
@@ -407,11 +389,14 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .ins-link .chev { color: var(--muted); }
 :where(:root[data-theme="light"]) .ins-goal-bar { background: #F1E9DF; }
 :where(:root[data-theme="light"]) .ins-goal-bar i.full { background: #15896a; }
-/* Day grid: empty days on the light shade; the three mint shades keep their values. */
+/* Dibs 2.0 part 22: the goal percent in light coral, the goal logo edge on the light line. */
+:where(:root[data-theme="light"]) .ins-goal-top span { color: #cc3316; }
+:where(:root[data-theme="light"]) .ins-goal .blogo { border-color: var(--line); }
+/* Day grid: empty days on the light track; the three mint steps keep their fixed values (part 22). */
 :where(:root[data-theme="light"]) .ins-cell { background: #F1E9DF; }
-:where(:root[data-theme="light"]) .ins-cell.l1 { background: rgba(21, 137, 106, .3); }
-:where(:root[data-theme="light"]) .ins-cell.l2 { background: rgba(21, 137, 106, .6); }
-:where(:root[data-theme="light"]) .ins-cell.l3 { background: #15896a; }
+:where(:root[data-theme="light"]) .ins-cell.l1 { background: #C3E8DB; }
+:where(:root[data-theme="light"]) .ins-cell.l2 { background: #7CC7AC; }
+:where(:root[data-theme="light"]) .ins-cell.l3 { background: #15896A; }
 
 /* Weekly recap (approved light card) */
 :where(:root[data-theme="light"]) .recap { background: linear-gradient(135deg, #DFF3E9, #EEF8F2 55%, #FFFFFF); border-color: rgba(21, 137, 106, .22); box-shadow: 0 6px 18px rgba(35, 33, 43, .06); }
@@ -424,12 +409,11 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .recap-div { background: rgba(35, 33, 43, .08); }
 
 /* ---- See your saving part 2 (v1.3.0): Personal bests light colours ---- */
-:where(:root[data-theme="light"]) .best-tile { background: #F7F1EA; }
 :where(:root[data-theme="light"]) .best-tile b { color: #23212B; }
 :where(:root[data-theme="light"]) .best-tile span { color: #6B6575; }
-:where(:root[data-theme="light"]) .best-tile.star { background: rgba(255, 201, 77, .28); }
+:where(:root[data-theme="light"]) .best-tile.star { background: #FFF8E6; border-color: #F3D98E; box-shadow: 0 3px 0 #EBCB70; }
 :where(:root[data-theme="light"]) .best-tile.star .best-ic { color: #A87400; }
-:where(:root[data-theme="light"]) .best-tile.run { background: rgba(21, 137, 106, .12); }
+:where(:root[data-theme="light"]) .best-tile.run { background: #E4F4EE; border-color: #A8DCC9; box-shadow: 0 3px 0 #7CC7AC; }
 :where(:root[data-theme="light"]) .best-tile.run .best-ic { color: #15896A; }
 :where(:root[data-theme="light"]) .bests-state.prog { background: #F1E9DF; color: #6B6575; }
 :where(:root[data-theme="light"]) .bests-state.earned { background: rgba(21, 137, 106, .12); color: #15896A; }
@@ -438,14 +422,16 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 /* v1.3.1 small improvements (light) */
 :where(:root[data-theme="light"]) .acct-addr { color: var(--cream); }
 
-/* v1.3.2 Add NIM bar and preview, and the Unlock "What changes" icons: the readable light shades (A9). The track,
-   the saved part, the divider and the ink numbers are light-only; mint is #15896a (never coral). */
-:where(:root[data-theme="light"]) .add-div { background: #ece4da; }
-:where(:root[data-theme="light"]) .add-bar { background: #f1e9df; }
-:where(:root[data-theme="light"]) .add-bar .add-saved { background: #b9b2c2; }
-:where(:root[data-theme="light"]) .add-bar .add-new { background: #15896a; }
-:where(:root[data-theme="light"]) .add-pct, :where(:root[data-theme="light"]) .add-total { color: #23212b; }
-:where(:root[data-theme="light"]) .add-pct .mint { color: #15896a; }
+/* Dibs 2.0 part 25 Add NIM, pool picker and Keep: the readable light swaps. The coral saved bar and the mint-striped
+   deposit stay brand colours; the arrow, the red note, the mint selection tints and the "Current" chip switch for light. */
+:where(:root[data-theme="light"]) .addn-pct .arr { color: #15896a; }
+:where(:root[data-theme="light"]) .addn-bad { background: #fdecea; border-color: #f4b9b2; color: #b3261e; }
+:where(:root[data-theme="light"]) .addn-bad-ic { background: #b3261e; color: #fff; }
+:where(:root[data-theme="light"]) .addn .pill.on { border-color: #15896a; color: #15896a; background: #e4f4ee; box-shadow: 0 3px 0 #15896a; }
+:where(:root[data-theme="light"]) .pool-opt.on { border-color: #15896a; background: #e4f4ee; box-shadow: 0 4px 0 #0e6a51; }
+:where(:root[data-theme="light"]) .pool-tick.on { background: #15896a; border-color: #15896a; }
+:where(:root[data-theme="light"]) .keep-chip-all { background: #e4f4ee; color: #15896a; }
+:where(:root[data-theme="light"]) .keep-chip-left { color: #8a6a10; }
 :where(:root[data-theme="light"]) .unl-change-ic.butter { color: #906607; }
 :where(:root[data-theme="light"]) .unl-change-ic.mint { color: #15896a; }
 :where(:root[data-theme="light"]) .unl-change-ic.coral { color: #cc3316; }
@@ -486,9 +472,10 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .lk-frame .lk-frame-dots { stroke: #B39B78; }
 /* The "View as" pill on a white Profile: a solid white fill reads better than the dark theme's translucent white. */
 :where(:root[data-theme="light"]) .prof-viewas { background: #fff; }
-/* The My look tiles sit on --card-2; the frame swatch hexagon needs a visible muted fill on light. */
+/* The frame swatch hexagon needs a visible muted fill on light; the selected tile takes the light coral tint (part 22). */
 :where(:root[data-theme="light"]) .lk-sw-frame .avatar-ph { background: #9c9284; }
 :where(:root[data-theme="light"]) .lk-sw-acc { border-color: rgba(0, 0, 0, .14); }
+:where(:root[data-theme="light"]) .lk-tile.on { background: #FFF1EA; }
 
 /* v1.6.0 Electronics: butter as text and the new dot take the readable light shades (as .goal-status.partly). */
 :where(:root[data-theme="light"]) .cat-new { background: #d99a0b; }
@@ -508,13 +495,11 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .rv-sealed, :where(:root[data-theme="light"]) .rv-banner-wrap { filter: drop-shadow(0 12px 24px rgba(31, 35, 72, 0.16)); }
 :where(:root[data-theme="light"]) .gift-locked-line { background: #fff3d6; color: #8a5f00; }
 :where(:root[data-theme="light"]) .frd-thanks-line { color: #15896a; }
-:where(:root[data-theme="light"]) .gb-pill-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; border-color: #15896a; }
+:where(:root[data-theme="light"]) .gb-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; }
 
-/* v1.10 "Your rewards" (part 2), light mode: pale mint cards, figures and lines in mint, light dividers. */
-:where(:root[data-theme="light"]) .po-hero, :where(:root[data-theme="light"]) .po-chart {
-  background: linear-gradient(180deg, #eef8f3, #ffffff); border: 1px solid #cfe9de; box-shadow: none;
-}
-:where(:root[data-theme="light"]) .po-hero::before { display: none; }
+/* v1.10 "Your rewards" (part 2), light mode: figures and lines in mint, light dividers. Dibs 2.0 part 11: the total
+   earned card keeps a mint border and a solid mint edge in light too; the chart is a plain chunky card. */
+:where(:root[data-theme="light"]) .po-hero { background: color-mix(in srgb, #15896a 8%, #ffffff); border-color: #15896a; box-shadow: 0 5px 0 #bfe3d5; }
 :where(:root[data-theme="light"]) .po-total, :where(:root[data-theme="light"]) .po-amt,
 :where(:root[data-theme="light"]) .po-today, :where(:root[data-theme="light"]) .po-visit-amt,
 :where(:root[data-theme="light"]) .po-more { color: #15896a; }
@@ -523,7 +508,6 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-svg-dot { fill: #137b5f; }
 :where(:root[data-theme="light"]) .po-total.po-hold { color: #a86a00; } /* on-hold figure, as on Savings in light */
 :where(:root[data-theme="light"]) .po-line { border-top-color: #cfe9de; }
-:where(:root[data-theme="light"]) .po-visit-list li { border-bottom-color: var(--line); }
 :where(:root[data-theme="light"]) .po-note { background: #eef8f3; }
 :where(:root[data-theme="light"]) .po-range { background: #e4f1ea; }
 :where(:root[data-theme="light"]) .po-range button.on { background: var(--navy); color: #fff6ec; }
@@ -534,8 +518,35 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .po-rw-gap-tx b, :where(:root[data-theme="light"]) .po-rw-gap-ic { color: #15896a; }
 :where(:root[data-theme="light"]) .tl-row.reward .tl-amt { color: #15896a; }
 
+/* Dibs 2.0 part 10: the day total as a mint pill (light: teal-soft background, teal text). */
+:where(:root[data-theme="light"]) .tl-day-sum { background: var(--teal-soft); color: var(--teal); }
+
 /* v1.10.2 "Rewards, part two", light mode: the pill is ink with cream text, the guide a dark hairline; mint lines. */
 :where(:root[data-theme="light"]) .po-pill { background: #23212b; color: #fff6ec; box-shadow: 0 1px 5px rgba(35, 33, 43, .22); }
 :where(:root[data-theme="light"]) .po-guide { background: rgba(35, 33, 43, .4); }
 :where(:root[data-theme="light"]) .po-dot { background: #137b5f; border-color: #fff; }
-:where(:root[data-theme="light"]) .po-how-ic, :where(:root[data-theme="light"]) .po-how-faq { color: #137b5f; }
+
+/* Dibs 2.0 onboarding with Dib (part 3a): the light surfaces. Text flips with --cream (remapped to ink above). */
+:where(:root[data-theme="light"]) .ob2-progress { background: #ece3d8; }
+:where(:root[data-theme="light"]) .ob2-bubble { border-color: var(--line); }
+:where(:root[data-theme="light"]) .ob2-dib-big .ob2-bubble::after { border-right-color: var(--line); border-bottom-color: var(--line); }
+:where(:root[data-theme="light"]) .ob2-dib-side .ob2-bubble::after { border-left-color: var(--line); border-bottom-color: var(--line); }
+:where(:root[data-theme="light"]) .ob2-badge::before { border-color: var(--line); box-shadow: 0 3px 0 rgba(35, 33, 43, .12); }
+:where(:root[data-theme="light"]) .ob2-btn:disabled, :where(:root[data-theme="light"]) .chunk-btn-primary:disabled { background: #e9e1d6; color: #9a93a3; box-shadow: 0 5px 0 #cbbfae; }
+:where(:root[data-theme="light"]) .ob2-win svg, :where(:root[data-theme="light"]) .ob2-win b { color: #906607; }
+:where(:root[data-theme="light"]) .ob2-lang-pop button.on { background: #fff1ea; color: #cc3316; }
+:where(:root[data-theme="light"]) .ob2-tile.on { background: #fff1ea; border-color: var(--gold); border-bottom-color: #b02a10; }
+:where(:root[data-theme="light"]) .ob2-tile.on .ob2-tile-name { color: #cc3316; }
+/* Part 3b: the outline button edge and the chunky consent card on cream. */
+:where(:root[data-theme="light"]) .ob2-btn-outline { box-shadow: inset 0 0 0 2px var(--line), 0 5px 0 #cbbfae; }
+:where(:root[data-theme="light"]) .ob2-btn-outline:active { box-shadow: inset 0 0 0 2px var(--line); }
+:where(:root[data-theme="light"]) .ob2-consent { border-color: var(--line); }
+
+/* Dibs 2.0 part 24: the friend profile hero name in mint reads at #15896A on light (the brand mint), a touch darker
+   than the general mint accent text. The other accents keep their shared values. */
+:where(:root[data-theme="light"]) .frd-hero-name.lk-acc-mint { color: #15896a; }
+
+/* Dibs 2.0 part 26: light surfaces for the invite code box (butter card, ink code) and the coral "me" leaderboard row. */
+:where(:root[data-theme="light"]) .frd-codebox2 { background: #FFF8E6; border-color: #F3D98E; }
+:where(:root[data-theme="light"]) .frd-codebox2 b { color: #23212b; }
+:where(:root[data-theme="light"]) .brd-row2.me { background: #FFF1EA; }

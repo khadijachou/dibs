@@ -2,7 +2,9 @@
 // the 3-way visibility switch, rows and the notice). Screens Friends.jsx and FriendProfile.jsx build on these.
 import { useEffect, useState } from 'react'
 import { useApp, useBlockBack } from '../App.jsx'
-import { Sheet, Notice } from './ui.jsx'
+import { Sheet, Notice, Icon } from './ui.jsx'
+import { ChunkyCard, ChunkyButton, DibSays } from './chunky.jsx'
+import { Dib } from './Dib.jsx'
 import { Avatar, FriendAvatar } from './Avatar.jsx'
 import { accentClass } from './LookParts.jsx'
 import { getName } from '../lib/name.js'
@@ -135,8 +137,8 @@ export function ConfirmSheet({ title, body, confirmLabel, cancelLabel, danger, o
     <Sheet title={title} onClose={busy ? () => {} : onClose}>
       {body && <p className="frd-sheet-lead">{body}</p>}
       {err && <p className="frd-quiet">{t('frd_save_fail')}</p>}
-      <button type="button" className={`btn${danger ? ' danger' : ''}`} disabled={busy} onClick={go}>{confirmLabel}</button>
-      <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>{cancelLabel}</button>
+      <ChunkyButton variant={danger ? 'danger' : 'primary'} size={52} disabled={busy} onClick={go}>{confirmLabel}</ChunkyButton>
+      <ChunkyButton variant="secondary" size={52} disabled={busy} onClick={onClose}>{cancelLabel}</ChunkyButton>
     </Sheet>
   )
 }
@@ -151,9 +153,9 @@ export function AmountConsentSheet({ itemKey, value, onConfirm, onClose }) {
   const body = t(itemKey === 'totals' ? 'frd_amt_body_totals' : 'frd_amt_body_amounts', { who })
   return (
     <Sheet title={title} onClose={onClose}>
-      <div className="frd-amt-notice"><i className="frd-amt-dot" aria-hidden="true" /><p>{body}</p></div>
-      <button type="button" className="btn" onClick={onConfirm}>{t(everyone ? 'frd_amt_share_everyone' : 'frd_amt_share_friends')}</button>
-      <button type="button" className="btn ghost" onClick={onClose}>{t('frd_amt_keep')}</button>
+      <ChunkyCard className="frd-amt-notice"><i className="frd-amt-dot" aria-hidden="true" /><p>{body}</p></ChunkyCard>
+      <ChunkyButton variant="primary" size={52} onClick={onConfirm}>{t(everyone ? 'frd_amt_share_everyone' : 'frd_amt_share_friends')}</ChunkyButton>
+      <ChunkyButton variant="secondary" size={52} onClick={onClose}>{t('frd_amt_keep')}</ChunkyButton>
       <p className="frd-note">{t('frd_amt_note')}</p>
     </Sheet>
   )
@@ -189,20 +191,29 @@ export function TurnOnSheet({ onClose }) {
     }
   }
 
+  // Dibs 2.0 part 27a: the intro reads with Dib; the second sentence ("Off until you turn it on.") is coral bold. Split
+  // at the first sentence boundary; en, fr and es all split cleanly on ". ", so no language falls back to the whole line.
+  const lead = t('frd_turn_lead')
+  const si = lead.indexOf('. ')
+  const leadFirst = si >= 0 ? lead.slice(0, si + 1) : lead
+  const leadRest = si >= 0 ? lead.slice(si + 2) : ''
+
   return (
     <Sheet title={t('frd_turn_on')} onClose={busy ? () => {} : onClose}>
-      <p className="frd-sheet-lead">{t('frd_turn_lead')}</p>
-      <label className="small" htmlFor="frd-name">{t('name_label')}</label>
-      <input id="frd-name" className="name-input" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
-      <div className="frd-shared-row">
-        <span><b>{t('frd_shared')}</b><small>{t('frd_shared_sub')}</small></span>
+      <DibSays className="frd-turn-says" size={84} art={<Dib pose="wave" size={84} />}
+        text={leadRest ? <>{leadFirst} <b>{leadRest}</b></> : leadFirst} />
+      <label className="frd-name-label" htmlFor="frd-name">{t('name_label')}</label>
+      <input id="frd-name" className="name-input frd-name-chunky" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
+      <ChunkyCard className="frd-shared2">
+        <span className="frd-shared2-ic" aria-hidden="true"><Icon name="eye" size={17} stroke={2.2} /></span>
+        <span className="frd-row-mid"><b>{t('frd_shared')}</b><small>{t('frd_shared_sub')}</small></span>
         <span className="frd-pill">{t('frd_nothing')}</span>
-      </div>
+      </ChunkyCard>
       {refused && <p className="frd-quiet">{t('frd_sign_refused')}</p>}
       {err && <p className="frd-quiet">{t('frd_save_fail')}</p>}
       {busy && slow && !refused && !err && <p className="frd-quiet">{t('frd_connecting')}</p>}
-      <button type="button" className="btn" disabled={busy || !clean} onClick={submit}>{busy ? t('restake_waiting') : t('frd_turn_on')}</button>
-      <p className="frd-note">{t('frd_no_account')}</p>
+      <ChunkyButton variant="primary" size={56} className="frd-turn-btn" disabled={busy || !clean} onClick={submit}>{busy ? t('restake_waiting') : t('frd_turn_on')}</ChunkyButton>
+      <p className="frd-note frd-note-center">{t('frd_no_account')}</p>
     </Sheet>
   )
 }
@@ -263,36 +274,41 @@ export function JoinBoardsSheet({ onClose, fromOffer = false }) {
   }
   const never = () => { setBoardsAskNever(); onClose() }
 
+  // Dibs 2.0 part 27b: Dib waves with the existing intro, the three toggles are chunky rows (part 26 .brd-sw-row2 with
+  // 2.0 mint switches, same handlers), and the primary is a ChunkyButton. Same disabled rule, same strings.
   return (
     <Sheet title={t('bj_title')} onClose={busy ? () => {} : onClose}>
-      <p className="frd-sheet-lead">{t(friendsOn ? 'bj_lead_on' : 'bj_lead_off')}</p>
+      <DibSays className="frd-turn-says" size={84} art={<Dib pose="wave" size={84} />} text={t(friendsOn ? 'bj_lead_on' : 'bj_lead_off')} />
       {!friendsOn && (
         <>
-          <label className="small" htmlFor="bj-name">{t('name_label')}</label>
-          <input id="bj-name" className="name-input" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
+          <label className="frd-name-label" htmlFor="bj-name">{t('name_label')}</label>
+          <input id="bj-name" className="name-input frd-name-chunky" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
         </>
       )}
-      <div className="bj-rows">
-        <div className="brd-sw-row">
+      <ChunkyCard className="bj-sw-card">
+        <div className="brd-sw-row2">
+          <span className="v2tile t36 mint" aria-hidden="true"><Icon name="users" size={20} stroke={2.2} /></span>
           <span className="frd-row-mid"><b>{t('board_sw_friends')}</b><small>{t('bj_friends_sub')}</small></span>
           <button type="button" role="switch" aria-checked={friends} aria-label={t('board_sw_friends')} className={`switch${friends ? ' on' : ''}`} onClick={() => setFriends((v) => !v)}><i /></button>
         </div>
-        <div className="brd-sw-row">
+        <div className="brd-sw-row2">
+          <span className="v2tile t36 butter" aria-hidden="true"><Icon name="chart" size={20} stroke={2.2} /></span>
           <span className="frd-row-mid"><b>{t('board_sw_global')}</b><small>{globalSub}</small></span>
           <button type="button" role="switch" aria-checked={global} aria-label={t('board_sw_global')} className={`switch${global ? ' on' : ''}`} onClick={() => setGlobal((v) => !v)}><i /></button>
         </div>
-        <div className="brd-sw-row">
+        <div className="brd-sw-row2">
+          <span className="v2tile t36 coral" aria-hidden="true"><Icon name="sparkle" size={20} stroke={2.2} /></span>
           <span className="frd-row-mid"><b>{t('bj_level')}</b><small>{t(shareLvl ? 'bj_level_sub' : 'bj_level_off')}</small></span>
           <button type="button" role="switch" aria-checked={shareLvl} aria-label={t('bj_level')} className={`switch${shareLvl ? ' on' : ''}`} onClick={() => setShareLvl((v) => !v)}><i /></button>
         </div>
-      </div>
+      </ChunkyCard>
       {refused && <p className="frd-quiet">{t('frd_sign_refused')}</p>}
       {err && <p className="frd-quiet">{t('frd_save_fail')}</p>}
       {busy && slow && !refused && !err && <p className="frd-quiet">{t('frd_connecting')}</p>}
-      <button type="button" className={`btn${!friendsOn ? ' tall' : ''}`} disabled={busy || nameMissing || (!friends && !global)} onClick={join}>
+      <ChunkyButton variant="primary" size={56} className="bj-join-btn" disabled={busy || nameMissing || (!friends && !global)} onClick={join}>
         {busy ? t('restake_waiting') : <>{t('bj_join')}{!friendsOn && <small>{t('bj_join_sub')}</small>}</>}
-      </button>
-      <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>{t('bj_not_now')}</button>
+      </ChunkyButton>
+      <ChunkyButton variant="secondary" size={56} disabled={busy} onClick={onClose}>{t('bj_not_now')}</ChunkyButton>
       {fromOffer && <button type="button" className="bj-never" disabled={busy} onClick={never}>{t('bj_never')}</button>}
       <p className="frd-note">{t('board_join_note')}</p>
     </Sheet>
@@ -308,14 +324,14 @@ export function ProfileBackSheet({ onClose }) {
   const line = n == null ? st?.name : t(n === 1 ? 'frd_back_line_one' : 'frd_back_line', { name: st?.name, n })
   return (
     <Sheet label={t('frd_back_title')} onClose={onClose}>
-      <div className="frd-back">
+      <ChunkyCard className="frd-back">
         <Avatar address={walletAddress} size={72}
           fallback={st?.name ? <span className="prof-avatar" aria-hidden="true">{st.name.charAt(0).toUpperCase()}</span> : null} />
         <h3>{t('frd_back_title')}</h3>
         <p className="frd-back-line">{line}</p>
         <p className="frd-note">{t('frd_back_note')}</p>
-      </div>
-      <button type="button" className="btn" onClick={onClose}>{t('redeem_continue')}</button>
+      </ChunkyCard>
+      <ChunkyButton variant="primary" size={52} onClick={onClose}>{t('redeem_continue')}</ChunkyButton>
     </Sheet>
   )
 }
@@ -348,17 +364,17 @@ export function AddByCodeSheet({ prefill, onClose, onSent }) {
 
   return (
     <Sheet title={t('frd_add_title')} onClose={busy ? () => {} : onClose}>
-      <label className="small" htmlFor="frd-code">{t('frd_code_label')}</label>
-      <input id="frd-code" className="frd-code-in" value={code} autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+      <label className="frd-name-label" htmlFor="frd-code">{t('frd_code_label')}</label>
+      <input id="frd-code" className="name-input frd-name-chunky frd-code-in" value={code} autoCapitalize="characters" autoCorrect="off" spellCheck={false}
         onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="DIBS-" />
       {match && (
-        <div className="frd-match">
+        <ChunkyCard className="frd-match">
           <FriendAvatar avatar={match.avatar} name={match.name} size={40} className="frd-av" />
           <span className="frd-row-mid"><b>{match.name}</b>{match.level != null && <small>{t('frd_level_rank', { n: match.level, rank: t(`rank_${match.rank}`) })}</small>}</span>
-        </div>
+        </ChunkyCard>
       )}
       {err && <p className="frd-quiet">{errMsg(t, err.friendsError)}</p>}
-      <button type="button" className="btn" disabled={busy || normalized.length < 4} onClick={send}>{t('frd_send_invite')}</button>
+      <ChunkyButton variant="primary" size={52} disabled={busy || normalized.length < 4} onClick={send}>{t('frd_send_invite')}</ChunkyButton>
       <p className="frd-note">{t('frd_add_note', { name: match?.name || '' })}</p>
     </Sheet>
   )

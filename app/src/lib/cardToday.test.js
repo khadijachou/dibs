@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cardToday, fmtChange, fmtPctChange, pctOf } from './cardToday.js'
+import { cardToday, changeTone, fmtChange, fmtPctChange, pctOf } from './cardToday.js'
 import { readyState } from './readyState.js'
 
 // 50 USD card. At 0.0005 USD/NIM it costs 100,000 NIM.
@@ -79,6 +79,14 @@ test('signs: "+", U+2212 minus, 0 without sign; fr percent with a no-break space
   assert.equal(fmtPctChange(-18, 'es'), '−18%')
   assert.equal(fmtPctChange(18, 'fr'), '+18 %')
   assert.equal(fmtPctChange(0, 'en'), '0%')
+})
+
+test('badge tone: a cheaper card (negative) is mint, pricier or unchanged stays neutral', () => {
+  assert.equal(changeTone(-18), 'mint') // card costs fewer NIM than at dibs: good news
+  assert.equal(changeTone(-1), 'mint')
+  assert.equal(changeTone(24), 'neutral') // pricier now (ct_more): not a win
+  assert.equal(changeTone(1), 'neutral')
+  assert.equal(changeTone(0), 'neutral')
 })
 
 test('price, gap, kind equal readyState for the same inputs', () => {

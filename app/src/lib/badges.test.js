@@ -9,7 +9,7 @@ globalThis.localStorage = {
   clear: () => store.clear(),
 }
 
-const { BADGES, GROUPS, check, evaluate, getBadges, setShared, CYCLE3_END } = await import('./badges.js')
+const { BADGES, GROUPS, check, evaluate, getBadges, setShared, CYCLE3_END, badgeCounts, isMonthBadge, monthBadgeId } = await import('./badges.js')
 
 const DAY = 864e5
 const NOW = Date.parse('2026-11-10T12:00:00Z')
@@ -39,8 +39,35 @@ test('best_week and weeks8 follow rebalancer in the On the way group', () => {
 })
 
 test('the Quests group sits before Special, with its three badges', () => {
-  assert.deepEqual(GROUPS, ['way', 'set', 'grow', 'quest', 'special'])
+  assert.deepEqual(GROUPS, ['way', 'set', 'grow', 'quest', 'monthly', 'special'])
   assert.deepEqual(BADGES.filter((b) => b.group === 'quest').map((b) => b.id), ['dayone', 'days7', 'quests50'])
+})
+
+// Dibs 2.0 part 7a: month badges are not in BADGES; they are earned from the dibs.monthly marker.
+test('month badges come from the monthly marker, never before, one per rewarded month', () => {
+  assert.ok(isMonthBadge('month-2026-12'))
+  assert.ok(!isMonthBadge('dayone'))
+  assert.equal(monthBadgeId('2026-12'), 'month-2026-12')
+  assert.ok(!has({ goals: [] }, 'month-2026-12')) // no marker: not earned
+  assert.ok(has({ goals: [], monthly: { '2026-12': { at: iso(NOW) } } }, 'month-2026-12'))
+  const two = evaluate({ goals: [], now: AFTER, monthly: { '2026-12': { at: iso(NOW) }, '2027-01': { at: iso(NOW) } } })
+  assert.deepEqual(two.filter((x) => isMonthBadge(x.id)).map((x) => x.id).sort(), ['month-2026-12', 'month-2027-01'])
+})
+
+test('badgeCounts adds earned month badges to both numbers, never unearned months', () => {
+  assert.deepEqual(badgeCounts({}), { earned: 0, total: BADGES.length })
+  assert.deepEqual(badgeCounts({ first: { at: iso(NOW) } }), { earned: 1, total: BADGES.length })
+  assert.deepEqual(badgeCounts({ first: { at: iso(NOW) }, 'month-2026-12': { at: iso(NOW) } }), { earned: 2, total: BADGES.length + 1 })
+  assert.deepEqual(badgeCounts({ 'month-2026-12': { at: iso(NOW) }, 'month-2027-01': { at: iso(NOW) } }), { earned: 2, total: BADGES.length + 2 })
+})
+
+test('check records a month badge once from the marker and announces it', async () => {
+  await check({ goals: [], now: NOW }) // seed: first run records silently
+  const fresh = await check({ goals: [], monthly: { '2026-12': { at: iso(NOW) } }, now: NOW })
+  assert.ok(fresh.includes('month-2026-12'))
+  assert.ok(getBadges()['month-2026-12'])
+  const again = await check({ goals: [], monthly: { '2026-12': { at: iso(NOW) } }, now: NOW })
+  assert.ok(!again.includes('month-2026-12')) // never twice
 })
 
 test('nothing at all: only Cycle III, and only before 1 Dec', () => {

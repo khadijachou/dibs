@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Sheet } from './ui.jsx'
+import { ChunkyButton } from './chunky.jsx'
 import { config } from '../lib/config.js'
 import { getBlockNumber, listAccountsWithBalance, readStaker } from '../lib/nimiq.js'
 import { buildDiagnostics, gather } from '../lib/diagnostics.js'
@@ -18,17 +19,16 @@ const DocGlyph = () => (
   </svg>
 )
 
-// The button in the "Need help?" card, under the email pill, after a thin divider.
+// The button in the "Need help?" card, under the email pill: a full-width chunky secondary button (Dibs 2.0 part 12).
 export function DiagnosticsButton() {
   const { t } = useApp()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <div className="diag-divider" aria-hidden="true" />
-      <button type="button" className="diag-btn" onClick={() => setOpen(true)}>
-        <span className="diag-ic" aria-hidden="true"><DocGlyph /></span>
-        <span className="diag-btn-tx"><b>{t('diag_btn')}</b><small>{t('diag_btn_sub')}</small></span>
-      </button>
+      <ChunkyButton variant="secondary" className="m2-diag" onClick={() => setOpen(true)}>
+        <span className="m2-diag-ic" aria-hidden="true"><DocGlyph /></span>
+        <span className="m2-diag-tx"><b>{t('diag_btn')}</b><small>{t('diag_btn_sub')}</small></span>
+      </ChunkyButton>
       {open && <DiagnosticsSheet onClose={() => setOpen(false)} />}
     </>
   )

@@ -42,8 +42,9 @@ test('the pay button has the amount in all three languages', () => {
 // The money buttons on this screen must keep their exact onClick and disabled guards (frozen behaviour).
 test('Redeem.jsx keeps the exact button handlers and disabled guards', () => {
   // v1.9: the purchase's first step and the pay button are also paused during a pool switch (|| gate.paused).
-  assert.ok(src.includes('disabled={busy || emailBad || gate.paused} onClick={getInvoice}'), 'Continue: getInvoice with busy || emailBad || gate.paused')
-  assert.ok(src.includes('disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused} onClick={pay}'), 'Pay: pay with its full guard plus gate.paused')
+  // Dibs 2.0 part 13b: both are also disabled while instant Home is still refreshing (|| refreshing); the handlers are unchanged.
+  assert.ok(src.includes('disabled={busy || emailBad || gate.paused || refreshing} onClick={getInvoice}'), 'Continue: getInvoice with busy || emailBad || gate.paused || refreshing')
+  assert.ok(src.includes('disabled={busy || !parsed || locked || (check && !check.ok) || gate.paused || refreshing} onClick={pay}'), 'Pay: pay with its full guard plus gate.paused and refreshing')
   assert.ok(src.includes('disabled={busy} onClick={() => { setOrder(null); setLeft(null) }}'), 'Get a new price: its handler with busy')
 })
 

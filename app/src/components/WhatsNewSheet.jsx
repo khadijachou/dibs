@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { Icon } from './ui.jsx'
+import { ChunkyButton } from './chunky.jsx'
+import { Dib } from './Dib.jsx'
 import { playPop } from '../lib/sound.js'
 
 // The big-update sheet (App.jsx shows it once when the app has moved to a newer release that carries a `sheet`, see
@@ -21,6 +23,9 @@ export default function WhatsNewSheet({ release, entry, since, onClose, onGo, on
   const { t, lang } = useApp()
   const okRef = useRef(null)
   const rows = Array.isArray(entry?.sheet) ? entry.sheet.slice(0, 3) : []
+  // A hero entry (news.js hero: true) leads with a waving Dib and the release's own title and Dib line; without it the
+  // head keeps the version pill and the generic "What's new" title, in the same 2.0 style.
+  const hero = Boolean(entry?.hero)
 
   // The pop on appear (respects the Sound setting inside playPop); focus "Got it"; Escape closes.
   useEffect(() => {
@@ -35,11 +40,27 @@ export default function WhatsNewSheet({ release, entry, since, onClose, onGo, on
     <div className="sheet-bg bigup-bg" onClick={onClose}>
       <div className="sheet bigup" role="dialog" aria-modal="true" aria-labelledby="bigup-title" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grab" onClick={onClose} aria-hidden="true" />
-        <div className="bigup-head">
-          <span className="bigup-pill">{`v${release}`}</span>
-          <span className="bigup-when">{monthYear(entry?.date, lang)}</span>
-        </div>
-        <h2 id="bigup-title" className="bigup-title">{t('bigup_title', { v: release })}</h2>
+        {hero ? (
+          <div className="bigup-hero">
+            <Dib pose="wave" size={104} className="bigup-hero-dib" />
+            <div className="bigup-hero-tx">
+              <div className="bigup-head">
+                <span className="bigup-pill">{`v${release}`}</span>
+                <span className="bigup-when">{monthYear(entry?.date, lang)}</span>
+              </div>
+              <h2 id="bigup-title" className="bigup-title">{t(entry.title)}</h2>
+              <p className="bigup-hero-line">{t(entry.dib)}</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="bigup-head">
+              <span className="bigup-pill">{`v${release}`}</span>
+              <span className="bigup-when">{monthYear(entry?.date, lang)}</span>
+            </div>
+            <h2 id="bigup-title" className="bigup-title">{t('bigup_title', { v: release })}</h2>
+          </>
+        )}
         <div className="bigup-rows">
           {rows.map((row, i) => {
             const tone = TILE_TONES[i] || 'coral'
@@ -57,7 +78,7 @@ export default function WhatsNewSheet({ release, entry, since, onClose, onGo, on
           })}
         </div>
         {since && <p className="bigup-since">{t('bigup_since', { v: since })}</p>}
-        <button type="button" ref={okRef} className="btn bigup-ok" onClick={onClose}>{t('bigup_ok')}</button>
+        <ChunkyButton ref={okRef} size={56} className="bigup-ok" onClick={onClose}>{t('bigup_ok')}</ChunkyButton>
         <button type="button" className="bigup-all" onClick={onSeeAll}>{t('bigup_all')}</button>
       </div>
     </div>,

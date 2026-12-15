@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { itemLabel, localName } from '../lib/itemName.js'
 import { BrandLogo, Header, Icon } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 import { listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { boughtGoals } from '../lib/profileStats.js'
@@ -16,6 +18,14 @@ import { labSample } from '../lib/labSample.js'
 const EXPLORER = 'https://nimiq.watch/#'
 const CHIPS = [['all', 'po_chip_all'], ['dep', 'po_chip_dep'], ['rw', 'po_chip_rw'], ['cards', 'po_chip_cards']]
 const RW_PAGE = 10, RW_MORE = 20 // Rewards filter: 10 days, then 20 more each time
+// Dibs 2.0 part 10: the 22 px kind badge on a 44 px logo. Deposit a mint coin, card bought a coral gift, a card change
+// the swap arrows; move / withdraw / unlock keep their glyph (historyView.js BADGE) on a track-coloured badge.
+const BADGE_ICON = {
+  deposit: <Icon name="coins" size={13} stroke={2.4} />,
+  purchase: <Icon name="gift" size={12} stroke={2.4} />,
+  change: <Icon name="swap" size={11} stroke={3} />,
+}
+const badgeKind = (type) => (type === 'deposit' ? 'dep' : type === 'purchase' ? 'card' : 'other')
 
 export default function History({ focus }) {
   const { t, lang, address, toast, go } = useApp()
@@ -83,13 +93,14 @@ export default function History({ focus }) {
 
   const rowBody = (e) => {
     const g = goalById.get(e.goalId)
+    const badge = BADGE_ICON[e.type] ?? (BADGE[e.type] ?? BADGE.withdraw)
     return (
       <>
         <span className="tl-logo" aria-hidden="true">
           {g ? (
             <>
-              <BrandLogo brand={goalBrand(g)} />
-              <span className={`tl-badge ${e.type}`}>{e.type === 'change' ? <Icon name="swap" size={11} stroke={3} /> : (BADGE[e.type] ?? BADGE.withdraw)}</span>
+              <span className="tl-logo-img"><BrandLogo brand={goalBrand(g)} /></span>
+              <span className={`tl-badge k-${badgeKind(e.type)}`}>{badge}</span>
             </>
           ) : <span className="tl-ic">{e.type === 'change' ? <Icon name="swap" size={20} stroke={3} /> : (BADGE[e.type] ?? BADGE.withdraw)}</span>}
         </span>
@@ -179,18 +190,19 @@ export default function History({ focus }) {
     <>
       <Header />
       <main className="screen">
-        <h2 className="title">{t('tab_history')}</h2>
+        <h2 className="title sv-title">{t('tab_history')}</h2>
 
         <section className="more-sec hist-cards" ref={cardsRef}>
           <div className="sec-head"><h3>{t('hist_cards')}</h3></div>
           {cards.length === 0 ? (
-            <p className="small">{t('hist_cards_empty')}</p>
+            <DibSays className="hist-cards-dib" layout="side" size={64} art={<Dib pose="stash" size={64} />}
+              text={<>{t('hist_cards_empty').split(/(100\s?%)/).map((p, i) => (/^100/.test(p) ? <b key={i}>{p}</b> : p))}</>} />
           ) : cards.map((g) => (
-            <button type="button" key={g.id} className="past" onClick={() => go('done', { goalId: g.id, mode: 'details' })}>
-              <BrandLogo brand={goalBrand(g)} />
-              <div><b>{itemLabel(t, g)}</b><span className="s">{fmtDate(g.payment?.at || g.createdAt, lang)}</span></div>
+            <ChunkyCard as="button" type="button" key={g.id} className="hist-card" onClick={() => go('done', { goalId: g.id, mode: 'details' })}>
+              <span className="hist-card-logo"><BrandLogo brand={goalBrand(g)} /></span>
+              <span className="hist-card-tx"><b>{itemLabel(t, g)}</b><span className="s">{fmtDate(g.payment?.at || g.createdAt, lang)}</span></span>
               <span className="code">{t('home_code')}</span>
-            </button>
+            </ChunkyCard>
           ))}
         </section>
 
@@ -202,9 +214,9 @@ export default function History({ focus }) {
           </section>
         ) : (
           <>
-            <div className="po-chips" role="group">
+            <div className="po-chips hist-chips" role="group">
               {CHIPS.map(([key, label]) => (
-                <button type="button" key={key} className={`cat${filter === key ? ' on' : ''}`} onClick={() => setFilter(key)}>{t(label)}</button>
+                <ChunkyButton key={key} variant={filter === key ? 'primary' : 'secondary'} className="hist-chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>{t(label)}</ChunkyButton>
               ))}
             </div>
             {sections.length === 0 ? (

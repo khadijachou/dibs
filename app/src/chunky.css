@@ -1,0 +1,1028 @@
+/* Dibs 2.0 chunky components (components/chunky.jsx): bordered pieces that sit on a solid bottom edge, from the
+   Home v2 reference. Edge and track colours switch per theme; everything else is brand tokens. Display only.
+   Loaded after theme-dark.css and before theme-light.css (main.jsx), so the light theme's :where() overrides win. */
+
+/* Edge (the solid bottom line) and track (the groove a fill runs in). Default = light; dark (the default look,
+   :not light) overrides. Same pattern as the reference's --pvh-edge / --pvh-track. */
+:root { --chunk-edge: #e6dccf; --chunk-track: #efe6da; }
+:root:not([data-theme="light"]) { --chunk-edge: #34313f; --chunk-track: #2f2c38; }
+
+/* ---- Card: 2px border, a solid 4px bottom edge (no blur), radius 20. ---- */
+.chunk-card { border: 2px solid var(--chunk-edge); background: var(--card); border-radius: 20px; box-shadow: 0 4px 0 var(--chunk-edge); }
+
+/* ---- Buttons: raised on an edge, sink onto it when pressed (80 ms). ---- */
+.chunk-btn { width: 100%; border: 0; cursor: pointer; font-family: var(--font-display); display: inline-flex; align-items: center; justify-content: center; gap: 8px; } /* size: the body's 16 px, like the other buttons */
+.chunk-btn.s40 { height: 40px; } /* the small "Change" button on the Add NIM pool card (Dibs 2.0 part 25) */
+.chunk-btn.s52 { height: 52px; }
+.chunk-btn.s56 { height: 56px; }
+.chunk-btn.s64 { height: 64px; } /* the Card sheet CTA (Dibs 2.0 part 21) */
+/* Primary (coral). One source shared with onboarding's chunky button (.ob2-btn). */
+.chunk-btn-primary, .ob2-btn { background: var(--gold); color: #fff6ec; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #b02a10; }
+.chunk-btn-primary:active:not(:disabled), .ob2-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-primary:disabled, .ob2-btn:disabled { background: #3a3744; color: #8f8a9c; box-shadow: 0 5px 0 #262330; cursor: default; }
+/* Secondary: card background, edge-coloured border and edge. */
+.chunk-btn-secondary { background: var(--card); color: var(--cream); border: 2px solid var(--chunk-edge); border-radius: 16px; font-weight: 600; box-shadow: 0 5px 0 var(--chunk-edge); }
+.chunk-btn-secondary:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-secondary:disabled { color: var(--muted); cursor: default; opacity: .55; }
+/* Dashed: outline only, coral text, no edge, transparent. */
+.chunk-btn-dashed { background: transparent; color: var(--gold); border: 2px dashed var(--chunk-edge); border-radius: 16px; font-weight: 700; box-shadow: none; }
+.chunk-btn-dashed:active:not(:disabled) { transform: translateY(2px); transition: transform 80ms; }
+.chunk-btn-dashed:disabled { color: var(--muted); cursor: default; opacity: .55; }
+
+/* Danger (Delete): the Delete red on a darker red edge (Dibs 2.0 part 24, the goal menu's Delete sheet). */
+.chunk-btn-danger { background: #b42318; color: #fff6ec; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #7d150e; }
+.chunk-btn-danger:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-danger:disabled { background: #3a3744; color: #8f8a9c; box-shadow: 0 5px 0 #262330; cursor: default; }
+
+/* ---- Chip: logo tile, label and value. Selected = coral border and value, with an 8% coral tint. ---- */
+.chunk-chip { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 12px 0 6px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-body) var(--font-display); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.chunk-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-chip-logo { width: 30px; height: 30px; flex: 0 0 auto; display: block; }
+.chunk-chip-logo .blogo { width: 30px; height: 30px; border-radius: 9px; }
+.chunk-chip-lab { font-weight: 600; }
+.chunk-chip-val { color: var(--muted); font-weight: 700; }
+.chunk-chip.on { border-color: var(--gold); box-shadow: 0 3px 0 #b02a10; background: color-mix(in srgb, #e8482a 8%, var(--card)); }
+.chunk-chip.on .chunk-chip-val { color: var(--gold); }
+
+/* ---- StatItem: icon tile, value, optional muted second value. No border (header). ---- */
+.chunk-stat { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 2px; border: 0; background: transparent; color: var(--cream); cursor: pointer; }
+.chunk-stat-tile { display: grid; place-items: center; flex: 0 0 auto; }
+.chunk-stat-val { display: inline-flex; align-items: baseline; gap: 5px; }
+.chunk-stat-val b { font: 700 var(--fs-strong) var(--font-display); }
+.chunk-stat-val em { font: 500 var(--fs-meta) var(--font-body); font-style: normal; color: var(--muted); }
+/* Header tiles: a mint square (weeks saved) and a generic gold coin (balance). */
+.chunk-tile-mint { width: 26px; height: 26px; border-radius: 8px; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.chunk-coin { width: 22px; height: 22px; border-radius: 50%; background: #ffc94d; box-shadow: inset 0 0 0 3px #e8a92a, 0 2px 0 #c99a1e; }
+
+/* ---- ProgressTrack: a groove with a fill carrying a soft top highlight, optional centred label. ---- */
+.chunk-track { position: relative; height: 10px; border-radius: 99px; background: var(--chunk-track); overflow: hidden; }
+.chunk-track:has(.chunk-track-lab) { height: 18px; }
+.chunk-track-fill { display: block; height: 100%; border-radius: 99px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25); }
+.chunk-track-lab { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 var(--fs-label) var(--font-display); color: var(--cream); }
+
+/* ---- MilestonePath: the track with a node at each threshold (lib/chunky.js states). ---- */
+.chunk-path { position: relative; height: 52px; margin: 8px 18px 14px 14px; }
+.chunk-path-track { position: absolute; left: 0; right: 0; top: 22px; height: 10px; border-radius: 99px; background: var(--chunk-track); overflow: hidden; }
+.chunk-path-track i { display: block; height: 100%; border-radius: 99px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25); }
+.chunk-node { position: absolute; top: 6px; transform: translateX(-50%); }
+.chunk-node span { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); color: var(--muted); font: 700 var(--fs-label) var(--font-display); }
+.chunk-node.is-passed span { background: #e8482a; border-color: #e8482a; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; }
+.chunk-node.is-next span { border-color: #e8482a; color: #e8482a; }
+.chunk-node.is-last span { background: #ffc94d; border-color: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+
+/* ---- DibSays: Dib with a speech bubble. Bubble skin shared with onboarding's bubble (.ob2-bubble). ---- */
+.chunk-says { display: flex; gap: 10px; }
+.chunk-says-side { flex-direction: row; align-items: flex-end; }
+.chunk-says-big { flex-direction: column-reverse; align-items: center; }
+.chunk-says-art { flex: 0 0 auto; display: grid; place-items: end center; }
+.chunk-says-m { height: 100%; width: auto; display: block; }
+.chunk-says-bubble, .ob2-bubble { background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 20px; color: var(--cream); }
+.chunk-says-bubble { position: relative; flex: 1; padding: 12px 14px; }
+.chunk-says-line { margin: 0; font: 600 var(--fs-strong)/1.35 var(--font-display); }
+.chunk-says-line b { color: var(--gold); }
+/* The tail points at Dib: left (side) or down (big). */
+.chunk-says-side .chunk-says-bubble::after { content: ""; position: absolute; left: -9px; bottom: 16px; width: 14px; height: 14px; background: var(--card); border-left: 2px solid var(--chunk-edge); border-bottom: 2px solid var(--chunk-edge); transform: rotate(45deg); border-bottom-left-radius: 3px; }
+.chunk-says-big .chunk-says-bubble::after { content: ""; position: absolute; left: 50%; margin-left: -7px; bottom: -9px; width: 14px; height: 14px; background: var(--card); border-right: 2px solid var(--chunk-edge); border-bottom: 2px solid var(--chunk-edge); transform: rotate(45deg); border-bottom-right-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chunk-btn:active, .chunk-chip:active { transition: none; }
+}
+
+/* ---- Dibs 2.0 part 4c: Dib reacts, the milestone pop, the sparkles. All display only. ---- */
+/* Dib reacting to a moment: the pose pops in (the bubble text switches with it). Off under reduced motion. */
+@keyframes dib-pop { 0% { transform: scale(.72); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.chunk-says-pop .chunk-says-art { animation: dib-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; transform-origin: bottom center; }
+.home-dib .dib { height: 100%; width: auto; display: block; }
+
+/* The milestone node just crossed: an overshoot scale, then eight coral/butter sparkles burst from its centre. */
+@keyframes chunk-node-pop { 0% { transform: scale(.6); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.chunk-node-pop span { animation: chunk-node-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.chunk-spark { position: absolute; left: 20px; top: 20px; width: 0; height: 0; pointer-events: none; }
+.chunk-spark b { position: absolute; left: 0; top: 0; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #e8482a; animation: chunk-spark .6s ease-out forwards; }
+.chunk-spark b:nth-child(even) { background: #ffc94d; }
+@keyframes chunk-spark {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-22px) scale(.4); }
+}
+
+/* Lab "Dib moments" sample: one button per moment. */
+.lab-moments-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chunk-says-pop .chunk-says-art, .chunk-node-pop span, .chunk-spark b { animation: none; }
+}
+
+/* ============================================================================
+   Dibs 2.0 part 4b: Home (hub) restyle. All display only. Edge/track colours
+   come from the --chunk-* vars above, so both themes follow.
+   ============================================================================ */
+
+/* Dib's line at the top of the hub: a small mascot on the left, the bubble on the right. */
+.home-dib .chunk-says-art { place-items: end center; }
+.home-dib .chunk-says-line { font-size: var(--fs-body); }
+
+/* Goal chips: one chip per goal (logo + face value + percent), then a square sparkle chip (New goal) on the right.
+   The row scrolls sideways once it runs past the screen (more than ~3 goals). */
+.gchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; }
+.gchips::-webkit-scrollbar { display: none; }
+.gchips .gchip { flex: 0 0 auto; }
+.gchip-new { flex: 0 0 44px; width: 44px; height: 44px; padding: 0; justify-content: center; margin-left: auto; color: var(--gold); }
+
+/* Goal card: the chunky card look, keeping the .hero inner layout. Flip the text to card colours (the navy card's
+   butter title and grey lines go to cream and muted), drop the navy background (ChunkyCard sets var(--card)). */
+.goal-card.gh2 { padding: 16px 18px 18px; color: var(--cream); }
+.goal-card.gh2 .t1, .goal-card.gh2 .n { color: var(--cream); }
+.goal-card.gh2 .t2, .goal-card.gh2 .m { color: var(--muted); }
+.goal-card.gh2 .acts { display: flex; gap: 8px; align-items: stretch; }
+.goal-card.gh2 .acts .chunk-btn { flex: 1; white-space: nowrap; }
+.goal-card.gh2 .acts .chunk-btn-secondary { flex: 0 1 auto; padding: 0 14px; }
+.goal-card.gh2 .acts.solo .chunk-btn-secondary { display: none; }
+/* The Add button's caption, stacked under the label; cap-off hides it when it will not fit (screens/Home.jsx). */
+.goal-card.gh2 .acts .chunk-btn.cap:not(.cap-off) { flex-direction: column; gap: 1px; line-height: 1.15; }
+.goal-card.gh2 .acts .chunk-btn.cap small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; white-space: nowrap; }
+.goal-card.gh2 .acts .chunk-btn.cap.cap-off small { display: none; }
+/* The milestone path sits a little tighter inside the card. */
+.goal-card.gh2 .chunk-path { margin: 2px 14px 6px 10px; }
+
+/* One goal: the single card fills the row (no peek). More than one: each card is a touch narrower so the next peeks. */
+.gwallet.one .gw-card { flex-basis: 100%; }
+
+/* The weekly card (components/HomeWeek.jsx): a mint calendar tile, the weeks-saved title, the Monday-to-Sunday day
+   row (a deposit day is a mint circle with a tick), and "See insights" bottom right. */
+.hw { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.hw-head { display: flex; align-items: center; gap: 12px; }
+.hw-tile { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 3px 0 #0e6a51; }
+.hw-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hw-tx b { font: 700 var(--fs-strong) var(--font-display); color: var(--cream); }
+.hw-tx span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
+.hw-days { display: flex; justify-content: space-between; gap: 4px; }
+.hw-day { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1 1 0; min-width: 0; }
+.hw-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--chunk-track); color: #fff6ec; box-sizing: border-box; }
+.hw-day.on .hw-dot { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.hw-day em { font: 600 var(--fs-label) var(--font-display); font-style: normal; color: var(--muted); }
+.hw-day.on em { color: #15896a; }
+.hw-see { align-self: flex-end; display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; cursor: pointer; color: var(--gold); font: 600 var(--fs-meta) var(--font-body); padding: 0; }
+.hw-see .chev { font-style: normal; }
+
+/* Quests strip (components/QuestCard.jsx): a butter flag tile, the title, and a butter progress track with done / 3. */
+.quest-strip2 { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; text-align: left; }
+.quest-strip2:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.qs2-tile { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+.qs2-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.qs2-tx b { font: 700 var(--fs-strong) var(--font-display); }
+.quest-strip2 .qs2-track { height: 18px; }
+.quest-strip2 .qs2-track .chunk-track-lab { color: #23212b; }
+.quest-strip2 .chev { color: var(--muted); font-size: 20px; line-height: 1; }
+
+/* Open in Nimiq Pay (demo): the chunky primary, as an anchor. */
+.np-open .chunk-btn-primary { width: 100%; }
+
+/* ---- Promo banner restyle: radius 20, a solid bottom edge, bigger dots with a coral pill. ---- */
+.promo-track { border-radius: 20px; padding-bottom: 2px; }
+.promo-slide { border-radius: 20px; border: 2px solid #34313f; border-bottom: 4px solid #0c0b10; }
+:root[data-theme="light"] .promo-slide { border: 0; border-bottom: 4px solid #0f0e13; }
+.promo-dots i { width: 10px; height: 10px; border-radius: 999px; }
+.promo-dots i.on { width: 24px; background: #e8482a; }
+
+/* ============================================================================
+   Dibs 2.0 part 5: the empty Home (Welcome, no goals yet). All display only;
+   edge/track colours come from the --chunk-* vars, so both themes follow.
+   ============================================================================ */
+
+/* DibSays layout "above": the bubble sits above Dib, the tail points down (like the "big" layout). */
+.chunk-says-above { flex-direction: column-reverse; align-items: center; }
+.chunk-says-above .chunk-says-bubble::after { content: ""; position: absolute; left: 50%; margin-left: -7px; bottom: -9px; width: 14px; height: 14px; background: var(--card); border-right: 2px solid var(--chunk-edge); border-bottom: 2px solid var(--chunk-edge); transform: rotate(45deg); border-bottom-right-radius: 3px; }
+
+/* The hello: a 300 px bubble (Poppins 600 18 px, centred) above a 170 px waving Dib on a small ground shadow. */
+.home-empty-dib { margin-top: 2px; }
+.home-empty-dib .chunk-says-bubble { flex: 0 0 auto; max-width: 300px; padding: 12px 16px; }
+.home-empty-dib .chunk-says-line { font: 600 var(--fs-heading)/1.35 var(--font-display); text-align: center; }
+.home-empty-dib .chunk-says-art { place-items: end center; }
+.he-dib-wrap { position: relative; display: block; width: 170px; height: 170px; }
+.he-dib-wrap .dib { position: relative; z-index: 1; }
+.he-dib-shadow { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 108px; height: 14px; border-radius: 50%; background: rgba(176, 42, 16, .28); z-index: 0; }
+
+/* The main button + its muted sub. */
+.he-cta { display: flex; flex-direction: column; gap: 8px; }
+.he-cta-sub { margin: 0; text-align: center; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+
+/* Section titles on this screen (Popular picks, How Dibs works): Poppins 700 18 px. */
+.he-sec-h { margin: 0 0 10px; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+
+/* Popular picks: four chunky tiles in one row, a 44 px logo and the brand name (may wrap to two lines). */
+.he-picks-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.he-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px; border-radius: 16px; cursor: pointer; text-align: center; color: var(--cream); }
+.he-pick:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.he-pick-logo { width: 44px; height: 44px; flex: 0 0 auto; }
+.he-pick-logo .blogo { width: 44px; height: 44px; border-radius: 12px; }
+.he-pick-name { font: 600 var(--fs-label)/var(--lh-label) var(--font-display); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* How Dibs works as a path: five round nodes down a zigzag, each with a title and a sub to the right. */
+.hp-list { list-style: none; margin: 0; padding: 14px 0 0; display: flex; flex-direction: column; gap: 14px; }
+.hp-row { display: flex; align-items: center; gap: 14px; }
+.hp-rowbtn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: left; color: inherit; font: inherit; }
+.hp-node { position: relative; flex: 0 0 60px; width: 60px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: var(--chunk-track); box-shadow: 0 6px 0 var(--chunk-edge); }
+.hp-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hp-tx b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.hp-tx small { font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); text-wrap: pretty; }
+/* Node 1, the live step: coral, a START tag above, a soft coral ring. */
+.hp-start { background: #e8482a; color: #fff6ec; box-shadow: 0 6px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .22); outline-offset: 4px; }
+.hp-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--card); color: #e8482a; border: 2px solid var(--chunk-edge); border-radius: 10px; padding: 1px 7px; font: 800 var(--fs-label)/1.4 var(--font-display); letter-spacing: .06em; white-space: nowrap; }
+/* Node 5, the gift: butter. */
+.hp-card { background: #ffc94d; color: #23212b; box-shadow: 0 6px 0 #c99a1e; }
+/* Pop in one by one the first time the path is in view (the list gets .go); reduced motion shows them at rest. */
+.hp-node { opacity: 0; transform: scale(.8); }
+.hp-list.go .hp-node { animation: hp-pop .3s cubic-bezier(.2, 1.4, .4, 1) forwards; animation-delay: calc(var(--i) * 60ms); }
+@keyframes hp-pop { to { opacity: 1; transform: scale(1); } }
+
+/* Trust: each line in a small bordered card (no bottom edge) with a mint tick. */
+.he-trust { display: flex; flex-direction: column; gap: 10px; }
+.he-trust-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); }
+.he-trust-tick { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: #15896a; color: #fff6ec; display: grid; place-items: center; }
+.he-trust-card p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--cream); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-node { opacity: 1; transform: none; }
+  .hp-list.go .hp-node { animation: none; }
+}
+
+/* ============================================================================
+   Dibs 2.0 part 8a: Goal details, top half. All display only. The top card is a
+   ChunkyCard reusing the .hero inner layout (card colours like the Home v2 card),
+   Dib's line, then the weekly plan card. Edge/track colours from the --chunk-* vars.
+   ============================================================================ */
+
+/* ---- Top card: radius 22, padding 16. Card colours (flip the navy hero's text like the Home goal card). ---- */
+.gd2 { border-radius: 22px; padding: 16px; gap: 14px; }
+.gd2 .t1 { color: var(--cream); }
+.gd2 .t2 { color: var(--muted); }
+.gd2 .m { color: var(--muted); }
+.gd2 .n { font: 700 25px/1.1 var(--font-display); color: var(--cream); } /* saved amount: no token between heading 18 and title 26 */
+.gd2 .mid { align-items: center; gap: 14px; }
+.gd2 .ring-wrap { width: 128px; height: 128px; }
+.gd2 .ring-wrap .pct { font: 700 24px/1 var(--font-display); } /* ring readout */
+.gd2 .chunk-path { margin: 2px 16px 4px 10px; } /* keep the 100 % node off the clipped right edge */
+
+/* Logo tile 44 px (2 px border, radius 12) and the ⋯ as a 42 px chunky square button (radius 14, 3 px edge). */
+.gd-logo { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; display: block; }
+.gd-logo .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.gd-more { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.gd-more:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+
+/* "Saving from" + address and "Pool" + pool as two soft boxes (track fill, radius 14). They stack before they clip. */
+.gd-acct { display: flex; flex-wrap: wrap; gap: 8px; }
+.gd-box { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: 14px; background: var(--chunk-track); border: 0; text-align: left; }
+button.gd-box-addr { cursor: pointer; }
+button.gd-box-addr:active { opacity: .6; }
+.gd-box-lab { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+.gd-box-val { color: var(--cream); font-weight: 600; font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.gd-addr { font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
+.gd-pool { color: var(--teal); white-space: nowrap; }
+
+/* ---- Dib's line under the top card (components/GoalDib.jsx): a 60 px pose and a side bubble, dates/amounts coral. ---- */
+.goal-dib .chunk-says-line { font-size: var(--fs-body); }
+.goal-dib .dib { height: 100%; width: auto; display: block; }
+
+/* ---- Weekly plan: a section header outside the card, then the chunky card. ---- */
+.gd-plan { display: flex; flex-direction: column; gap: 10px; }
+.gd-sec { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.gd-sec h3 { margin: 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.gd-sec-r { color: var(--muted); font: 500 var(--fs-label)/var(--lh-label) var(--font-body); white-space: nowrap; }
+.wp2 { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Three stat boxes, each a 30 px icon tile (calendar coral, coins butter, flag mint), the value and a muted caption. */
+.wp2-stats { display: flex; gap: 8px; }
+.wp2-stat { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 10px; border-radius: 14px; background: var(--chunk-track); }
+.wp2-tile { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff6ec; }
+.wp2-tile.tile-cal { background: #e8482a; box-shadow: 0 2px 0 #b02a10; }
+.wp2-tile.tile-coin { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.wp2-tile.tile-flag { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.wp2-stat b { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.wp2-cap { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+.wp2-fiat { font-style: normal; color: var(--muted); font-size: var(--fs-label); margin-left: 4px; }
+.wp2-tone-mint { color: var(--teal); }
+.wp2-tone-butter { color: #ffc94d; }
+:where(:root[data-theme="light"]) .wp2-tone-butter { color: #906607; }
+
+/* The week row: 28 px round dots with the number under each. covered = mint + tick, current = coral ring, last = butter
+   + gift, future = track. No connectors (the 2.0 look). Long plans (> 12 weeks) fall back to <WeekDots> above. */
+.wp2-weeks { display: flex; justify-content: space-between; gap: 4px; }
+.wp2-week { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
+.wp2-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--chunk-track); color: #fff6ec; box-sizing: border-box; }
+.wp2-dot.covered { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.wp2-dot.current { outline: 3px solid rgba(232, 72, 42, .35); outline-offset: 2px; }
+.wp2-dot.last { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.wp2-num { font: 600 var(--fs-label)/1 var(--font-display); color: var(--muted); }
+.wp2-num.now { color: #e8482a; font-weight: 700; }
+
+/* The late buttons (chunky secondary, side by side) and the note after a 2 px track line. */
+.wp2-acts { display: flex; gap: 8px; }
+.wp2-acts .chunk-btn { flex: 1; }
+.wp2-note { margin: 0; padding-top: 14px; border-top: 2px solid var(--chunk-track); color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); }
+
+/* ============================================================================
+   Dibs 2.0 part 8b: Goal details lower half (this card today, week by week,
+   about this card, deposits) and the fixed bottom bar. Display only.
+   ============================================================================ */
+
+/* ---- This card today: one chunky row. Butter sparkle tile, title + joined sub, a change badge on the right. ---- */
+.chunk-card.ct { padding: 14px; } /* the no-rate and 100 % states keep their rows, now inside a chunky card */
+.chunk-card.ct2 { padding: 14px; display: flex; align-items: center; gap: 11px; }
+.ct2-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.ct2-main { flex: 1; min-width: 0; }
+.ct2-title { color: var(--cream); font-weight: 600; font-size: var(--fs-strong); line-height: var(--lh-strong); }
+.ct2-sub { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); margin-top: 1px; }
+/* A cheaper card (negative change) is mint with its edge; pricier or unchanged stays a neutral track badge (not a win). */
+.ct2-badge { flex: 0 0 auto; padding: 3px 8px; border-radius: 10px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.5 var(--font-display); white-space: nowrap; }
+.ct2-badge.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+
+/* ---- Week by week: the 8 shared bars (components/InsightsParts.jsx Bars), restyled through .gw2 (CSS only). ---- */
+.chunk-card.gw2 { padding: 14px; }
+.gw2 .ins-bars { gap: 8px; align-items: flex-end; }
+.gw2 .ins-bar-track { height: 110px; background: var(--chunk-track); border-radius: 10px; }
+.gw2 .ins-bar-fill { background: #e8482a; border-radius: 10px; box-shadow: inset 0 -4px 0 #b02a10, inset 0 3px 0 rgba(255, 246, 236, .18); }
+.gw2 .ins-bar-fill.now { background: #e8482a; } /* deposit weeks are coral here (no butter current week) */
+.gw2 .ins-bar-fill.empty { height: 8%; min-height: 9px; background: var(--chunk-edge); border-radius: 10px; box-shadow: none; }
+
+/* ---- About this card: header outside, the logo + title + description, then the facts as chips. ---- */
+.chunk-card.ab2 { padding: 14px; gap: 12px; }
+.ab2-head { display: flex; align-items: center; gap: 12px; }
+.ab2-htx { min-width: 0; }
+.ab2-item { color: var(--cream); font-weight: 600; font-size: var(--fs-strong); line-height: var(--lh-strong); }
+.ab2-desc { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.ab2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ab2-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 12.5px var(--font-display); }
+.ab2-chip svg { color: var(--muted); flex: 0 0 auto; }
+button.ab2-chip-btn { cursor: pointer; }
+button.ab2-chip-btn:active { transform: translateY(1px); }
+
+/* ---- Deposits: header outside, a chunky list. Each row a 34 px icon tile, amount, date, a 2 px track line between. ---- */
+.chunk-card.dep2 { padding: 4px 14px; }
+.dep2-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.dep2-row + .dep2-row { border-top: 2px solid var(--chunk-track); }
+.dep2-ic { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--chunk-track); color: var(--muted); }
+.dep2-ic.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.dep2-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dep2-amt { color: var(--cream); font: 700 var(--fs-strong)/1.2 var(--font-display); }
+.dep2-row.move .dep2-amt, .dep2-row.withdraw .dep2-amt, .dep2-row.kept .dep2-amt { color: #cfcad8; font-weight: 600; }
+.dep2-earn { color: var(--teal); font-weight: 600; }
+.dep2-note { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); font-weight: 500; }
+.dep2-date { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); white-space: nowrap; }
+
+/* ---- The fixed bottom bar: page background, a 2 px top edge, one chunky primary button. Above the tab bar if shown. ---- */
+.gd-bar { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: min(480px, 100%); z-index: 6; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--ground); border-top: 2px solid var(--chunk-edge); }
+.app.with-tabs .gd-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.gd-bar-btn { font-size: 17px; }
+.gd-bar-btn.cap { flex-direction: column; gap: 1px; line-height: 1.15; }
+.gd-bar-btn.cap small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; }
+/* Reserve room so the last deposit row clears the bar when scrolled to the end. */
+.screen.gd-has-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* ============================================================================
+   Dibs 2.0 part 9: Savings restyled (screens/Stake.jsx, components/WeekCard.jsx,
+   NimNumbers.jsx ConverterCard, InsightsParts.jsx InsightsRow). Display only.
+   Edge/track colours from the --chunk-* vars, so both themes follow; coral, mint
+   and butter are brand tokens. Light-theme butter text is darkened in theme-light.
+   ============================================================================ */
+
+/* A butter chunky button variant (the "Put X back in staking" action): ink text on butter, a darker edge. */
+.chunk-btn-butter { background: #ffc94d; color: #23212b; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #c99a1e; }
+.chunk-btn-butter:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-butter:disabled { opacity: .6; cursor: default; }
+
+/* ---- Page title: Poppins 700 28 (this screen only; above the 26 title token). ---- */
+.sv-title { font: 700 28px/var(--lh-title) var(--font-display); letter-spacing: -.01em; }
+
+/* ---- Total saved card: a ChunkyCard, radius 22, padding 16. ---- */
+.sv-hero { border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sv-label { font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+.sv-total { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 1px; }
+.sv-total .n { font: 700 36px/1 var(--font-display); color: var(--cream); white-space: nowrap; }
+.sv-total .n em { font: 700 var(--fs-heading) var(--font-display); font-style: normal; margin-left: 5px; }
+.sv-fiat { font: 500 var(--fs-strong)/1.2 var(--font-body); color: var(--muted); }
+
+/* Split bar: a 22 px track, each part its segment colour with a soft top highlight. The wallet part is a butter fill. */
+.sv-bar { display: flex; gap: 3px; height: 22px; margin-top: 2px; }
+.sv-seg { display: block; flex: 0 1 0; min-width: 5px; border-radius: 7px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .22); }
+.sv-seg.sp-earning { background: #15896a; }
+.sv-seg.sp-outside { background: rgba(21, 137, 106, .4); }
+.sv-seg.sp-unlocking { background: #ffc94d; }
+.sv-seg.sp-wallet { background: #ffc94d; }
+.sv-seg.sw-neutral { background: var(--muted); box-shadow: none; }
+
+/* Legend rows: a 30 px icon tile, the label, the amount on the right. */
+.sv-legend { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sv-legend li { display: grid; grid-template-columns: 30px 1fr auto; column-gap: 10px; align-items: center; }
+.sv-leg-tile { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff6ec; }
+.sv-leg-tile.tile-earning { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.sv-leg-tile.tile-outside { background: rgba(21, 137, 106, .4); color: var(--teal); }
+.sv-leg-tile.tile-unlocking { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.sv-leg-tile.tile-wallet { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.sv-legend li.sw-neutral .sv-leg-tile { background: var(--muted); color: var(--card); }
+.sv-leg-lbl { min-width: 0; font: 600 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.sv-leg-lbl small { display: block; font: 400 var(--fs-label)/var(--lh-label) var(--font-body); color: var(--muted); margin-top: 1px; }
+.sv-leg-amt { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv-legend li.sp-wallet .sv-leg-amt { color: var(--butter); }
+.sv-legend li.sw-neutral .sv-leg-lbl, .sv-legend li.sw-neutral .sv-leg-amt { color: var(--muted); }
+
+/* The gap card: an inner ChunkyCard, butter tint and butter border, with a wallet tile. */
+.sv-gap { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 12px; border-radius: 16px; border-color: #e0a93a; background: color-mix(in srgb, #ffc94d 12%, var(--card)); box-shadow: 0 4px 0 #c99a1e; }
+.sv-gap-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.sv-gap-tx { min-width: 0; }
+.sv-gap-tx > b { display: block; font: 600 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.sv-gap-tx > p { margin: 2px 0 0; font: 400 var(--fs-label)/var(--lh-label) var(--font-body); color: var(--muted); }
+.sv-gap-why { background: none; border: 0; padding: 0; font: inherit; color: #c99a1e; text-decoration: underline; cursor: pointer; }
+.sv-gap .sv-restake-btn { margin-top: 10px; }
+.sv-gap .sv-restake-btn .btn-spin { border-color: #23212b; border-top-color: transparent; }
+.sv-gap .sv-restake-btn.is-waiting { display: inline-flex; gap: 8px; }
+.sv-gap .keep-link { margin-top: 8px; }
+.sv-gap .restake-none { margin: 10px 0 0; color: var(--muted); }
+
+/* Earned so far and Pool: two soft boxes side by side (track fill, radius 14). They stack before they clip. */
+.sv-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sv-fact { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--chunk-track); }
+.sv-fact-lab, .sv-fact-sub { font: 500 11.5px/1.3 var(--font-body); color: var(--muted); }
+.sv-fact-val, .sv-wk-next-line { font: 600 14.5px/1.25 var(--font-display); color: var(--cream); }
+.sv-fact-val { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; padding: 0; text-align: left; }
+button.sv-fact-val { cursor: pointer; }
+button.sv-fact-val:active { opacity: .6; }
+.sv-fact-val b { font: inherit; }
+.sv-fact-val b.mint, .sv-pool { color: var(--teal); }
+.sv-fact-val b.on-hold { color: var(--butter); }
+.sv-fact-val b.first { color: var(--cream); }
+.sv-pool.sw-muted { color: var(--muted); }
+.sv-fact-val .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
+.sv-fact-val .dot.sw-off { background: var(--muted); }
+.sv-fact-val svg { color: var(--muted); flex: none; }
+.sv-facts .sw-change { padding: 6px 2px 0; min-height: 0; }
+
+/* ---- NIM converter: section title outside, two input boxes with "=", chips, then the live-rate line. ---- */
+.sv-conv { display: flex; flex-direction: column; gap: 10px; }
+.sv-conv-card { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.sv-conv-fields { display: flex; align-items: stretch; gap: 8px; }
+.sv-conv-field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--chunk-track); }
+.sv-conv-in { width: 100%; min-width: 0; border: 0; background: none; outline: none; color: var(--cream); font: 700 22px/1.1 var(--font-display); font-variant-numeric: tabular-nums; padding: 0; }
+.sv-conv-unit { font: 600 var(--fs-label)/1 var(--font-display); color: var(--muted); }
+.sv-conv-eq { flex: none; align-self: center; font: 700 var(--fs-heading) var(--font-display); color: var(--muted); }
+.sv-conv-chips { display: flex; gap: 6px; }
+.chunk-btn.sv-cur { flex: 1 1 0; min-width: 0; height: 40px; border-radius: 12px; padding: 0 4px; }
+.sv-live { display: flex; align-items: center; gap: 7px; margin: 0; font: 500 var(--fs-label)/1.3 var(--font-body); color: var(--muted); }
+.sv-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex: none; }
+.sv-conv-card .conv-trend { display: flex; align-items: center; gap: 10px; }
+.sv-conv-card .conv-asof { margin: 0; }
+
+/* ---- This week: section header outside, a card with a top row and a Next up row split by a 2 px track line. ---- */
+.sv-wk { display: flex; flex-direction: column; gap: 10px; }
+.sv-wk-card { padding: 0; }
+.sv-wk-top { display: flex; align-items: flex-start; gap: 11px; padding: 14px; }
+.sv-wk-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.sv-wk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sv-wk-status b, .sv-ins-tx b { font: 700 16px/1.25 var(--font-display); color: var(--cream); }
+.sv-wk-status b.ahead { color: var(--teal); }
+.sv-wk-status span { font: 500 var(--fs-label)/1.3 var(--font-body); color: var(--muted); margin-left: 5px; }
+.sv-wk-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sv-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-label)/1.3 var(--font-display); }
+.sv-pill i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.sv-pill.on i { background: #15896a; }
+.sv-pill.behind i { background: #ffc94d; }
+.sv-pill.late i { background: #e8482a; }
+.sv-wk-top .wk-btn { align-self: center; }
+.sv-wk-next { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; column-gap: 11px; width: 100%; padding: 14px; border: 0; border-top: 2px solid var(--chunk-track); background: none; text-align: left; cursor: pointer; color: var(--cream); font: inherit; }
+.sv-wk-next:active { background: color-mix(in srgb, var(--chunk-track) 45%, transparent); }
+.sv-wk-next-logo { width: 40px; height: 40px; border-radius: 11px; border: 2px solid var(--chunk-edge); overflow: hidden; }
+.sv-wk-next-logo .blogo { width: 100%; height: 100%; border-radius: 0; }
+.sv-wk-next-tx { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.sv-wk-next-tx small { font: 700 10.5px/1.2 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sv-wk-next-bar { height: 10px; }
+.sv-wk-left { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+.sv-wk-next > svg { color: var(--muted); }
+
+/* ---- Insights: one chunky row, a coral chart tile, the title and sub, the mini bars, a chevron. ---- */
+.sv-ins { width: 100%; display: flex; align-items: center; gap: 11px; padding: 14px; text-align: left; cursor: pointer; }
+.sv-ins:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.sv-ins-tile { flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+.sv-ins-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sv-ins-tx span { font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+.sv-ins .ins-mini { margin-left: auto; height: 28px; }
+.sv-ins .ins-mini-bar { width: 6px; }
+.sv-ins .ins-mini-bar.empty { background: var(--chunk-track); }
+.sv-ins > svg { color: var(--muted); flex: none; }
+
+/* ---- The staking note: a bordered card (no edge) with a 28 px mint shield tile, pushed to the bottom. ---- */
+.sv-note { display: flex; align-items: flex-start; gap: 11px; margin-top: auto; padding: 12px 14px; border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); }
+.sv-note-ic { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.sv-note p { margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+
+/* ---- Empty state: the only Dib on Savings. A stash pose with the bubble above (centred), then the catalogue button. ---- */
+.sv-empty-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: 8px 0; }
+.sv-empty { margin: 0; }
+.sv-empty .chunk-says-bubble { flex: 0 0 auto; max-width: 300px; }
+.sv-empty .chunk-says-line { text-align: center; }
+.sv-empty .dib { height: 100%; width: auto; display: block; }
+.sv-empty-cta { max-width: 300px; }
+
+/* ============================================================================
+   Dibs 2.0 part 10: History restyled (screens/History.jsx). Display only; the
+   rows, grouping, filters and taps are unchanged. Edge/track colours from the
+   --chunk-* vars so both themes follow; coral, mint and butter are brand tokens.
+   The light day-pill colours live in theme-light.css.
+   ============================================================================ */
+
+/* ---- Your cards: section title to 700; the no-card Dib; a bought card as a chunky row. ---- */
+.hist-cards .sec-head h3 { font-weight: 700; } /* Poppins 700 18 (the title token stays) */
+.hist-cards-dib { margin-top: 2px; }
+.hist-cards-dib .chunk-says-line { font: 600 var(--fs-body)/1.35 var(--font-display); } /* Poppins 600 14 */
+
+.chunk-card.hist-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 16px; text-align: left; cursor: pointer; color: var(--cream); }
+.chunk-card.hist-card:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.hist-card-logo { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; }
+.hist-card-logo .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.hist-card-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hist-card-tx b { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
+.hist-card-tx .s { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.hist-card .code { flex: 0 0 auto; margin-left: auto; background: var(--teal-soft); color: var(--teal); font: 600 var(--fs-label) var(--font-display); padding: 5px 10px; border-radius: 999px; }
+
+/* ---- Filters: the All / Deposits / Rewards / Cards chunky buttons, 40 px, scrolling sideways when they do not fit. ---- */
+.hist-chips { padding: 2px 0 12px; }
+.chunk-btn.hist-chip { flex: 0 0 auto; width: auto; height: 40px; border-radius: 12px; padding: 0 13px; font: 700 var(--fs-body) var(--font-display); white-space: nowrap; }
+
+/* ---- Day group: one chunky card for the day, rows split by a 2 px track line. ---- */
+.tl-day-head { align-items: center; margin: 16px 2px 8px; }
+.tl-day { font: 700 var(--fs-strong)/1.2 var(--font-display); text-transform: none; letter-spacing: 0; color: var(--cream); } /* Poppins 700 15, normal case */
+.tl-day-sum { background: rgba(43, 196, 143, .14); color: #2bc48f; font: 700 var(--fs-label)/1 var(--font-display); padding: 5px 9px; border-radius: 999px; }
+
+.timeline { background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 20px; box-shadow: 0 4px 0 var(--chunk-edge); overflow: visible; padding: 2px 14px; }
+.tl-row + .tl-row { border-top: 2px solid var(--chunk-track); }
+.tl-btn { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 12px; padding: 12px 0; }
+button.tl-btn:focus-visible { border-radius: 14px; }
+
+/* ---- Row: a 44 px logo (2 px border, radius 12) with a 22 px kind badge at its bottom right. ---- */
+.tl-logo { position: relative; width: 44px; height: 44px; flex: 0 0 44px; }
+.tl-logo-img { display: block; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; }
+.tl-logo-img .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.tl-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--chunk-track); color: var(--muted); }
+.tl-badge { right: -5px; bottom: -5px; width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--card); background: var(--chunk-track); color: var(--muted); }
+.tl-badge svg { display: block; }
+.tl-badge.k-dep { background: #15896a; color: #fff6ec; }   /* deposit: a mint coin */
+.tl-badge.k-card { background: #e8482a; color: #fff6ec; }  /* card bought: a coral gift */
+.tl-badge.k-other { background: var(--chunk-track); color: var(--muted); } /* move / withdraw / change / other */
+
+.tl-main b { font-weight: 700; } /* row title Poppins 700 15 */
+.tl-goal { font-size: 12.5px; } /* sub muted on one line, between label 12 and meta 13 */
+.tl-amt { font-weight: 700; } /* amount Poppins 700 15; colours (mint in, cream out) stay from theme-dark */
+.tl-details { padding: 0 0 12px 56px; } /* align under the row's main column (14 card pad + 44 logo + 12 gap) */
+
+/* ---- A row with no brand logo (reward, pool payout): a butter sparkle tile in the 44 px slot (ink icon). ---- */
+.tl-row.reward .tl-ic, .po-rw-ic { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+
+/* ============================================================================
+   Dibs 2.0 part 14: the shared Notice (components/ui.jsx) and the toast (App.jsx)
+   in the chunky look. Display only. One card, four tones (info / wait / stop / ok),
+   a safe line, chunky action buttons; the toast is a chunky pill. Edge and tonal
+   colours switch per theme through the tokens below (light in :root, dark in
+   :not light, the same pattern as --chunk-edge). Placement unchanged. No !important.
+   ============================================================================ */
+
+/* Tonal tokens: the light value first (:root), the dark look overrides (:not light). */
+:root {
+  --n-ink-bg: #23212b; --n-ink-fg: #fff6ec; --n-ink-edge: #000;
+  --n-stop-card: #fde8e6; --n-stop-border: #f6c9c3; --n-stop-edge: #f0b3aa;
+  --n-stop-icon: #b42318; --n-stop-icon-edge: #7d150c; --n-stop-sub: #5c2a24;
+  --n-stop-sec-bg: #ffffff; --n-stop-sec-fg: #b42318; --n-stop-sec-edge: #f0b3aa;
+  --n-ok-card: #e2f3ec; --n-ok-border: #bfe6d6; --n-ok-edge: #a8dcc6;
+  --n-safe-r-bg: #ffffff; --n-safe-r-fg: #b42318;
+  --n-toast-bg: #23212b; --n-toast-border: #23212b; --n-toast-edge: #000; --n-toast-soft: rgba(35, 33, 43, .25);
+}
+:root:not([data-theme="light"]) {
+  --n-ink-bg: #fff6ec; --n-ink-fg: #23212b; --n-ink-edge: #b9b0a5;
+  --n-stop-card: #2a1a18; --n-stop-border: #6b2b24; --n-stop-edge: #4a1d18;
+  --n-stop-icon: #e5493b; --n-stop-icon-edge: #8f2a21; --n-stop-sub: #f3c8c2;
+  --n-stop-sec-bg: #3a201d; --n-stop-sec-fg: #ffb4a9; --n-stop-sec-edge: #6b2b24;
+  --n-ok-card: #12302a; --n-ok-border: #1f5c48; --n-ok-edge: #174a3a;
+  --n-safe-r-bg: #3a201d; --n-safe-r-fg: #ff9b8e;
+  --n-toast-bg: var(--card); --n-toast-border: #34313f; --n-toast-edge: #34313f; --n-toast-soft: rgba(0, 0, 0, .45);
+}
+
+/* ---- Card: 2 px border on a solid 4 px bottom edge, radius 20, icon + text at gap 12. ---- */
+.notice { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--chunk-edge); border-radius: 20px; padding: 14px; background: var(--card); box-shadow: 0 4px 0 var(--chunk-edge); }
+.n-stop { background: var(--n-stop-card); border-color: var(--n-stop-border); box-shadow: 0 4px 0 var(--n-stop-edge); }
+.n-ok { background: var(--n-ok-card); border-color: var(--n-ok-border); box-shadow: 0 4px 0 var(--n-ok-edge); }
+
+/* ---- Icon tile: 38 px, radius 12, its own 3 px edge, Poppins 800 glyph (wait has none). ---- */
+.notice .ic { position: relative; flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font: 800 17px var(--font-display); }
+.n-info .ic { background: var(--n-ink-bg); color: var(--n-ink-fg); box-shadow: 0 3px 0 var(--n-ink-edge); }
+.n-wait .ic { background: var(--chunk-track); box-shadow: 0 3px 0 var(--chunk-edge); }
+.n-stop .ic { background: var(--n-stop-icon); color: #fff; box-shadow: 0 3px 0 var(--n-stop-icon-edge); }
+.n-ok .ic { background: #15896a; color: #fff; box-shadow: 0 3px 0 #0e6a51; }
+/* wait: a coral ring spins inside the track-coloured tile; reduced motion slows it (below), never removes it. */
+.n-wait .ic::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; border: 3px solid rgba(232, 72, 42, .25); border-top-color: #e8482a; animation: spin 1s linear infinite; }
+
+/* ---- Title Poppins 700 15 (strong token), sub Inter 13 (meta token) muted (tone colours below). ---- */
+.notice .nt { font: 700 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.notice .ns { font-size: var(--fs-meta); line-height: 1.45; margin-top: 3px; }
+.n-info .ns, .n-wait .ns { color: var(--muted); }
+.n-stop .ns { color: var(--n-stop-sub); }
+.n-ok .ns { color: var(--teal); }
+
+/* ---- Safe line: a filled block, no border. Green = track + mint with the dot; red = white + red. ---- */
+.notice .safe { display: block; margin-top: 10px; padding: 8px 10px; border-radius: 12px; font: 600 12.5px var(--font-display); }
+.notice .safe.g { background: var(--chunk-track); color: var(--teal); }
+.notice .safe.r { background: var(--n-safe-r-bg); color: var(--n-safe-r-fg); }
+
+/* ---- Actions: chunky buttons, the first is primary. Long labels wrap but stay >= 44 px. ---- */
+.nacts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.nbtn { display: inline-flex; align-items: center; justify-content: center; text-align: center; max-width: 100%; min-height: 44px; padding: 0 13px; border: 2px solid var(--chunk-edge); border-radius: 14px; font: 700 13.5px/1.2 var(--font-display); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
+.nbtn.pri { background: var(--n-ink-bg); color: var(--n-ink-fg); border-color: var(--n-ink-edge); box-shadow: 0 3px 0 var(--n-ink-edge); }
+.n-stop .nbtn { background: var(--n-stop-sec-bg); color: var(--n-stop-sec-fg); border-color: var(--n-stop-sec-edge); box-shadow: 0 3px 0 var(--n-stop-sec-edge); }
+.n-stop .nbtn.pri { background: var(--n-stop-icon); color: #fff; border-color: var(--n-stop-icon-edge); box-shadow: 0 3px 0 var(--n-stop-icon-edge); }
+.n-ok .nbtn.pri { background: #15896a; color: #fff; border-color: #0e6a51; box-shadow: 0 3px 0 #0e6a51; }
+.nbtn:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+
+/* ---- Toast (App.jsx): a chunky pill above the tab bar, and above the Goal details bar when it shows. ---- */
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 30; width: min(440px, calc(100% - 40px)); display: flex; gap: 10px; align-items: center; padding: 10px 8px 10px 12px; border: 2px solid var(--n-toast-border); border-radius: 18px; background: var(--n-toast-bg); color: #fff6ec; font: 600 var(--fs-body)/1.35 var(--font-display); box-shadow: 0 4px 0 var(--n-toast-edge), 0 12px 28px var(--n-toast-soft); cursor: pointer; animation: toast-in .2s ease-out; }
+.toast i { flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; background: #15896a; color: #fff; display: grid; place-items: center; font: 700 13px var(--font-display); font-style: normal; box-shadow: 0 2px 0 #0e6a51; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+/* The Goal details Add NIM bar (.gd-bar) is fixed at the bottom: lift the toast above it (bar height + the gap). */
+.app:has(.gd-bar) .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+/* Reduced motion: the toast does not slide, the wait spinner slows to 2 s (it is never removed). */
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .n-wait .ic::before { animation-duration: 2s; } }
+
+/* ============================================================================
+   Dibs 2.0 part 16: Plan (create a goal). The head, the two soft meta boxes, the
+   coral target card, the deadline options, the flag-to-gift timeline path, Dib's
+   weekly line, the facts card and (reused) the fixed bottom bar. Display only.
+   Edge/track colours from the --chunk-* vars; coral, mint and butter are brand
+   tokens. The few light-theme colour swaps follow at the end through :where().
+   ============================================================================ */
+
+/* ---- Head: a 56 px logo tile (2 px border, radius 16, 3 px edge), the kicker and the goal title. ---- */
+.plan-head { display: flex; gap: 12px; align-items: center; }
+.plan-head .blogo { width: 56px; height: 56px; border-radius: 16px; border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); }
+.plan-head-tx { min-width: 0; }
+.plan-kick { margin: 0; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+.plan-title { margin: 0; font: 700 24px/1.15 var(--font-display); color: var(--cream); letter-spacing: -.01em; }
+
+/* ---- Region / Delivered as: two soft boxes (track fill, radius 14). They stack before they clip. ---- */
+.plan-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.plan-meta > div { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; background: var(--chunk-track); }
+.plan-meta span { font: 500 11.5px/1.3 var(--font-body); color: var(--muted); }
+.plan-meta b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+
+/* ---- Target card: a chunky card with a coral border, a coral edge and a 6 % coral tint, radius 22. ---- */
+.chunk-card.plan-target { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 22px; border-color: #e8482a; box-shadow: 0 5px 0 #b02a10; background: color-mix(in srgb, #e8482a 6%, var(--card)); }
+.pt-label { font: 800 11px/1.3 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: #e8482a; }
+.pt-num { display: flex; align-items: baseline; gap: 6px; font: 700 40px/1 var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; }
+.pt-num small { font: 600 var(--fs-heading)/1 var(--font-body); color: var(--muted); }
+.pt-margin { align-self: flex-start; padding: 4px 10px; border-radius: 10px; background: rgba(255, 201, 77, .15); color: #ffc94d; font: 700 12.5px/1.3 var(--font-display); }
+/* Card price / Rate / Your wallet / Updated: an inner bordered list, rows split by a 2 px track line. */
+.pt-rows { margin: 4px 0 0; padding: 4px 12px; border: 2px solid var(--chunk-edge); border-radius: 14px; background: var(--card); display: flex; flex-direction: column; }
+.pt-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13.5px; line-height: 1.3; }
+.pt-rows > div + div { border-top: 2px solid var(--chunk-track); }
+.pt-rows dt { color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+.pt-rows dd { margin: 0; display: flex; align-items: center; gap: 6px; text-align: right; color: var(--cream); font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pt-rows dd.off { color: var(--muted); font-weight: 500; }
+.pt-pct { color: var(--teal); }
+.pt-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+.pt-dot.off { background: #6f6c7b; }
+
+/* ---- Bitrefill price note: a muted line with the info glyph. ---- */
+.plan-source { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.plan-source svg { flex: none; color: var(--teal); }
+
+/* ---- Change-card summary (no options, no timeline, no Dib): one chunky card, muted. ---- */
+.chunk-card.plan-change-sum { padding: 14px; border-radius: 16px; }
+.plan-change-sum p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+
+/* ---- Deadline: the "I want it in" title, the three options (or the occasion date row), then the path. ---- */
+.plan-deadline { display: flex; flex-direction: column; gap: 12px; }
+.plan-sec-h { margin: 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.plan-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.chunk-btn.plan-opt { height: auto; min-height: 56px; flex-direction: column; gap: 2px; padding: 12px 6px; border-radius: 16px; }
+.plan-opt .po-lab { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.plan-opt .po-wk { font: 500 var(--fs-label)/1.2 var(--font-body); color: var(--muted); }
+.chunk-btn.plan-opt.on { border-color: #e8482a; box-shadow: 0 5px 0 #b02a10; background: color-mix(in srgb, #e8482a 9%, var(--card)); }
+.plan-opt.on .po-wk { color: #e8482a; }
+
+/* ---- The occasion date row (holidays / birthday): the row as a chunky card. The input layer is untouched. ---- */
+.occ-daterow, .occ-datepick { border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); box-shadow: 0 4px 0 var(--chunk-edge); padding: 12px 14px; }
+
+/* ---- Timeline path: a coral flag start node, hollow week dots on a 6 px track, a butter gift end node. ---- */
+.pth { display: flex; flex-direction: column; gap: 8px; }
+.pth-track { display: flex; align-items: center; gap: 4px; }
+.pth-node { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff6ec; }
+.pth-node.start { background: #e8482a; box-shadow: 0 3px 0 #b02a10; }
+.pth-node.end { background: #ffc94d; color: #23212b; box-shadow: 0 3px 0 #c99a1e; }
+.pth-mid { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-evenly; min-height: 14px; margin: 0 2px; }
+.pth-mid::before { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; transform: translateY(-50%); height: 6px; border-radius: 99px; background: var(--chunk-track); }
+.pth-dot { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 3px var(--chunk-track); }
+.pth-lab { display: flex; justify-content: space-between; gap: 12px; font: 600 var(--fs-meta)/var(--lh-meta) var(--font-display); color: var(--muted); }
+
+/* ---- Dib says the weekly line: a 64 px plan pose, the sentence (coral amount and date), the "may shift" sub. ---- */
+.plan-dib .chunk-says-line { font-size: var(--fs-body); }
+.plan-dib .dib { height: 100%; width: auto; display: block; }
+.plan-dib-shift { display: block; margin-top: 6px; font: 400 var(--fs-label)/1.4 var(--font-body); color: var(--muted); }
+
+/* ---- Facts: two rows in one chunky card, split by a 2 px track line. 38 px icon tiles (chart mint, calendar butter). ---- */
+.chunk-card.plan-facts { padding: 0 14px; }
+.plan-facts .pf-row { display: flex; align-items: flex-start; gap: 12px; padding: 13px 0; }
+.plan-facts .pf-row + .pf-row { border-top: 2px solid var(--chunk-track); }
+.pf-row > div { min-width: 0; }
+.pf-row b { display: block; font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+.pf-row span:not(.pf-ico) { display: block; margin-top: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.pf-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+.pf-ico.grow { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.pf-ico.wait { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+
+/* ---- Light-theme colour swaps: the butter margin pill and the stale updated dot. ---- */
+:where(:root[data-theme="light"]) .pt-margin { background: #fff1d6; color: #906607; }
+:where(:root[data-theme="light"]) .pt-dot.off { background: #b9b6c2; }
+
+/* ======================= Dibs 2.0 part 17: Unlock ======================= */
+/* The title: Poppins 700 28, this screen only (above the 26 title token). */
+.unl2-h1 { font-weight: 700; font-size: 28px; }
+/* Dib's bubble: Poppins 600 14, like the other 2.0 bubbles. */
+.unl2-dib .chunk-says-line { font-size: var(--fs-body); }
+.unl2-dib .dib { height: 100%; width: auto; display: block; }
+
+/* The goal card: a 44 px logo, the item and "{nim} NIM to unlock", then the steps path. */
+.chunk-card.unl2-card { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.unl2-head { display: flex; align-items: center; gap: 12px; }
+.unl2-head .blogo { width: 44px; height: 44px; }
+.unl2-head-tx { flex: 1; min-width: 0; }
+.unl2-head-item { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
+.unl2-head-sub { margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+
+/* The steps as a vertical path: round nodes 46x44 with a solid bottom edge, joined by a 4 px track line. */
+.unl2-path { display: flex; flex-direction: column; }
+.unl2-step { display: flex; gap: 12px; padding-bottom: 16px; }
+.unl2-step:last-child { padding-bottom: 0; }
+.unl2-node-col { position: relative; flex: none; width: 46px; display: flex; justify-content: center; }
+.unl2-step:not(:last-child) .unl2-node-col::before { content: ""; position: absolute; left: 50%; transform: translateX(-50%); top: 44px; bottom: -2px; width: 4px; border-radius: 2px; background: var(--chunk-track); }
+.unl2-node { position: relative; z-index: 1; width: 46px; height: 44px; border-radius: 15px; display: grid; place-items: center; font: 800 var(--fs-heading)/1 var(--font-display); }
+.unl2-step.is-later .unl2-node { background: var(--chunk-track); color: var(--muted); }
+.unl2-step.is-done .unl2-node { background: #15896a; color: #fff6ec; box-shadow: 0 4px 0 #0e6a51; }
+.unl2-step.is-current .unl2-node { background: #e8482a; color: #fff6ec; box-shadow: 0 4px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .2); outline-offset: 3px; }
+.unl2-step.is-card .unl2-node { background: #ffc94d; color: #23212b; box-shadow: 0 4px 0 #c99a1e; }
+.unl2-step.is-card.is-bought .unl2-node { background: #15896a; color: #fff6ec; box-shadow: 0 4px 0 #0e6a51; }
+.unl2-step-tx { display: flex; flex-direction: column; min-width: 0; padding-top: 3px; }
+.unl2-step-t { font: 700 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.unl2-step-sub { margin-top: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+.unl2-step-sub a { color: inherit; }
+.unl2-step.is-done .unl2-step-sub { color: #15896a; }
+.unl2-step.is-current .unl2-step-sub { color: #e8482a; font-weight: 600; }
+
+/* What changes: a section title outside, one card, rows split by a 2 px track line, 38 px icon tiles. */
+.unl2-sec-h { margin: 2px 0 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.chunk-card.unl2-changes { padding: 0 14px; }
+.unl2-change { display: flex; align-items: center; gap: 12px; padding: 12px 0; font: 600 14.5px/1.35 var(--font-body); color: var(--cream); }
+.unl2-change + .unl2-change { border-top: 2px solid var(--chunk-track); }
+.unl2-change > span:last-child { min-width: 0; }
+.unl2-change-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+.unl2-change-ic.butter { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.unl2-change-ic.mint { background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.unl2-change-ic.coral { background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+
+/* The price gap card: a butter chunky card, a coins tile, the sentence (amounts bold), Add NIM first (44 px). */
+.chunk-card.unl2-gap { display: flex; gap: 12px; padding: 14px; border-color: rgba(255, 201, 77, .35); box-shadow: 0 4px 0 rgba(255, 201, 77, .25); background: rgba(255, 201, 77, .1); }
+.unl2-gap-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.unl2-gap-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.unl2-gap-tx p { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--cream); }
+.unl2-gap-tx p b { font-weight: 700; color: var(--cream); }
+.chunk-btn.unl2-gap-btn { align-self: flex-start; width: auto; padding: 0 16px; }
+.chunk-btn.s44 { height: 44px; }
+
+/* Light theme: the butter gap card swaps to warm cream (the dark card is a translucent butter tint). */
+:where(:root[data-theme="light"]) .chunk-card.unl2-gap { border-color: #f3d98e; box-shadow: 0 4px 0 #ebcb70; background: #fff8e6; }
+
+/* ===== Dibs 2.0 part 18: Redeem (screens/Redeem.jsx, API mode) in the chunky style. Display only; no handler,
+   guard or money-call change. New pay2-* classes; the manual-mode fallback keeps the old .pay-sum / .pay-nim. ===== */
+
+/* Step 1 title: "Pay for your {brand}", the brand in coral, on one line where it fits and wrapping otherwise. */
+.title.pay-title { font: 700 28px/1.18 var(--font-display); }
+.pay-title span { display: inline; }
+.pay-title-2 { color: #e8482a; }
+
+/* The step path: Receipt / Pay / Your code as round nodes on a 5 px track, with labels under. */
+.pay2-path { list-style: none; margin: 12px 0 0; padding: 0; display: flex; }
+.pay2-step { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.pay2-step::before { content: ''; position: absolute; top: 19px; right: 50%; left: -50%; height: 5px; background: var(--chunk-track); z-index: 0; }
+.pay2-step:first-child::before { display: none; }
+.pay2-node { position: relative; z-index: 1; width: 44px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 var(--font-display); background: var(--chunk-track); color: var(--muted); box-shadow: 0 4px 0 var(--chunk-edge); }
+.pay2-lab { font: 600 var(--fs-meta)/1.2 var(--font-display); color: var(--muted); text-align: center; }
+.pay2-step.is-done .pay2-node { background: #15896a; color: #fff6ec; box-shadow: 0 4px 0 #0e6a51; }
+.pay2-step.is-done .pay2-lab { color: #15896a; }
+.pay2-step.is-now .pay2-node { background: #e8482a; color: #fff6ec; box-shadow: 0 4px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .2); outline-offset: 3px; }
+.pay2-step.is-now .pay2-lab { color: var(--cream); }
+.pay2-step.is-code .pay2-node { background: #ffc94d; color: #23212b; box-shadow: 0 4px 0 #c99a1e; }
+
+/* The card summary: logo, name and value, with the price and a small Change card button on the right. */
+.chunk-card.pay2-card { padding: 14px; }
+.pay2-card-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pay2-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.blogo.pay2-logo { width: 48px; height: 48px; border-radius: 13px; border: 2px solid var(--chunk-edge); }
+.pay2-brand-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pay2-brand-name { font: 700 16px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay2-brand-sub { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
+.pay2-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; text-align: right; }
+.pay2-price { font: 700 16px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; }
+.chunk-btn.pay2-change { position: relative; width: auto; height: 32px; padding: 0 12px; border-radius: 10px; font: 700 12.5px var(--font-display); }
+.chunk-btn.pay2-change::before { content: ''; position: absolute; inset: -6px; } /* tap area >= 44 px */
+
+/* Step 1 email: the section title outside, a 56 px field with the envelope inside, a helper line under it. */
+.pay2-sec-h { display: block; margin: 0; font: 700 var(--fs-heading)/1.3 var(--font-display); color: var(--cream); }
+.pay2-email { position: relative; display: flex; align-items: center; margin-top: 8px; }
+.pay2-email-ico { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
+.pay2-email input.email { height: 56px; border-width: 2px; border-color: var(--chunk-edge); border-radius: 16px; padding-left: 42px; font-size: 16px; }
+.pay2-email input.email:focus { outline: none; border-color: #e8482a; }
+.pay2-email-why { margin: 8px 2px 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
+
+/* Step 2 pay: the NIM total, then the price/pay details in the plan target card's inner-list style. */
+.chunk-card.pay2-you { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.pay2-total { display: flex; flex-direction: column; gap: 2px; }
+.pay2-total-main { display: flex; align-items: baseline; gap: 6px; }
+.pay2-total-main b { font: 700 40px/1 var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; }
+.pay2-total-unit { font: 600 var(--fs-heading)/1 var(--font-body); color: var(--muted); }
+.pay2-approx { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
+.pay2-rows { margin: 0; padding: 4px 12px; border: 2px solid var(--chunk-edge); border-radius: 14px; background: var(--card); display: flex; flex-direction: column; }
+.pay2-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13.5px; line-height: 1.3; }
+.pay2-rows > div + div { border-top: 2px solid var(--chunk-track); }
+.pay2-rows span { color: var(--muted); flex-shrink: 0; }
+.pay2-rows b { color: var(--cream); font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.pay2-rows .extra b { color: var(--butter); }
+.pay2-rows .receipt b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pay2-moved { margin: 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--butter); }
+.pay2-lock { margin: 0; display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); line-height: 1.3; color: var(--teal); }
+.pay2-lock svg { flex-shrink: 0; }
+
+/* The NIM-or-USDT note, and the trust line in a small bordered card with a mint shield tile (no bottom edge). */
+.pay2-note { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
+.pay2-note svg { flex-shrink: 0; color: var(--teal); margin-top: 1px; }
+.pay2-trust { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); }
+.pay2-trust-ic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+.pay2-trust p { margin: 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
+
+/* The main button's disabled look: a track-fill button on a muted edge (the bar itself reuses .gd-bar).
+   The Add NIM bar button (.addn-btn, Dibs 2.0 part 25) reuses the same disabled look. */
+.chunk-btn.pay2-btn:disabled, .chunk-btn.addn-btn:disabled { background: var(--chunk-track); color: #8a8494; box-shadow: 0 5px 0 #25232d; }
+
+/* Light theme: the coral title keeps #e8482a; butter text needs the readable shade; the disabled edge lightens. */
+:where(:root[data-theme="light"]) .pay2-rows .extra b, :where(:root[data-theme="light"]) .pay2-moved { color: #906607; }
+:where(:root[data-theme="light"]) .chunk-btn.pay2-btn:disabled, :where(:root[data-theme="light"]) .chunk-btn.addn-btn:disabled { box-shadow: 0 5px 0 #e0d5c6; }
+
+/* ============================================================================
+   Dibs 2.0 part 20: the reading pages (Preferences, Your accounts, FAQ, What's
+   new, Privacy, Terms) in the 2.0 style. Display only. Shared template first,
+   then one block per page. Edge/track colours from the --chunk-* vars so both
+   themes follow; coral, mint, butter and grey are brand tokens. The few light
+   swaps follow at the end. The six screens lay their blocks out in normal flow
+   (vertical margins collapse) so the title/heading spacing is exact.
+   ============================================================================ */
+
+/* ---- Shared template ---- */
+.screen:has(.rd-title) { display: block; }
+.rd-title { margin: 4px 0 14px; font: 800 28px/1.12 var(--font-display); letter-spacing: -.01em; color: var(--cream); }
+.rd-gh { margin: 18px 0 8px; font: 700 var(--fs-meta)/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+/* Icon tiles: 36 px, radius 11, a solid 2 px edge. White icons (ink on butter). */
+.rd-tile { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff6ec; }
+.rd-tile.coral { background: #e8482a; box-shadow: 0 2px 0 #b02a10; }
+.rd-tile.mint { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.rd-tile.butter { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.rd-tile.grey { background: #8a8494; box-shadow: 0 2px 0 #6b6676; }
+
+/* Card rows: split by a 2 px edge divider (70% opacity), 14 px inset from the card padding. */
+.chunk-card.rd-card { padding: 0 14px; }
+.rd-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; }
+.rd-row + .rd-row { border-top: 2px solid color-mix(in srgb, var(--chunk-edge) 70%, transparent); }
+.rd-row-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-row-tx > b { font: 600 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.rd-row-tx > small { font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--muted); }
+.rd-row.rd-row-col { flex-direction: column; align-items: stretch; gap: 12px; }
+.rd-row-top { display: flex; align-items: center; gap: 12px; }
+.rd-row-link { cursor: pointer; }
+.rd-row-link:active { opacity: .7; }
+.rd-row-link .chev { color: var(--muted); font-size: var(--fs-heading); line-height: 1; }
+
+/* Segmented choices become separate chunky buttons: 40 px, radius 12, 2 px edge, gap 6. */
+.rd-seg { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+/* The right-aligned Language seg holds 2-letter codes: keep its buttons compact so the row label fits at 320 px. */
+.rd-seg:not(.rd-seg-full) { gap: 5px; }
+.rd-seg:not(.rd-seg-full) .rd-choice { width: 36px; padding: 0; }
+.rd-seg.rd-seg-full { display: flex; width: 100%; }
+.rd-seg.rd-seg-full .rd-choice { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+.rd-choice { height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 700 var(--fs-body) var(--font-display); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.rd-choice:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.rd-choice.on { border-color: #e8482a; color: #e8482a; box-shadow: 0 3px 0 #b02a10; background: rgba(232, 72, 42, .14); }
+.rd-choice-ico { display: inline-flex; flex: 0 0 auto; }
+
+/* Toggle: 56 x 34 track, mint on with a bottom inset, a white 28 px knob. Same role / label / handler as before. */
+.rd-sw { position: relative; flex: 0 0 auto; width: 56px; height: 34px; border: 0; padding: 0; border-radius: 999px; background: var(--chunk-track); cursor: pointer; transition: background 120ms; }
+.rd-sw.on { background: #15896a; box-shadow: inset 0 -3px 0 #0e6a51; }
+.rd-sw i { position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, .15); transition: transform 120ms; }
+.rd-sw.on i { transform: translateX(22px); }
+
+/* Sound: the test button is a small chunky icon button beside the toggle. "See Dibs in numbers" stays, mint bold. */
+.rd-sound-ctl { display: inline-flex; align-items: center; gap: 8px; }
+.rd-sound-test { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); display: grid; place-items: center; cursor: pointer; }
+.rd-sound-test:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.rd-numbers { display: inline-block; margin-top: 4px; font: 700 var(--fs-meta) var(--font-display); color: #2bc48f; text-decoration: none; }
+
+/* ---- Your accounts ---- */
+.rd-acc-dib { margin: 6px 0 18px; }
+.rd-acc-list { margin: 10px 0 18px; display: flex; flex-direction: column; gap: 10px; }
+.chunk-card.rd-acc { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.rd-acc-logo { flex: 0 0 44px; width: 44px; height: 44px; }
+.rd-acc-logo .blogo { width: 44px; height: 44px; border-radius: 12px; }
+.rd-acc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-acc-top { display: flex; align-items: center; gap: 8px; }
+.rd-acc-np { flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rd-acc-np b { font: 700 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.rd-acc-pill { padding: 2px 9px; border-radius: 999px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.5 var(--font-display); }
+.rd-acc-change { flex: 0 0 auto; border: 0; background: none; padding: 4px 2px; color: var(--gold); font: 700 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-acc-main small { font: 400 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); margin-top: 1px; }
+.rd-acc-add { margin: 0; }
+.chunk-card.rd-region { margin: 16px 0 0; padding: 16px; }
+.rd-region-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.rd-region-head h3 { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: var(--cream); }
+.rd-region > p { margin: 0 0 12px; font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--muted); }
+.rd-region-email { display: inline-block; max-width: 100%; overflow-wrap: anywhere; text-align: left; border: 0; padding: 8px 12px; border-radius: 10px; background: var(--chunk-track); color: var(--cream); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-region-email:active { opacity: .6; }
+
+/* ---- FAQ: each question a chunky row (native <details>/<summary> toggle, unchanged), the open one mint-bordered. ---- */
+.rd-faq-list { margin: 14px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.rd-faq { border: 2px solid var(--chunk-edge); border-radius: 18px; background: var(--card); box-shadow: 0 4px 0 var(--chunk-edge); }
+.rd-faq[open] { border-color: #15896a; box-shadow: 0 4px 0 #0e6a51; }
+.rd-faq-q { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; }
+.rd-faq-q::-webkit-details-marker { display: none; }
+.rd-faq-badge { flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff6ec; font: 700 var(--fs-strong)/1 var(--font-display); }
+.rd-faq.tone-0 .rd-faq-badge { background: #e8482a; box-shadow: 0 2px 0 #b02a10; }
+.rd-faq.tone-1 .rd-faq-badge { background: #15896a; box-shadow: 0 2px 0 #0e6a51; }
+.rd-faq.tone-2 .rd-faq-badge { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.rd-faq-qt { flex: 1; min-width: 0; font: 700 var(--fs-strong)/1.3 var(--font-display); color: var(--cream); }
+.rd-faq-pm { position: relative; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--chunk-edge); background: var(--card); }
+.rd-faq-pm::before, .rd-faq-pm::after { content: ""; position: absolute; left: 50%; top: 50%; background: var(--muted); border-radius: 2px; }
+.rd-faq-pm::before { width: 12px; height: 2.4px; transform: translate(-50%, -50%); }
+.rd-faq-pm::after { width: 2.4px; height: 12px; transform: translate(-50%, -50%); }
+.rd-faq[open] .rd-faq-pm { border-color: #15896a; }
+.rd-faq[open] .rd-faq-pm::before { background: #15896a; }
+.rd-faq[open] .rd-faq-pm::after { display: none; }
+.rd-faq-a { margin: 0; padding: 2px 16px 14px 44px; font: 400 var(--fs-body)/1.55 var(--font-body); color: var(--muted); }
+
+/* ---- What's new: a mint "on v…" pill, then the releases on a vertical path. ---- */
+.rd-news { display: flex; flex-direction: column; gap: 14px; }
+.rd-news-on { align-self: flex-start; margin: 0; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: rgba(21, 137, 106, .12); color: #2bc48f; font: 700 var(--fs-meta) var(--font-display); }
+.rd-news-on i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.rd-news-tl { list-style: none; margin: 0; padding: 0; position: relative; }
+.rd-news-tl::before { content: ""; position: absolute; left: 15px; top: 12px; bottom: 12px; width: 4px; border-radius: 2px; background: var(--chunk-track); }
+.rd-news-rel { position: relative; padding-left: 46px; }
+.rd-news-rel + .rd-news-rel { margin-top: 14px; }
+.rd-news-node { position: absolute; left: 17px; top: 6px; transform: translateX(-50%); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; z-index: 1; background: var(--card); border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); color: var(--muted); }
+.rd-news-rel.current .rd-news-node { background: #e8482a; border-color: #e8482a; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; outline: 4px solid rgba(232, 72, 42, .2); }
+.chunk-card.rd-news-card { padding: 12px 14px; }
+.rd-news-rel.current .rd-news-card { border-color: #e8482a; box-shadow: 0 4px 0 #b02a10; }
+.rd-news-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.rd-news-when { display: inline-flex; align-items: center; gap: 8px; }
+.rd-news-pill { padding: 3px 9px; border-radius: 999px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.4 var(--font-display); }
+.rd-news-rel.current .rd-news-pill { background: #e8482a; color: #fff6ec; box-shadow: 0 2px 0 #b02a10; }
+.rd-news-date { color: var(--muted); font: 500 var(--fs-meta) var(--font-body); }
+.rd-news-date.solo { font-weight: 600; }
+.rd-news-new { margin-left: auto; padding: 3px 9px; border-radius: 999px; background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; font: 700 var(--fs-label)/1.4 var(--font-display); }
+.rd-news-items { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.rd-news-items li { font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--cream); }
+.rd-news-more { margin: 2px 0 0; }
+
+/* ---- Privacy and Terms ---- */
+.rd-legal { display: flex; flex-direction: column; gap: 12px; }
+.rd-legal-updated { margin: 0; color: var(--muted); font: 500 var(--fs-meta) var(--font-body); }
+.rd-legal-short { padding: 16px; border-radius: 18px; background: #15896a; box-shadow: 0 4px 0 #0e6a51; }
+.rd-legal-short-lab { display: block; margin-bottom: 6px; font: 800 var(--fs-meta) var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: #fff6ec; opacity: .85; }
+.rd-legal-short p { margin: 0; font: 600 16px/1.4 var(--font-display); color: #fff6ec; }
+.rd-legal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-legal-chip { padding: 8px 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-legal-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-card.rd-legal-sec { padding: 16px; scroll-margin-top: calc(var(--fs-inset, 0px) + 12px); }
+.rd-legal-sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rd-legal-sec-head h3 { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: var(--cream); }
+.rd-legal-sec > p { margin: 0; font: 400 var(--fs-body)/1.55 var(--font-body); color: var(--cream); }
+.rd-legal-sec.legal-friends { gap: 12px; }
+.rd-legal-sec.legal-friends .lf-grp { display: flex; flex-direction: column; gap: 4px; }
+.rd-legal-sec.legal-friends .lf-lead { color: var(--cream); font-weight: 600; font-size: var(--fs-body); line-height: var(--lh-body); }
+.rd-legal-sec.legal-friends .lf-list { margin: 0; padding-left: 18px; list-style: disc; color: var(--cream); }
+.rd-legal-sec.legal-friends .lf-list li { font-size: var(--fs-body); line-height: var(--lh-body); }
+.rd-legal-sec.legal-friends .lf-list li + li { margin-top: 4px; }
+.rd-legal-sec.legal-friends .lf-grp p { margin: 0; font: 400 var(--fs-body)/1.55 var(--font-body); color: var(--cream); }
+.rd-legal-foot { margin: 2px 0 0; color: var(--muted); font: 400 var(--fs-meta)/1.4 var(--font-body); }
+
+/* ---- Light-theme swaps: the choice tint, the mint texts, and the "on v…" pill text go to the readable shade. ---- */
+:where(:root[data-theme="light"]) .rd-choice.on { background: #fff1ea; }
+:where(:root[data-theme="light"]) .rd-numbers { color: #15896a; }
+:where(:root[data-theme="light"]) .rd-news-on { color: #15896a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-sw, .rd-sw i, .rd-choice:active, .rd-sound-test:active, .rd-legal-chip:active { transition: none; }
+}
+
+/* Dibs 2.0 part 24: plain sheet rows (the Move and Gift pickers) upgraded to the chunky border and solid edge, so
+   they match the goal menu. The selected (gold) and disabled marks are unchanged. */
+.sheet-chunky .sheet-row { border: 2px solid var(--chunk-edge); border-radius: 16px; box-shadow: 0 4px 0 var(--chunk-edge); }
+.sheet-chunky .sheet-row:disabled { box-shadow: none; }

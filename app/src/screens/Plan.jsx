@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { itemLabel } from '../lib/itemName.js'
-import { BrandLogo, Header, Notice, useFiat } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon, Notice, useFiat } from '../components/ui.jsx'
+import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
+import { Dib } from '../components/Dib.jsx'
 import { brandOf, brandRegion, catalogBrands } from '../lib/brands.js'
 import { findItem } from '../lib/catalog.js'
 import { cardTakenBy, createGoal, getGoal, listGoals, openGoalFor, savedNim, updateGoal } from '../lib/goals.js'
@@ -10,6 +12,7 @@ import { usdToNim } from '../lib/price.js'
 import { targetUsdOf } from '../lib/readyState.js'
 import { poolName } from '../lib/pace.js'
 import { playPop } from '../lib/sound.js'
+import { enqueueMoment } from '../lib/dibMoments.js'
 import Num from '../components/Num.jsx'
 import { addDays, fmtDate, fmtNim, fmtUsd } from '../lib/format.js'
 import { startDayForDays, localDate, SHOW_DAYS } from '../lib/startBy.js'
@@ -20,23 +23,12 @@ import { getUnlockState } from '../lib/unlockFlow.js'
 import { duplicateMessage, duplicateText, needsChainRead } from '../lib/duplicate.js'
 import { useDuplicateText } from '../components/useDuplicateText.js'
 import { readyTimeText } from '../components/ReleaseClock.jsx'
-import { fmtCompact, minsSince, pickPlanItem, planWeeks, timelineDots, walletPct } from './planView.js'
+import { fmtCompact, minsSince, pickPlanItem, planWeeks, walletPct } from './planView.js'
 import { claim as claimWish, setGift } from '../lib/gifts.js'
 import { OCCASIONS, birthdayDateOk, holidaysDate, occasionDays, setTag, tomorrowYmd } from '../lib/occasions.js'
 import { isIOS } from '../lib/platform.js'
 import OccasionArt from '../components/OccasionArt.jsx'
 
-// The two rows of the facts card (v1.0.9): a rising line with an arrow (earning) and a clock (the wait).
-const GrowIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" />
-  </svg>
-)
-const ClockIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
-  </svg>
-)
 const InfoIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.5h.01" />
@@ -55,19 +47,19 @@ const OPTIONS = [
   { key: 'plan_m6', days: 183 },
 ]
 
-// v1.1.8: one timeline for every option (screens/planView.js timelineDots): a coral Today dot, one grey dot per week
-// (12 weeks or less) or per month, a mint deadline dot. WeekDots (Goal) is not used here any more.
+// Dibs 2.0 part 16: the plan timeline as a path. A coral start node (flag), small hollow week dots on a track, a
+// butter end node (gift). One dot per week up to 12; past 12 weeks the dots cap at 12, evenly spaced. "Today" and the
+// deadline sit under the ends. Same week count as before (screens/planView.js planWeeks), display only.
 function PlanTimeline({ days, left, right }) {
-  const { count } = timelineDots(days)
-  const parts = []
-  for (let i = 0; i < count; i++) {
-    parts.push(<i key={`d${i}`} className={`ptl-d${i === 0 ? ' today' : i === count - 1 ? ' end' : ''}`} />)
-    if (i < count - 1) parts.push(<i key={`l${i}`} className="ptl-ln" />)
-  }
+  const dots = Math.min(12, Math.max(0, planWeeks(days) - 1))
   return (
-    <div className="ptl">
-      <div className="ptl-dots" aria-hidden="true">{parts}</div>
-      <div className="ptl-lab"><span>{left}</span><span>{right}</span></div>
+    <div className="pth">
+      <div className="pth-track" aria-hidden="true">
+        <span className="pth-node start"><Icon name="flag" size={18} stroke={2.4} /></span>
+        <span className="pth-mid">{Array.from({ length: dots }).map((_, i) => <i key={i} className="pth-dot" />)}</span>
+        <span className="pth-node end"><Icon name="gift" size={18} stroke={2.4} /></span>
+      </div>
+      <div className="pth-lab"><span>{left}</span><span>{right}</span></div>
     </div>
   )
 }
@@ -205,6 +197,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const makeGoal = () => {
     playPop() // the Dibs! stamp, from this tap
     const goal = createGoal(address, { item, targetNim, deadline, brand: b, nimUsd: prices.nimUsd })
+    enqueueMoment('new_goal', { goalId: goal.id }) // Dib greets the new goal on the next Home show (4c)
     track('goal_created', { goalId: goal.id, brand: b?.key || undefined, itemId: item.id, usd: item.usd, weeks })
     if (giftFor) setGift(goal.id, { friendId: giftFor.id, name: giftFor.name, brandKey: key, state: 'claimed' })
     else if (occ) setTag(goal.id, occ) // v1.11.1 part 2: tag the goal with its occasion (never for a Friends gift)
@@ -237,6 +230,12 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
 
   const tipVars = { amount: fmtNim(weekly, lang), date: fmtDate(deadline, lang) }
   const tip = weeklyFiat ? t('plan_tip', { ...tipVars, fiat: weeklyFiat }) : t('plan_tip_nofiat', tipVars)
+  // Dibs 2.0 part 16: Dib says the weekly line. The tip is two sentences; the first (with the bold amount and date,
+  // shown coral in the bubble) goes in Dib's bubble, the "may shift" sentence under it, muted. Split on the last bold
+  // marker, which closes the date, in every language. Same numbers and words as the box before.
+  const tipCut = tip.lastIndexOf('**') + 2
+  const tipMain = tip.slice(0, tipCut) + '.'
+  const tipShift = tip.slice(tipCut).replace(/^[.\s]+/, '')
 
   // v1.11.1 "Start unlocking by {date}" line under the timeline, when the goal date is SHOW_DAYS away or less.
   // showStartBy is the one switch part 2 flips to force it for an occasion. The start day never shows before today.
@@ -253,12 +252,12 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   return (
     <>
       <Header onBack={back} />
-      <main className="screen">
+      <main className="screen gd-has-bar">
         <div className="plan-head">
           <BrandLogo brand={b} />
-          <div>
-            <p className="small">{t(changing ? 'change_label' : 'plan_label')}</p>
-            <h2 className="title">{itemLabel(t, item)}</h2>
+          <div className="plan-head-tx">
+            <p className="plan-kick">{t(changing ? 'change_label' : 'plan_label')}</p>
+            <h2 className="plan-title">{itemLabel(t, item)}</h2>
           </div>
         </div>
         {!changing && giftFor && !giftErr && <p className="plan-gift-line">{t('frd_gift_for_line', { name: giftFor.name })}</p>}
@@ -266,7 +265,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
           <div><span>{t('about_region')}</span><b>{regionKey ? t(`region_${regionKey}`) : '-'}</b></div>
           <div><span>{t('about_delivered')}</span><b>{b?.delivers ? t(`delivers_${b.delivers}`) : '-'}</b></div>
         </div>
-        <section className="plan-target">
+        <ChunkyCard as="section" className="plan-target">
           <span className="pt-label">{t('plan_target3')}</span>
           <div className="pt-num"><Num value={fmtNim(Math.round(targetShown), lang)} /><small>NIM</small></div>
           {estimated && <span className="pt-margin">{t('plan_margin_chip')}</span>}
@@ -282,46 +281,53 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
               <div><dt>{t('plan_row_updated')}</dt><dd className="off"><i className="pt-dot off" aria-hidden="true" />{t('plan_rate_off3')}</dd></div>
             )}
           </dl>
-        </section>
+        </ChunkyCard>
         <p className="plan-source"><InfoIcon />{t('plan_source')}</p>
         {changing ? (
-          <div className="hint">{t('change_summary', { saved: fmtNim(savedNim(changing), lang), target: fmtNim(targetNim, lang) })}</div>
+          <ChunkyCard className="plan-change-sum"><p>{t('change_summary', { saved: fmtNim(savedNim(changing), lang), target: fmtNim(targetNim, lang) })}</p></ChunkyCard>
         ) : (
-          <section className="card">
+          <>
             {occ === 'gift' && <p className="occ-gift-line">{t('occ_gift_line')}</p>}
-            {usePreset ? (
-              <>
-                <OccasionDateRow occ={occ} bday={bday} draft={bdayDraft} onDraft={draftBday} onCommit={commitBday}
-                  onOther={() => setPreset(false)}
-                  date={occ === 'holidays' ? fmtDate(holDate, lang) : bday ? fmtDate(localDate(bday), lang) : null}
-                  weekly={t('plan_opt_week', { amount: fmtCompact(weekly, lang) })} />
-                {needDate && bdayBad && <p className="occ-date-min">{t('occ_date_min')}</p>}
-              </>
-            ) : (
-              <>
-                <span className="plan-label">{t('plan_by')}</span>
-                <div className="pills plan-opts" role="group" aria-label={t('plan_by')}>
-                  {OPTIONS.map((o) => {
-                    const w = Math.ceil(targetNim / planWeeks(o.days))
-                    return (
-                      <button type="button" key={o.key} className={`pill tall${o.days === days ? ' on' : ''}`} aria-pressed={o.days === days} onClick={() => setDays(o.days)}>
-                        {t(o.key)}<small>{t('plan_opt_week', { amount: fmtCompact(w, lang) })}</small>
-                      </button>
-                    )
-                  })}
-                </div>
-              </>
-            )}
+            <section className="plan-deadline">
+              {usePreset ? (
+                <>
+                  <OccasionDateRow occ={occ} bday={bday} draft={bdayDraft} onDraft={draftBday} onCommit={commitBday}
+                    onOther={() => setPreset(false)}
+                    date={occ === 'holidays' ? fmtDate(holDate, lang) : bday ? fmtDate(localDate(bday), lang) : null}
+                    weekly={t('plan_opt_week', { amount: fmtCompact(weekly, lang) })} />
+                  {needDate && bdayBad && <p className="occ-date-min">{t('occ_date_min')}</p>}
+                </>
+              ) : (
+                <>
+                  <h3 className="plan-sec-h">{t('plan_by')}</h3>
+                  <div className="plan-opts" role="group" aria-label={t('plan_by')}>
+                    {OPTIONS.map((o) => {
+                      const w = Math.ceil(targetNim / planWeeks(o.days))
+                      const on = o.days === days
+                      return (
+                        <ChunkyButton key={o.key} variant="secondary" className={`plan-opt${on ? ' on' : ''}`} aria-pressed={on} onClick={() => setDays(o.days)}>
+                          <span className="po-lab">{t(o.key)}</span>
+                          <span className="po-wk">{t('plan_opt_week', { amount: fmtCompact(w, lang) })}</span>
+                        </ChunkyButton>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
+              {!needDate && (
+                <>
+                  <PlanTimeline days={dDays} left={t('plan_today')} right={fmtDate(deadline, lang)} />
+                  {showStartBy && (
+                    <p className="plan-startby">{sbParts[0]}<span className="sb-day">{fmtDate(sbShown, lang)}</span>{sbParts[1]}</p>
+                  )}
+                </>
+              )}
+            </section>
             {!needDate && (
-              <>
-                <PlanTimeline days={dDays} left={t('plan_today')} right={fmtDate(deadline, lang)} />
-                {showStartBy && (
-                  <p className="plan-startby">{sbParts[0]}<span className="sb-day">{fmtDate(sbShown, lang)}</span>{sbParts[1]}</p>
-                )}
-                <div className="hint"><Bold text={tip} /></div>
-              </>
+              <DibSays className="plan-dib" layout="side" size={64} art={<Dib pose="plan" size={64} />}
+                text={<><Bold text={tipMain} /><span className="plan-dib-shift">{tipShift}</span></>} />
             )}
-          </section>
+          </>
         )}
         {(giftErr === 'taken' || giftErr === 'fail') && (
           <div ref={setGiftNotice} className="plan-gift-notice">
@@ -331,26 +337,27 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
             {giftErr === 'fail' && <Notice tone="info" title={t('frd_gift_unreachable')} />}
           </div>
         )}
-        {/* v1.0.9: one card, two rows (earning, then the wait). Own class names: .facts/.fact stay as they are on Done. */}
-        <div className="plan-facts">
+        {/* Dibs 2.0 part 16: the two facts in one chunky card (chart mint = earns, calendar butter = the wait). */}
+        <ChunkyCard className="plan-facts">
           <div className="pf-row">
-            <span className="pf-ico grow" aria-hidden="true"><GrowIcon /></span>
+            <span className="pf-ico grow" aria-hidden="true"><Icon name="chart" size={20} stroke={2.2} /></span>
             <div><b>{t('plan_earns_t')}</b><span>{t('plan_earns_b', { pool: poolName() })}</span></div>
           </div>
           <div className="pf-row">
-            <span className="pf-ico wait" aria-hidden="true"><ClockIcon /></span>
+            <span className="pf-ico wait" aria-hidden="true"><Icon name="calendar" size={20} stroke={2.2} /></span>
             <div><b>{t('plan_wait_t', { min: 12, max: 24 })}</b><span>{t('plan_wait_b')}</span></div>
           </div>
-        </div>
-        <div className="bottom">
-          {changing && taken && (
-            <Notice tone="info" title={takenText} actions={[{ label: t('change_exists_open'), onClick: () => reset('goal', { goalId: taken.id }) }]} />
-          )}
-          {changing
-            ? <button type="button" className="btn tall" disabled={Boolean(taken)} onClick={switchCard}>{t('change_cta')}<small>{t('change_cta_sub')}</small></button>
-            : <button type="button" className="btn" disabled={claiming || giftErr === 'taken' || needDate} onClick={create}>{claiming ? t('splash_loading') : t('plan_create')}</button>}
-        </div>
+        </ChunkyCard>
+        {changing && taken && (
+          <Notice tone="info" title={takenText} actions={[{ label: t('change_exists_open'), onClick: () => reset('goal', { goalId: taken.id }) }]} />
+        )}
       </main>
+      {/* Dibs 2.0 part 16: the fixed bottom bar, reusing the Goal details bar (so the toast lifts above it the same way). */}
+      <div className="gd-bar">
+        {changing
+          ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn cap" disabled={Boolean(taken)} onClick={switchCard}><span>{t('change_cta')}</span><small>{t('change_cta_sub')}</small></ChunkyButton>
+          : <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={claiming || giftErr === 'taken' || needDate} onClick={create}>{claiming ? t('splash_loading') : t('plan_create')}</ChunkyButton>}
+      </div>
     </>
   )
 }

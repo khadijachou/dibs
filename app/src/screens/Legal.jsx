@@ -15,7 +15,7 @@ export default function Legal({ page: asked }) {
     <>
       <Header onBack={canGoBack ? back : undefined} />
       <main className="screen">
-        <h2 className="title">{t(`legal_${page}`)}</h2>
+        <h2 className={`title${page === 'rewards' ? '' : ' rd-title'}`}>{t(`legal_${page}`)}</h2>
         {page === 'rewards' ? <RewardsPage /> : <LegalText page={page} />}
       </main>
     </>
