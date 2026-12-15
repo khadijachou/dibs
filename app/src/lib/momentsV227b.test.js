@@ -5,10 +5,11 @@
 // timing constants must be unchanged.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 const SRC = new URL('../', import.meta.url)
 const read = (f) => readFileSync(new URL(f, SRC), 'utf8')
+const walk = (dir = '') => readdirSync(new URL(dir, SRC), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}${d.name}/`) : [`${dir}${d.name}`]))
 
 const FRIENDS = read('components/FriendsParts.jsx')
 const LOOK = read('components/LookParts.jsx')
@@ -68,6 +69,16 @@ test('no toast or console call in GiftReveal or CardFlip receives the gift code'
     assert.ok(!/\btoast\s*\([^)]*\b(?:red|\.code|\.pin|\.link)\b/.test(src), `${name}: a toast carries the code`)
     assert.ok(!/console\.[a-z]+\s*\([^)]*\b(?:red|\.code|\.pin|\.link)\b/.test(src), `${name}: a console call carries the code`)
   }
+})
+
+// (2b) The Lab-only preview code never rides on the gift object (gifts come from the Friends server): GiftReveal reads
+// labRed from its own prop, and only Lab.jsx ever passes a labRed prop.
+test('labRed is a separate prop, never read from the gift, and only Lab passes it', () => {
+  assert.ok(!/gift\s*[?.]?\.?labRed|gift\?\.labRed|gift\.labRed/.test(REVEAL), 'GiftReveal must not read labRed off the gift')
+  assert.ok(/\blabRed\b/.test(REVEAL), 'GiftReveal takes a labRed prop')
+  // Grep every source file: the only place that passes a labRed prop (labRed=) is Lab.jsx.
+  const passers = walk().filter((f) => /\.jsx?$/.test(f) && !f.includes('.test.') && /labRed=/.test(read(f)))
+  assert.deepEqual(passers, ['screens/Lab.jsx'], `only Lab.jsx may pass labRed, saw: ${passers.join(', ')}`)
 })
 
 // (3) BadgeStamp and Milestone timing constants are unchanged: the stamp's show/first-look constants, and the milestone

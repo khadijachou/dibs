@@ -752,7 +752,7 @@ export default function Lab() {
       {p27 === 'back' && <ProfileBackSheet onClose={() => setP27(null)} />}
       {p27 === 'rank' && <RankSheet level={20} rank="collector" onChoose={() => setP27(null)} onClose={() => setP27(null)} />}
       {p27 === 'badge' && <BadgeStamp id="first" isBlocked={() => false} onDone={() => setP27(null)} />}
-      {p27 === 'gift' && <GiftReveal gift={{ kind: 'direct', from: { name: 'Mia' }, brandKey: 'spotify', value: '20 EUR', message: 'For you, enjoy.', box: {}, labRed: { code: 'FAKE-DEMO-1234' } }} onClose={() => setP27(null)} />}
+      {p27 === 'gift' && <GiftReveal gift={{ kind: 'direct', from: { name: 'Mia' }, brandKey: 'spotify', value: '20 EUR', message: 'For you, enjoy.', box: {} }} labRed={{ code: 'FAKE-DEMO-1234' }} onClose={() => setP27(null)} />}
     </main>
   )
 }

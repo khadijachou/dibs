@@ -40,7 +40,10 @@ function SealedCard() {
 const CONFETTI = ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11']
 const Confetti = () => <div className="rv-confetti" aria-hidden="true">{CONFETTI.map((c) => <i key={c} className={`rvc ${c}`} />)}</div>
 
-export default function GiftReveal({ gift, onClose }) {
+// labRed is a Lab-only prop (never read from the gift, which comes from the Friends server): a FAKE redemption that
+// seeds the ticket so the preview can show it without the real box crypto. Only Lab.jsx passes it; a real gift decrypts
+// its own box, so red stays null until openBox succeeds. The code shown this way is never real.
+export default function GiftReveal({ gift, onClose, labRed = null }) {
   const { t, toast, lang } = useApp()
   const reduced = prefersReduced()
   const [phase, setPhase] = useState('closed') // 'closed' | 'opening' | 'open'
@@ -48,9 +51,7 @@ export default function GiftReveal({ gift, onClose }) {
   const [busy, setBusy] = useState(false)
   // The sealed code (v1.7.3): when the gift carries a box, decrypt it on this phone the moment the card opens. red is
   // the { code, pin, link } once opened; openErr means the box could not be opened on this phone (a new device).
-  // gift.labRed (Lab preview only) seeds a FAKE redemption so the ticket can be shown without the real box crypto; a real
-  // gift never carries it, so openBox still runs (red stays null until it decrypts). The code is never real here.
-  const [red, setRed] = useState(gift?.labRed || null)
+  const [red, setRed] = useState(labRed || null)
   const [openErr, setOpenErr] = useState(false)
   // Dibs 2.0 part 27b: the code sits under a butter "Tap to reveal" cover (part 19), so it is not on screen (or in a
   // screenshot) until tapped. Display only: the box is already decrypted (red); this toggle never touches copy/thanks.
