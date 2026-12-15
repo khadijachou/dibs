@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp, useBlockBack } from '../App.jsx'
 import { detailText, itemLabel, itemName, keepTail, localName } from '../lib/itemName.js'
-import { BrandLogo, FieldError, Header, Icon, Notice, Stamp, useFiat } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon, Notice, Stamp, useFiat } from '../components/ui.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { classify, lastLogText } from '../lib/errors.js'
@@ -393,7 +393,8 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     </>
   )
 
-  // Add: a compact hero, the amount card and the Add button. The deposit itself is unchanged.
+  // Add (Dibs 2.0 part 25): the chunky summary card, the amount card and the fixed Add bar. Display only: every amount,
+  // handler, balance check and the deposit call are exactly as before; only the elements and their styling changed.
   if (adding) {
     // Display only: where this deposit takes the goal (bar and the percent before/after). The amount shown with
     // thousands separators; the value sent to Nimiq Pay stays the raw digits in `amount` (amountNim above).
@@ -402,26 +403,24 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     return (
       <>
         <Header onBack={onBack} />
-        <main className="screen">
+        <main className="screen addn gd-has-bar">
           {createdBand}
           {depositNotices}
-          <section className="hero add-hero">
-            <div className="top">
-              <BrandLogo brand={brand} />
-              <div className="grow">
-                <div className="t1">{itemLabel(t, goal)}</div>
-                <div className="t2">{Math.round(saved) > goal.targetNim
-                  ? t('add_hero_over', { extra: fmtNim(Math.round(saved - goal.targetNim), lang) })
-                  : t('add_hero_line', { pct: Math.round(pct * 100), saved: fmtNim(Math.round(savedShown), lang), target: fmtNim(goal.targetNim, lang) })}</div>
-              </div>
+          <ChunkyCard className="addn-sum">
+            <span className="addn-sum-logo"><BrandLogo brand={brand} /></span>
+            <div className="addn-sum-tx">
+              <div className="addn-sum-title">{itemLabel(t, goal)}</div>
+              <div className="addn-sum-sub">{Math.round(saved) > goal.targetNim
+                ? t('add_hero_over', { extra: fmtNim(Math.round(saved - goal.targetNim), lang) })
+                : t('add_hero_line', { pct: Math.round(pct * 100), saved: fmtNim(Math.round(savedShown), lang), target: fmtNim(goal.targetNim, lang) })}</div>
             </div>
-          </section>
+          </ChunkyCard>
           {p.pace.kind === 'ahead' && !flash && !pend && <PaceLine pace={p.pace} dot={<GoalDot goal={goal} inline />} />}
 
-          <section className="card">
-            <label htmlFor="amt" className="sub">{t('goal_add_label')}</label>
-            <div className={`amount addf${cantOpen || underMin || emptyWallet || tooMuch ? ' bad' : ''}`}>
-              <input id="amt" inputMode="numeric" value={amtDisplay} size={Math.max(1, amtDisplay.length)} onChange={(e) => {
+          <ChunkyCard className="addn-amt">
+            <label htmlFor="amt" className="addn-amt-lab">{t('goal_add_label')}</label>
+            <div className={`addn-amt-field${cantOpen || underMin || emptyWallet || tooMuch ? ' bad' : ''}`}>
+              <input id="amt" className="addn-amt-in" inputMode="numeric" value={amtDisplay} size={Math.max(1, amtDisplay.length)} onChange={(e) => {
                 // Keep the digits in state and format only for display: the caret is put back after the same digit
                 // once a separator shifts. The value sent to the deposit (amountNim) is these digits, as before.
                 const el = e.target
@@ -433,34 +432,30 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
                 try { el.setSelectionRange(c, c) } catch { /* selection not settable here: the field still updates */ }
                 setAmount(next)
               }} />
-              <span>NIM</span>
+              <span className="addn-amt-unit">NIM</span>
             </div>
             <AmountFiat nim={amountNim} />
             {cantOpen ? (
-              <>
-                <FieldError>{t('err_DEP_NOT_ENOUGH_field', { amount: fmtNim(balance, lang) })}</FieldError>
-                <p className="small">{t('err_DEP_NOT_ENOUGH_hint')}</p>
-              </>
+              <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_NOT_ENOUGH_field', { amount: fmtNim(balance, lang) })}<small>{t('err_DEP_NOT_ENOUGH_hint')}</small></span></p>
             ) : (
               <>
-                <div className="add-div" aria-hidden="true" />
-                <div className="add-bar" aria-hidden="true">
-                  <i className="add-saved" style={{ width: `${prev.savedW}%` }} />
-                  <i className="add-new" style={{ width: `${prev.addW}%` }} />
+                <div className="addn-bar" aria-hidden="true">
+                  <i className="addn-bar-saved" style={{ width: `${prev.savedW}%` }} />
+                  <i className="addn-bar-new" style={{ width: `${prev.addW}%` }} />
                 </div>
-                <div className="add-prev">
-                  <div className="add-prev-l">
-                    <div className="add-pct"><span>{fmtPct(prev.p0 / 100, lang)}</span>{' → '}<span className="mint">{fmtPct(prev.p1 / 100, lang)}</span></div>
-                    <div className="add-prev-sub">{t(tooMuch ? 'add_with_have' : 'add_after')}</div>
+                <div className="addn-prev">
+                  <div className="addn-prev-l">
+                    <div className="addn-pct"><span>{fmtPct(prev.p0 / 100, lang)}</span><span className="arr">{' → '}</span><span>{fmtPct(prev.p1 / 100, lang)}</span></div>
+                    <div className="addn-prev-sub">{t(tooMuch ? 'add_with_have' : 'add_after')}</div>
                   </div>
-                  <div className="add-prev-r">
-                    <div className="add-total">{fmtNim(prev.total, lang)} NIM</div>
-                    <div className="add-prev-sub">{t('goal_of2', { target: fmtNim(goal.targetNim, lang) })}</div>
+                  <div className="addn-prev-r">
+                    <div className="addn-bal">{balance == null ? '…' : fmtNim(balance, lang)} NIM</div>
+                    <div className="addn-prev-sub">{t('stake_row_wallet')}</div>
                   </div>
                 </div>
-                {underMin && <FieldError>{t('err_DEP_FIRST_UNDER_MIN_field', { min: MIN_NEW_STAKER_NIM })}</FieldError>}
-                {emptyWallet && <FieldError>{t('err_DEP_EMPTY_field')}</FieldError>}
-                {overBalance && <FieldError>{t('err_DEP_ABOVE_BALANCE_field', { nim: fmtNim(balance, lang) })}</FieldError>}
+                {underMin && <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_FIRST_UNDER_MIN_field', { min: MIN_NEW_STAKER_NIM })}</span></p>}
+                {emptyWallet && <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_EMPTY_field')}</span></p>}
+                {overBalance && <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_ABOVE_BALANCE_field', { nim: fmtNim(balance, lang) })}</span></p>}
                 <div className="pills">
                   {underMin && <button type="button" className="pill fix" onClick={() => setAmount(String(MIN_NEW_STAKER_NIM))}>{MIN_NEW_STAKER_NIM} NIM</button>}
                   {overBalance && balance >= (hasStaker ? 1 : MIN_NEW_STAKER_NIM) && <button type="button" className="pill fix" onClick={() => setAmount(String(Math.floor(balance)))}>{fmtNim(balance, lang)}</button>}
@@ -472,22 +467,21 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
                 {!hasStaker && !underMin && !tooMuch && <p className="small">{t('goal_first_note', { min: MIN_NEW_STAKER_NIM })}</p>}
               </>
             )}
-          </section>
+          </ChunkyCard>
           {stakerKnown && !hasStaker && !cantOpen && (
             <PoolRow pools={pools} value={poolChoice} disabled={busy || !!pend}
               onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }} />
           )}
-          <p className="add-note"><span className="add-note-ic"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>
+          <p className="addn-note"><span className="addn-note-ic" aria-hidden="true"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>
           {switchPaused && <SwitchPausedNotice gate={gate} which="add" />}
           {problemNotices}
-
-          <div className="bottom">
-            <button type="button" className="btn tall" disabled={busy || !!pend || invalid || balance == null || switchPaused} onClick={add}>
-              {pend ? t('deposit_button_waiting') : cantOpen ? t('goal_add_min', { min: MIN_NEW_STAKER_NIM }) : t('goal_add', { nim: fmtNim(amountNim, lang) })}
-              {!pend && <small>{balance == null ? t('goal_waiting_balance') : cantOpen ? t('goal_add_min_sub', { amount: fmtNim(balance, lang) }) : p.pace.kind === 'ahead' && !flash ? t('add_extra') : t('confirm_hint')}</small>}
-            </button>
-          </div>
         </main>
+        <div className="gd-bar">
+          <ChunkyButton variant="primary" size={64} className="gd-bar-btn cap addn-btn" disabled={busy || !!pend || invalid || balance == null || switchPaused} onClick={add}>
+            <span>{pend ? t('deposit_button_waiting') : cantOpen ? t('goal_add_min', { min: MIN_NEW_STAKER_NIM }) : t('goal_add', { nim: fmtNim(amountNim, lang) })}</span>
+            {!pend && <small>{balance == null ? t('goal_waiting_balance') : cantOpen ? t('goal_add_min_sub', { amount: fmtNim(balance, lang) }) : p.pace.kind === 'ahead' && !flash ? t('add_extra') : t('confirm_hint')}</small>}
+          </ChunkyButton>
+        </div>
         {sheets}
       </>
     )

@@ -133,6 +133,10 @@ const EXCEPTIONS = {
   '.pref2-title': 'the Add an account title: 28 px Poppins 800 (Dibs 2.0 part 24, above the 26 title token, this screen only)',
   '.pref2-mid b': 'the Add an account brand name: 16 px Poppins 700 (Dibs 2.0 part 24, between strong 15 and heading 18)',
   '.pref2-add': GLYPH, // the coral "+" square on a brand row (Dibs 2.0 part 24)
+  '.addn-sum-title': 'the Add NIM goal summary title: 16 px Poppins 700 (Dibs 2.0 part 25, between strong 15 and heading 18)',
+  '.addn-amt-in': FIELD, // the Add NIM amount field: 44 px Poppins 800, clamps down to 34 px so long amounts fit at 320 px
+  '.addn-amt-unit': 'the Add NIM "NIM" unit: 20 px Poppins 800 (Dibs 2.0 part 25, between heading 18 and title 26)',
+  '.pool-name': 'the pool name on the Add card and the picker rows: 16 px Poppins 700 (Dibs 2.0 part 25, between strong 15 and heading 18)',
   '.pay2-node': GLYPH, // the step path node digit: 16 px Poppins 700 inside a 44x42 tile (Dibs 2.0 part 18)
   '.pay2-brand-name': 'the Redeem card brand name: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',
   '.pay2-price': 'the Redeem card price: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',

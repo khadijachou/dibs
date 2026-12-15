@@ -373,10 +373,10 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .sv-gap { background: #fff6e0; border-color: #e9c877; }
 :where(:root[data-theme="light"]) .sv-gap-why { color: #a86a00; }
 
-/* Keep it in my wallet (v1.2.11): butter softens to the readable light shades, same as the gap band. */
-:where(:root[data-theme="light"]) .keep-row.on { background: #fff6e0; border-color: #e9c877; }
-:where(:root[data-theme="light"]) .keep-row.on .radio { border-color: #e9c877; background: #e9c877; box-shadow: inset 0 0 0 4px #fff6e0; }
-:where(:root[data-theme="light"]) .keep-new, :where(:root[data-theme="light"]) .keep-rest { color: #a86a00; }
+/* Keep it in my wallet (chunky in Dibs 2.0 part 25): the mint selection reads in light, same as the pool picker. */
+:where(:root[data-theme="light"]) .keep-row.on { background: #e4f4ee; border-color: #15896a; box-shadow: 0 4px 0 #0e6a51; }
+:where(:root[data-theme="light"]) .keep-row.on .radio { border-color: #15896a; background: #15896a; }
+:where(:root[data-theme="light"]) .keep-new { color: #15896a; }
 :where(:root[data-theme="light"]) .list .row.kept > span:first-child { color: var(--muted); }
 
 /* ---- See your saving (v1.3.0): light colours only; the layout is in theme-dark.css ---- */
@@ -421,14 +421,16 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 /* v1.3.1 small improvements (light) */
 :where(:root[data-theme="light"]) .acct-addr { color: var(--cream); }
 
-/* v1.3.2 Add NIM bar and preview, and the Unlock "What changes" icons: the readable light shades (A9). The track,
-   the saved part, the divider and the ink numbers are light-only; mint is #15896a (never coral). */
-:where(:root[data-theme="light"]) .add-div { background: #ece4da; }
-:where(:root[data-theme="light"]) .add-bar { background: #f1e9df; }
-:where(:root[data-theme="light"]) .add-bar .add-saved { background: #b9b2c2; }
-:where(:root[data-theme="light"]) .add-bar .add-new { background: #15896a; }
-:where(:root[data-theme="light"]) .add-pct, :where(:root[data-theme="light"]) .add-total { color: #23212b; }
-:where(:root[data-theme="light"]) .add-pct .mint { color: #15896a; }
+/* Dibs 2.0 part 25 Add NIM, pool picker and Keep: the readable light swaps. The coral saved bar and the mint-striped
+   deposit stay brand colours; the arrow, the red note, the mint selection tints and the "Current" chip switch for light. */
+:where(:root[data-theme="light"]) .addn-pct .arr { color: #15896a; }
+:where(:root[data-theme="light"]) .addn-bad { background: #fdecea; border-color: #f4b9b2; color: #b3261e; }
+:where(:root[data-theme="light"]) .addn-bad-ic { background: #b3261e; color: #fff; }
+:where(:root[data-theme="light"]) .addn .pill.on { border-color: #15896a; color: #15896a; background: #e4f4ee; box-shadow: 0 3px 0 #15896a; }
+:where(:root[data-theme="light"]) .pool-opt.on { border-color: #15896a; background: #e4f4ee; box-shadow: 0 4px 0 #0e6a51; }
+:where(:root[data-theme="light"]) .pool-tick.on { background: #15896a; border-color: #15896a; }
+:where(:root[data-theme="light"]) .keep-chip-all { background: #e4f4ee; color: #15896a; }
+:where(:root[data-theme="light"]) .keep-chip-left { color: #8a6a10; }
 :where(:root[data-theme="light"]) .unl-change-ic.butter { color: #906607; }
 :where(:root[data-theme="light"]) .unl-change-ic.mint { color: #15896a; }
 :where(:root[data-theme="light"]) .unl-change-ic.coral { color: #cc3316; }

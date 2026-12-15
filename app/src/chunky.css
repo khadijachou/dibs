@@ -12,6 +12,7 @@
 
 /* ---- Buttons: raised on an edge, sink onto it when pressed (80 ms). ---- */
 .chunk-btn { width: 100%; border: 0; cursor: pointer; font-family: var(--font-display); display: inline-flex; align-items: center; justify-content: center; gap: 8px; } /* size: the body's 16 px, like the other buttons */
+.chunk-btn.s40 { height: 40px; } /* the small "Change" button on the Add NIM pool card (Dibs 2.0 part 25) */
 .chunk-btn.s52 { height: 52px; }
 .chunk-btn.s56 { height: 56px; }
 .chunk-btn.s64 { height: 64px; } /* the Card sheet CTA (Dibs 2.0 part 21) */
@@ -860,12 +861,13 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .pay2-trust-ic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
 .pay2-trust p { margin: 0; font-size: var(--fs-meta); line-height: 1.4; color: var(--muted); }
 
-/* The main button's disabled look: a track-fill button on a muted edge (the bar itself reuses .gd-bar). */
-.chunk-btn.pay2-btn:disabled { background: var(--chunk-track); color: #8a8494; box-shadow: 0 5px 0 #25232d; }
+/* The main button's disabled look: a track-fill button on a muted edge (the bar itself reuses .gd-bar).
+   The Add NIM bar button (.addn-btn, Dibs 2.0 part 25) reuses the same disabled look. */
+.chunk-btn.pay2-btn:disabled, .chunk-btn.addn-btn:disabled { background: var(--chunk-track); color: #8a8494; box-shadow: 0 5px 0 #25232d; }
 
 /* Light theme: the coral title keeps #e8482a; butter text needs the readable shade; the disabled edge lightens. */
 :where(:root[data-theme="light"]) .pay2-rows .extra b, :where(:root[data-theme="light"]) .pay2-moved { color: #906607; }
-:where(:root[data-theme="light"]) .chunk-btn.pay2-btn:disabled { box-shadow: 0 5px 0 #e0d5c6; }
+:where(:root[data-theme="light"]) .chunk-btn.pay2-btn:disabled, :where(:root[data-theme="light"]) .chunk-btn.addn-btn:disabled { box-shadow: 0 5px 0 #e0d5c6; }
 
 /* ============================================================================
    Dibs 2.0 part 20: the reading pages (Preferences, Your accounts, FAQ, What's

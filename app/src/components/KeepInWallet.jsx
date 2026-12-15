@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { BrandLogo, Sheet } from './ui.jsx'
+import { ChunkyButton } from './chunky.jsx'
 import { listGoals, keepInWallet } from '../lib/goals.js'
 import { eligible, pickState, toggle, writes } from '../lib/keepPick.js'
 import { goalBrand } from '../screens/Home.jsx'
@@ -79,13 +80,15 @@ export function KeepSheet({ gap, onClose }) {
             )
           })}
         </div>
-        {state.rest > 0 && <p className="keep-rest">{t('keep_rest', { n: fmtNim(state.rest, lang) })}</p>}
+        <p className={`keep-chip${state.rest > 0 ? ' keep-chip-left' : ' keep-chip-all'}`}>
+          {state.rest > 0 ? t('keep_rest', { n: fmtNim(state.rest, lang) }) : t('keep_all_chosen', { n: fmtNim(state.total, lang) })}
+        </p>
         {state.covered && pickedRows.length === 1 && (
           <p className="small keep-summary">{t('keep_summary', { goal: goalShortName(t, goalOf(pickedRows[0].id)), n: fmtNim(pickedRows[0].after, lang) })}</p>
         )}
-        <button type="button" className="btn keep-btn" disabled={!canDo} onClick={confirm}>
+        <ChunkyButton variant="primary" size={56} className="keep-btn" disabled={!canDo} onClick={confirm}>
           {canDo ? t('keep_btn', { n: fmtNim(state.total, lang) }) : t('keep_btn_choose', { n: fmtNim(state.rest, lang) })}
-        </button>
+        </ChunkyButton>
         <p className="small keep-note">{t('keep_note')}</p>
       </div>
     </Sheet>

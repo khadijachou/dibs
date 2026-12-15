@@ -1890,20 +1890,29 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 @keyframes dyk-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .dyk { animation: none; } }
 
-/* Keep it in my wallet (v1.2.11): the quiet link under the gap band, and its sheet. Butter accents, coral action. */
+/* Keep it in my wallet (v1.2.11; chunky in Dibs 2.0 part 25): the quiet link under the gap band, and its sheet. The rows
+   match the pool picker (chunky, mint selection, 42 px logo, 28 px radio). The left-to-choose line is a chip: butter
+   while NIM is left, mint when everything is chosen. Dark base here; theme-light.css swaps the mint and butter tints. */
 .keep-link { display: block; width: 100%; margin-top: 10px; padding: 6px; background: none; border: 0; text-align: center; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; }
 .keep-sub { margin-top: 2px; }
-.keep-list { margin-top: 10px; }
-.keep-row .blogo { width: 36px; height: 36px; }
+.keep-list { margin-top: 10px; gap: 10px; }
+.keep-row { border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); padding: 12px 14px; gap: 10px; }
+.keep-row:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+.keep-row:disabled { box-shadow: none; }
+.keep-row .blogo { width: 42px; height: 42px; border-radius: 12px; border: 2px solid var(--chunk-edge); }
 .keep-main { min-width: 0; }
-.keep-row.on { border-color: var(--butter); background: rgba(255, 201, 77, .12); }
-.keep-row.on .radio { border-color: var(--butter); background: var(--butter); box-shadow: inset 0 0 0 4px #241f27; }
-.keep-new { color: var(--butter); font-weight: 600; }
+.keep-row.on { border-color: #2bc48f; background: rgba(43, 196, 143, .12); box-shadow: 0 4px 0 #0e6a51; }
+.keep-row .radio { width: 28px; height: 28px; border: 2px solid var(--chunk-edge); display: grid; place-items: center; }
+.keep-row.on .radio { border-color: #2bc48f; background: #2bc48f; box-shadow: none; }
+.keep-row.on .radio::after { content: '✓'; color: #fff6ec; font-weight: 800; }
+.keep-new { color: #2bc48f; font-weight: 600; }
 .keep-row s { opacity: .65; }
-.keep-rest { margin-top: 12px; color: var(--butter); font-weight: 600; }
+.keep-chip { display: inline-block; margin-top: 12px; padding: 6px 12px; border-radius: 12px; font-weight: 600; font-size: var(--fs-meta); line-height: 1.3; }
+.keep-chip-left { background: rgba(255, 201, 77, .2); color: var(--butter); }
+.keep-chip-all { background: rgba(43, 196, 143, .12); color: #2bc48f; }
 .keep-summary { margin-top: 12px; }
-.keep-btn { width: 100%; margin-top: 14px; }
-.keep-note { margin-top: 10px; color: var(--muted); }
+.keep-btn { margin-top: 14px; }
+.keep-note { margin-top: 10px; color: var(--muted); text-align: center; }
 /* A 'kept' row reads like a withdrawal (no new colour): History badge and the goal deposits list. */
 .tl-badge.kept { background: #15896A; color: #fff; }
 .tl-row.kept .tl-ic { background: var(--teal-soft); color: var(--teal); }
@@ -2058,42 +2067,76 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .ins-weekly-htx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ins-weekly-head h3 { margin: 0; white-space: nowrap; font: 600 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
 
-/* v1.3.2 Add NIM (screens/Goal.jsx): the amount field shows thousands separators as you type, with the unit right
-   after the number (muted); under the fiat line a bar previews where this deposit takes the goal. Layout + dark
-   colours here; theme-light.css recolours the bar and numbers for light. Display only, no new behaviour. */
-.amount.addf input { flex: 0 1 auto; width: auto; min-width: 1ch; }
-.amount.addf span { color: var(--muted); }
-.add-div { height: 1px; background: #2b2834; margin: 2px 0; }
-.add-bar { display: flex; height: 8px; border-radius: 4px; background: #2f2c38; overflow: hidden; }
-.add-bar > i { display: block; height: 100%; flex: none; }
-.add-bar .add-saved { background: #6b6775; }
-.add-bar .add-new { background: #2bc48f; }
-.add-prev { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.add-prev-r { text-align: right; }
-.add-pct { white-space: nowrap; font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
-.add-pct .mint { color: #2bc48f; }
-.add-total { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
-.add-prev-sub { margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
-.add-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
-.add-note-ic { flex: none; display: grid; color: var(--teal); padding-top: 1px; }
+/* Dibs 2.0 part 25 Add NIM (screens/Goal.jsx): the chunky summary card, the amount card (big field on a coral
+   underline, the mint-striped deposit preview), the red note and the fixed Add bar. Dark base here; theme-light.css
+   swaps the red note, the mint selection tints and the arrow colour. Display only, no new behaviour. */
+.addn { display: flex; flex-direction: column; gap: 14px; }
+.addn-sum { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.addn-sum-logo .blogo { width: 42px; height: 42px; border-radius: 12px; border: 2px solid var(--chunk-edge); }
+.addn-sum-tx { flex: 1; min-width: 0; }
+.addn-sum-title { font: 700 16px/1.25 var(--font-display); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.addn-sum-sub { margin-top: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 
-/* v1.5 Pool picker (components/PoolPicker.jsx): the "Pool" row on the Add screen of a first deposit, and the
-   "Choose a pool" sheet. Colours use theme variables, so light mode follows with no override. The logo plate is white
-   in both themes. Layout lives here beside .add-note (styles.css being the usual home) to keep the feature together. */
-.pool-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.pool-logo { flex: none; width: 34px; height: 34px; border-radius: 9px; background: #fff; object-fit: contain; padding: 3px; }
-.pool-fallback { display: grid; place-items: center; padding: 0; background: var(--card-2); color: var(--cream); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-strong); line-height: 1; }
+.addn-amt { padding: 16px; }
+.addn-amt-lab { display: block; font: 700 var(--fs-meta)/1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.addn-amt-field { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; padding-bottom: 8px; border-bottom: 4px solid #e8482a; }
+.addn-amt-field.bad { border-bottom-color: var(--red); }
+.addn-amt-in { flex: 0 1 auto; width: auto; min-width: 1ch; border: 0; background: transparent; outline: none; color: var(--cream); font: 800 clamp(34px, 11.5vw, 44px)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.addn-amt-in:focus-visible { outline: 2px solid color-mix(in srgb, #e8482a 55%, transparent); outline-offset: 3px; border-radius: 4px; }
+.addn-amt-unit { flex: none; margin-left: auto; font: 800 20px/1 var(--font-display); color: var(--muted); }
+.addn-amt .amount-fiat { margin: 8px 0 0; }
+
+.addn-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--chunk-track); margin-top: 8px; }
+.addn-bar > i { display: block; height: 100%; flex: none; }
+.addn-bar-saved { background: #e8482a; box-shadow: inset 0 -3px 0 #b02a10; }
+.addn-bar-new { background: repeating-linear-gradient(135deg, #15896a 0 8px, #2bc48f 8px 16px); box-shadow: inset 0 -3px 0 #0e6a51; }
+.addn-prev { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 8px; }
+.addn-prev-r { text-align: right; }
+.addn-pct { white-space: nowrap; font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); font-variant-numeric: tabular-nums; }
+.addn-pct .arr { color: #2bc48f; }
+.addn-bal { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.addn-prev-sub { margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+
+/* The too-low / limit note: a red card with a filled "!" circle. Same texts and conditions as the old field errors. */
+.addn-bad { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 0; padding: 11px 13px; border-radius: 14px; background: rgba(229, 57, 53, .12); border: 2px solid rgba(229, 57, 53, .35); color: #ff8a80; font-size: var(--fs-meta); line-height: 1.4; }
+.addn-bad > span { min-width: 0; }
+.addn-bad small { display: block; margin-top: 3px; opacity: .9; }
+.addn-bad-ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: #ff8a80; color: #1b1920; font: 800 var(--fs-meta)/1 var(--font-display); font-style: normal; }
+
+/* The info line as a bordered note card with a mint info tile (same text as before). */
+.addn-note { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border: 2px solid var(--chunk-edge); border-radius: 16px; background: var(--card); color: var(--muted); font-size: var(--fs-meta); line-height: 1.4; }
+.addn-note-ic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #15896a; color: #fff6ec; box-shadow: 0 2px 0 #0e6a51; }
+
+/* Quick-amount chips: chunky, selected mint. Scoped to the Add screen so other .pill rows are untouched. */
+.addn .pills { gap: 8px; }
+.addn .pill { flex: 1 0 auto; height: 40px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); white-space: nowrap; padding: 0 12px; }
+.addn .pill:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.addn .pill.on { border-color: #2bc48f; color: #2bc48f; background: rgba(43, 196, 143, .12); box-shadow: 0 3px 0 #2bc48f; }
+.addn .pill.fix { border-color: var(--teal); color: var(--teal); background: var(--teal-soft); box-shadow: 0 3px 0 var(--teal); }
+
+/* Dibs 2.0 part 25 Pool picker (components/PoolPicker.jsx): the Add card pool row, the "Choose a pool" sheet and the
+   "Change your pool" sheet (SwitchPoolSheet), all chunky. The pool's own logo is shown as sent; a pool with no valid
+   logo gets a letter tile on a fixed tone by list position. Dark base here; light swaps the mint selection in light. */
+.pool-card { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.pool-logo { flex: none; width: 42px; height: 42px; border-radius: 12px; background: #fff; object-fit: contain; padding: 4px; }
+.pool-fallback { display: grid; place-items: center; padding: 0; color: #fff6ec; font: 800 var(--fs-heading)/1 var(--font-display); box-shadow: 0 3px 0 rgba(0, 0, 0, .2); }
+.pool-fallback.pf0 { background: #15896a; } .pool-fallback.pf1 { background: #2bc48f; } .pool-fallback.pf2 { background: #c99a1e; }
+.pool-fallback.pf3 { background: #e8482a; } .pool-fallback.pf4 { background: #6b6676; }
 .pool-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pool-over { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); text-transform: uppercase; letter-spacing: .04em; }
-.pool-name { color: var(--cream); font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pool-name { color: var(--cream); font: 700 16px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pool-sub { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
-.pool-change { flex: none; border: 0; background: none; color: var(--teal); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-strong); cursor: pointer; padding: 4px 2px; }
+.pool-fee { flex: none; align-self: center; padding: 3px 8px; border-radius: 10px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.4 var(--font-display); white-space: nowrap; }
+.chunk-btn.pool-change { width: auto; flex: none; padding: 0 12px; }
 .pool-lead { margin: 0; color: var(--muted); font-size: var(--fs-body); line-height: var(--lh-body); }
-.pool-opts { display: flex; flex-direction: column; gap: 8px; }
-.pool-opt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; color: inherit; cursor: pointer; }
-.pool-opt.on { border-color: var(--gold); }
-.pool-tick { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; color: #fff; font-size: var(--fs-meta); line-height: 1; }
-.pool-tick.on { background: var(--gold); border-color: var(--gold); }
+.pool-opts { display: flex; flex-direction: column; gap: 10px; margin: 2px 0 14px; }
+.pool-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); color: inherit; cursor: pointer; }
+.pool-opt:not(.is-current):active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.pool-opt.on { border-color: #2bc48f; background: rgba(43, 196, 143, .1); box-shadow: 0 4px 0 #0e6a51; }
+.pool-opt.is-current { opacity: .65; box-shadow: none; cursor: default; }
+.pool-current-tag { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: var(--chunk-track); font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
+.pool-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--chunk-edge); display: grid; place-items: center; color: #fff6ec; font-size: var(--fs-meta); line-height: 1; }
+.pool-tick.on { background: #2bc48f; border-color: #2bc48f; }
 .pool-note { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); text-align: center; }
 
 /* Switch pool (v1.9). Uses themed vars, so the same rules serve dark and light. */
@@ -2117,8 +2160,6 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .sw-row b { display: block; font-size: var(--fs-strong); line-height: var(--lh-strong); color: var(--cream); font-weight: 600; }
 .sw-row div span { display: block; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
 .sw-estimate { color: var(--muted); }
-.pool-opt.is-current { opacity: .6; cursor: default; }
-.pool-current-tag { margin-left: 8px; font-size: var(--fs-label); font-weight: 500; color: var(--muted); }
 .goal-status.moving { color: var(--muted); }
 .goal-status.moving::before { display: none; }
 .stake-rows li.sw-neutral .lbl, .stake-rows li.sw-neutral .amt { color: var(--muted); }
