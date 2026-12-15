@@ -342,8 +342,11 @@ function LinkCard({ icon, tone, name, sub, onClick }) {
   return (
     <ChunkyCard as="button" type="button" className="prof-link" onClick={onClick}>
       <span className={`pstat2-ic ${tone}`} aria-hidden="true"><Icon name={icon} size={20} stroke={2.3} /></span>
-      <b className="prof-link-name">{name}</b>
-      <small className="prof-link-sub">{sub}</small>
+      <span className="prof-link-tx">
+        <b className="prof-link-name">{name}</b>
+        <small className="prof-link-sub">{sub}</small>
+      </span>
+      <span className="prof-link-chev" aria-hidden="true">›</span>
     </ChunkyCard>
   )
 }

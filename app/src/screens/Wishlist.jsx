@@ -7,9 +7,11 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Icon, BrandLogo } from '../components/ui.jsx'
+import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
 import GiftBanner from '../components/GiftBanner.jsx'
 import { brandByKey, useWishlist } from '../components/FriendsParts.jsx'
+import { brandGrad } from '../lib/brands.js'
 import { detailText } from '../lib/itemName.js'
 import { toggle as toggleWish } from '../lib/wishlist.js'
 import { enabled as friendsEnabled, isOn as friendsIsOn, getVis as friendsVis, syncQuiet, me as loadMe } from '../lib/friends.js'
@@ -40,10 +42,13 @@ function GiftCodeLink({ gift }) {
   )
 }
 
-// A received gift (state sent on the server): a mint pill, "Got it, from {name}", and Say thanks -> Thanks sent.
+// A received gift (state sent on the server), as a Dibs 2.0 ticket (part 19 ticket styles): a brand header strip on the
+// brand gradient with a mint "Gifted" pill, then "Got it, from {name}", Say thanks -> Thanks sent, and the code reveal.
+// Content, the Say thanks action and the reveal / copy (GiftCodeLink) are unchanged; only the shell is the 2.0 ticket.
 function ReceivedGift({ gift }) {
   const { t } = useApp()
   const name = gift.from?.name || ''
+  const b = brandByKey(gift.brandKey)
   const [thanked, setThanked] = useState(Boolean(gift.thanked))
   const [busy, setBusy] = useState(false)
   const say = async () => {
@@ -51,14 +56,20 @@ function ReceivedGift({ gift }) {
     try { await (gift.kind === 'direct' ? sayThanksDirect(gift.giftId) : sayThanks(gift.brandKey)); setThanked(true) } catch { /* leave as is: the user can try again */ } finally { setBusy(false) }
   }
   return (
-    <div className="frd-gift-got">
-      <span className="frd-pill frd-pill-mint">{t('frd_gift_gifted')}</span>
-      <small className="frd-gift-got-line">{t('frd_gift_got', { name })}</small>
-      {thanked
-        ? <span className="frd-gift-thx-done">{t('frd_gift_thanks_sent')}</span>
-        : <button type="button" className="frd-gift-thx" disabled={busy} onClick={say}>{t('frd_gift_say_thanks', { name })}</button>}
-      <GiftCodeLink gift={gift} />
-    </div>
+    <section className="ticket chunk-card wl-gift">
+      <div className="wl-gift-top" style={b ? { background: brandGrad(b.key) } : undefined}>
+        {b && <BrandLogo brand={b} className="wl-gift-logo" />}
+        <span className="wl-gift-top-tx"><b>{b?.name || gift.brandKey}</b><small>{t('ob_gift')}</small></span>
+        <span className="frd-pill frd-pill-mint wl-gift-pill">{t('frd_gift_gifted')}</span>
+      </div>
+      <div className="wl-gift-body">
+        <span className="wl-gift-got">{t('frd_gift_got', { name })}</span>
+        {thanked
+          ? <span className="frd-gift-thx-done">{t('frd_gift_thanks_sent')}</span>
+          : <button type="button" className="btn ghost wl-gift-thx" disabled={busy} onClick={say}>{t('frd_gift_say_thanks', { name })}</button>}
+        <GiftCodeLink gift={gift} />
+      </div>
+    </section>
   )
 }
 
@@ -110,14 +121,15 @@ export default function Wishlist() {
     return () => { live = false }
   }, [])
   // Direct gifts (v1.7.4) always show as cards at the top (they are not tied to my wishlist). Wishlist gifts with a
-  // message or a banner also become cards; a plain wishlist gift stays an inline row on its hearted brand.
+  // message or a banner become rich cards; every other received gift becomes a 2.0 ticket (ReceivedGift). Hearted
+  // brands without a received gift become the gift-card tiles in the grid.
   const wishGifts = gifts.filter((g) => g.kind !== 'direct')
   const directGifts = gifts.filter((g) => g.kind === 'direct')
-  const giftByBrand = Object.fromEntries(wishGifts.map((g) => [g.brandKey, g]))
   const richWish = wishGifts.filter((g) => g.message || g.banner)
   const richBrands = new Set(richWish.map((g) => g.brandKey))
-  const listBrands = brands.filter((b) => !richBrands.has(b.key)) // the plain list (hearted brands minus the card ones)
-  const extraGifts = wishGifts.filter((g) => !keys.includes(g.brandKey) && !richBrands.has(g.brandKey)) // plain gifts off my list
+  const plainGifts = wishGifts.filter((g) => !richBrands.has(g.brandKey)) // received gifts shown as tickets (on or off my list)
+  const giftedKeys = new Set(plainGifts.map((g) => g.brandKey))
+  const tileBrands = brands.filter((b) => !richBrands.has(b.key) && !giftedKeys.has(b.key)) // hearted brands shown as tiles
   const giftNoteName = richWish.find((g) => g.message)?.from?.name || ''
 
   const openBrand = (b) => { markDailyOpen({ k: 'brand', chip: b.chip }, listGoals(address)); setOpen(b.key) }
@@ -130,15 +142,18 @@ export default function Wishlist() {
   }
 
   const footer = (
-    <p className="frd-private frd-wl-foot">
-      {t(shared ? 'frd_wl_foot_shared' : 'frd_wl_foot_only')}
-      {friendsEnabled() && friendsIsOn() && (
-        <>{' '}<button type="button" className="txt-link" onClick={() => go('friendProfile', { me: true })}>{t('frd_wl_change')}</button></>
-      )}
-    </p>
+    <ChunkyCard className="wl-note">
+      <span className="v2tile t32 mint" aria-hidden="true"><Icon name="eye" size={18} stroke={2.2} /></span>
+      <p className="wl-note-tx">
+        {t(shared ? 'frd_wl_foot_shared' : 'frd_wl_foot_only')}
+        {friendsEnabled() && friendsIsOn() && (
+          <>{' '}<button type="button" className="wl-note-change" onClick={() => go('friendProfile', { me: true })}>{t('frd_wl_change')}</button></>
+        )}
+      </p>
+    </ChunkyCard>
   )
 
-  const isEmpty = listBrands.length === 0 && richWish.length === 0 && extraGifts.length === 0 && directGifts.length === 0
+  const isEmpty = tileBrands.length === 0 && richWish.length === 0 && plainGifts.length === 0 && directGifts.length === 0
 
   return (
     <>
@@ -148,53 +163,35 @@ export default function Wishlist() {
 
         {isEmpty ? (
           <>
-            <section className="frd-empty">
-              <span className="frd-empty-ic" aria-hidden="true"><Icon name="heart" size={28} /></span>
+            <ChunkyCard className="frd-empty2 wl-empty2">
+              <span className="v2tile t36 coral frd-empty2-ic" aria-hidden="true"><Icon name="heart" size={24} /></span>
               <b>{t('frd_wl_empty_title')}</b>
               <p className="small">{t('frd_wl_empty_sub')}</p>
-              <button type="button" className="btn" onClick={() => go('catalog')}>{t('frd_wl_browse')}</button>
-            </section>
+              <ChunkyButton className="wl-empty-browse" onClick={() => go('catalog')}>{t('frd_wl_browse')}</ChunkyButton>
+            </ChunkyCard>
             {footer}
           </>
         ) : (
           <>
+            {tileBrands.length > 0 && (
+              <section className="wl-grid">
+                {tileBrands.map((b) => (
+                  <div className="wl-tile-wrap" key={b.key}>
+                    <button type="button" className="wl-tile" style={{ background: brandGrad(b.key) }} onClick={() => openBrand(b)}>
+                      <BrandLogo brand={b} className="wl-tile-logo" />
+                      <span className="wl-tile-bot"><b className="wl-tile-name">{b.name}</b><span className="wl-tile-sub">{t('ob_gift')}</span></span>
+                    </button>
+                    <button type="button" className="wl-tile-heart" aria-pressed="true"
+                      aria-label={t('frd_wl_remove', { brand: b.name })} onClick={() => remove(b.key)}>
+                      <span className="wl-tile-heart-ic" aria-hidden="true"><Icon name="heartFilled" size={16} /></span>
+                    </button>
+                  </div>
+                ))}
+              </section>
+            )}
             {directGifts.map((g) => <ReceivedGiftCard key={g.giftId} gift={g} />)}
             {richWish.map((g) => <ReceivedGiftCard key={g.brandKey} gift={g} />)}
-            {listBrands.length > 0 && (
-              <section className="frd-sec">
-                {listBrands.map((b) => {
-                  const gift = giftByBrand[b.key]
-                  return (
-                    <div className="frd-row" key={b.key}>
-                      <button type="button" className="frd-row-open" onClick={() => openBrand(b)}>
-                        <BrandLogo brand={b} className="frd-brand-logo" />
-                        <span className="frd-row-mid"><b>{b.name}</b><small>{t('ob_gift')}</small></span>
-                      </button>
-                      {gift ? <ReceivedGift gift={gift} /> : (
-                        <button type="button" className="frd-wl-remove" aria-pressed="true"
-                          aria-label={t('frd_wl_remove', { brand: b.name })} onClick={() => remove(b.key)}>
-                          <span className="gtile-heart-ic" aria-hidden="true"><Icon name="heartFilled" size={18} /></span>
-                        </button>
-                      )}
-                    </div>
-                  )
-                })}
-              </section>
-            )}
-            {extraGifts.length > 0 && (
-              <section className="frd-sec">
-                {extraGifts.map((g) => {
-                  const b = brandByKey(g.brandKey)
-                  return (
-                    <div className="frd-row" key={g.brandKey}>
-                      {b && <BrandLogo brand={b} className="frd-brand-logo" />}
-                      <span className="frd-row-mid"><b>{b?.name || g.brandKey}</b><small>{t('ob_gift')}</small></span>
-                      <ReceivedGift gift={g} />
-                    </div>
-                  )
-                })}
-              </section>
-            )}
+            {plainGifts.map((g) => <ReceivedGift key={g.brandKey} gift={g} />)}
             {richWish.some((g) => g.message) && <p className="frd-private frd-wl-foot gift-note-line">{t('frd_gift_msg_note', { name: giftNoteName })}</p>}
             {footer}
           </>

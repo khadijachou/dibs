@@ -1396,7 +1396,19 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .prof-links-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .chunk-card.prof-link { border-radius: 18px; padding: 14px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; color: var(--cream); cursor: pointer; font: inherit; }
 .prof-link:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
-.prof-link-name { font: 700 var(--fs-strong) var(--font-display); overflow-wrap: anywhere; }
+.prof-link-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+/* Never break inside a word (keep-all): multi-word labels wrap at spaces; single words stay whole. At 360 px and up the
+   three tiles hold the longest title (Leaderboards / Classements / Clasificaciones) on one line. */
+.prof-link-name { font: 700 var(--fs-strong) var(--font-display); overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+.prof-link-chev { display: none; }
+/* Under 360 px the three-across tiles cannot hold the longest title whole even at 13 px, so the links become full-width
+   rows instead (icon tile, title, chevron, one per line); same cards, handlers and aria. */
+@media (max-width: 359.98px) {
+  .prof-links-row { grid-auto-flow: row; grid-template-columns: 1fr; }
+  .chunk-card.prof-link { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
+  .prof-link-tx { flex: 1; }
+  .prof-link-chev { display: inline-flex; flex: none; color: var(--muted); font-size: var(--fs-heading); line-height: 1; }
+}
 .prof-link-sub { font: 400 var(--fs-label)/1.3 var(--font-body); color: var(--muted); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .prof-link:active { transform: none; } }
 
@@ -2927,3 +2939,121 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .pref2-mid small { color: var(--muted); font-size: var(--fs-meta); margin-top: 2px; }
 .pref2-add { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #e8482a; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; font: 700 22px/1 var(--font-display); }
 .pref2-add.saved { background: #15896a; color: #fff6ec; box-shadow: 0 3px 0 #0e6a51; }
+
+/* ===================================================================================================================
+   Dibs 2.0 part 26: Friends, Wishlist and Leaderboards in the 2.0 chunky style. Display only. Base = dark look here;
+   theme-light.css flips the few surfaces/tints. Font sizes are --fs-* tokens (one listed exception: .wl-tile-name).
+   =================================================================================================================== */
+
+/* ---- Friends (STEP 1) ---- */
+.frd-invite2 { padding: 16px; text-align: left; margin-bottom: 12px; }
+.frd-invite2-head { display: flex; align-items: center; gap: 12px; }
+.frd-invite2-tx { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+.frd-invite2-tx b { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.frd-invite2-tx small { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.frd-codebox2 { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; margin: 14px 0; padding: 14px;
+  background: rgba(255, 201, 77, .1); border: 2px dashed rgba(255, 201, 77, .4); border-radius: 14px; cursor: pointer; }
+.frd-codebox2 b { font: 800 var(--fs-title)/1 var(--font-display); letter-spacing: .08em; color: var(--cream); }
+.frd-codebox2 small { color: var(--muted); font-size: var(--fs-meta); }
+.frd-share-btn, .frd-add-btn { white-space: nowrap; font-size: var(--fs-strong); min-width: 0; }
+@media (max-width: 360px) { .frd-share-btn, .frd-add-btn { font-size: var(--fs-body); } }
+
+.frd-who2 { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; color: var(--cream); font: inherit; cursor: pointer; margin-bottom: 4px; }
+.frd-who2:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.frd-who2 .chev, .frd-frow .chev { color: var(--muted); font-size: var(--fs-heading); line-height: 1; flex: none; }
+@media (prefers-reduced-motion: reduce) { .frd-who2:active { transform: none; } }
+
+.frd-sec2 { margin-top: 16px; }
+.frd-sec2 .frd2-sec-head { margin-bottom: 10px; }
+
+.frd-inv2 { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; }
+.frd-inv2 + .frd-inv2 { margin-top: 10px; }
+.frd-frow-av { flex: none; border-radius: 13px; box-shadow: 0 2px 0 var(--chunk-edge); }
+.frd-frow-av.frd-letter, .frd-frow-av img { border-radius: 13px; }
+.frd-inv2 .frd-inv-acts { margin-left: auto; }
+.frd-accept2 { width: auto; padding: 0 16px; }
+.frd-x2 { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--card);
+  border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); color: var(--muted); cursor: pointer; }
+.frd-x2:active:not(:disabled) { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.frd-x2:disabled { opacity: .55; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .frd-x2:active { transform: none; } }
+
+.frd-flist { padding: 2px 14px; }
+.frd-fitem { position: relative; }
+.frd-fitem + .frd-fitem::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 2px solid var(--chunk-edge); opacity: .7; }
+.frd-frow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 12px 0; color: var(--cream); font: inherit; cursor: pointer; }
+.frd-frow .frd-row-mid { flex: 1; min-width: 0; }
+
+.frd-empty2 { text-align: center; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.frd-empty2-ic { width: 52px; height: 52px; border-radius: 16px; }
+.frd-empty2 b { font-size: var(--fs-heading); }
+.frd-empty2 .frd-invite-btns { width: 100%; margin-top: 6px; }
+
+/* ---- Wishlist (STEP 2): a 2-column grid of gift-card tiles (Catalog tile family), received gifts as 2.0 tickets,
+   a mint visibility note card, and the chunky empty card. ---- */
+.wl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wl-tile-wrap { position: relative; min-width: 0; }
+.wl-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; width: 100%;
+  aspect-ratio: 1.5; min-height: 104px; border: 2px solid rgba(0, 0, 0, .25); border-radius: 18px; box-shadow: 0 4px 0 rgba(0, 0, 0, .35);
+  padding: 12px; color: #fff; text-align: left; cursor: pointer; overflow: hidden; }
+.wl-tile:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.wl-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.wl-tile .blogo.wl-tile-logo { width: 38px; height: 38px; border-radius: 11px; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.wl-tile-bot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wl-tile-name { font: 800 17px/1.2 var(--font-display); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wl-tile-sub { font: 500 var(--fs-label) var(--font-body); color: rgba(255, 255, 255, .82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-tile-heart { position: absolute; right: 6px; top: 6px; width: 40px; height: 40px; display: grid; place-items: center; background: transparent; border: 0; cursor: pointer; z-index: 2; }
+.wl-tile-heart-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff6ec; transition: transform 120ms ease; }
+.wl-tile-heart:active .wl-tile-heart-ic { transform: scale(.88); }
+.wl-tile-heart:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .wl-tile:active { transform: none; } .wl-tile-heart-ic { transition: none; } }
+
+.wl-gift { margin-top: 14px; }
+.wl-gift-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: #fff; }
+.wl-gift-top .blogo.wl-gift-logo { width: 40px; height: 40px; border-radius: 11px; flex: none; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.wl-gift-top-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wl-gift-top-tx b { font: 800 var(--fs-strong)/1.2 var(--font-display); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wl-gift-top-tx small { font-size: var(--fs-label); color: rgba(255, 255, 255, .85); }
+.wl-gift-pill { flex: none; }
+.wl-gift-body { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 16px 16px; }
+.wl-gift-got { color: var(--cream); font-size: var(--fs-body); line-height: var(--lh-body); }
+.wl-gift-thx { align-self: flex-start; }
+
+.wl-note { display: flex; align-items: flex-start; gap: 12px; padding: 14px; margin-top: 16px; text-align: left; }
+.wl-note-tx { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
+.wl-note-change { background: none; border: 0; padding: 0; color: var(--teal); font: 700 var(--fs-meta) var(--font-body); cursor: pointer; }
+.wl-empty2 .wl-empty-browse { width: 100%; margin-top: 6px; }
+
+/* ---- Leaderboards (STEP 3): chunky tabs with icons, rows with a medal place, the coral "me" row, the boards card. ---- */
+.brd-tabs2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 2px 0 14px; }
+.brd-tab { height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid var(--chunk-edge); border-radius: 14px; background: var(--card); color: var(--cream); font: 700 var(--fs-strong) var(--font-display); box-shadow: 0 4px 0 var(--chunk-edge); cursor: pointer; }
+.brd-tab:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.brd-tab.on { background: #e8482a; color: #fff6ec; border-color: #e8482a; box-shadow: 0 4px 0 #b02a10; }
+@media (prefers-reduced-motion: reduce) { .brd-tab:active { transform: none; } }
+
+.brd-list2 { display: flex; flex-direction: column; gap: 10px; }
+.brd-row2 { display: flex; align-items: center; gap: 10px; border-radius: 18px; padding: 10px 12px; }
+.brd-row2.me { background: rgba(232, 72, 42, .12); border-color: #e8482a; box-shadow: 0 4px 0 #e8482a; }
+.brd-row2.me .frd-row-mid b { color: #e8482a; }
+.brd-medal { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--fs-strong) var(--font-display); color: var(--muted); background: var(--chunk-track); }
+.brd-medal.m1 { background: #ffc94d; color: #23212b; box-shadow: 0 2px 0 #c99a1e; }
+.brd-medal.m2 { background: #d9d6df; color: #23212b; box-shadow: 0 2px 0 #a9a5b3; }
+.brd-medal.m3 { background: #e9a27a; color: #23212b; box-shadow: 0 2px 0 #b9764f; }
+.brd-av { flex: none; }
+.brd-row2 .frd-row-mid { flex: 1; min-width: 0; }
+.brd-val { margin-left: auto; flex: none; font: 800 var(--fs-strong) var(--font-display); color: var(--cream); }
+
+.brd-need2 { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 16px; }
+.brd-need2 b { font-size: var(--fs-heading); line-height: var(--lh-heading); }
+.brd-need2 .frd-invite-btns { width: 100%; margin-top: 6px; }
+.brd-note2 { margin-top: 12px; padding: 12px 14px; }
+.brd-note2 p { margin: 0; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
+
+.brd-boards2 { margin: 18px 0 0; }
+.brd-boards-h { margin: 0 0 10px; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.brd-sw-card { padding: 4px 14px; }
+.brd-sw-row2 { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+.brd-sw-row2 + .brd-sw-row2::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 2px solid var(--chunk-edge); opacity: .7; }
+.brd-sw-row2 .frd-row-mid { flex: 1; min-width: 0; }
+.brd-sw-row2 .frd-row-mid small { white-space: normal; overflow: visible; text-overflow: clip; }

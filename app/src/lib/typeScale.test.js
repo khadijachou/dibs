@@ -150,6 +150,7 @@ const EXCEPTIONS = {
   '.ob2-dib-big.ob2-kb .ob2-line': ONBOARD, // the name screen with the keyboard up: the big bubble line drops to 17 px
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,
   '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ir-earn': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
+  '.wl-tile-name': 'the wishlist gift-card tile name: 17 px Poppins 800 cream (Dibs 2.0 part 26, the Catalog tile family, up to two lines)',
 }
 
 const ALL = CSS.flatMap(rules)

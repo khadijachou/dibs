@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Icon } from '../components/ui.jsx'
+import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
+import { FriendAvatar } from '../components/Avatar.jsx'
+import { accentClass } from '../components/LookParts.jsx'
 import {
-  useFriends, PersonRow, Skeleton, FriendNotice, AddByCodeSheet, shareInvite, copyCode, brandByKey,
+  useFriends, Skeleton, FriendNotice, AddByCodeSheet, shareInvite, copyCode, brandByKey,
 } from '../components/FriendsParts.jsx'
 import { loadFriends, acceptInvite, declineInvite, getPendingCode, setPendingCode, getVis, visSummary } from '../lib/friends.js'
 import { giftGoalIds, giftOf } from '../lib/gifts.js'
@@ -60,23 +63,25 @@ export default function Friends({ addCode }) {
       <main className="screen">
         <h2 className="title">{t('frd_title')}</h2>
 
-        <section className="card frd-invite">
-          <h3>{t('frd_invite_cta')}</h3>
-          <p className="small">{t('frd_invite_sub')}</p>
-          <button type="button" className="frd-codebox" onClick={() => copyCode(t, st.code, toast)}>
+        <ChunkyCard className="frd-invite2">
+          <div className="frd-invite2-head">
+            <span className="v2tile t36 coral" aria-hidden="true"><Icon name="users" size={20} stroke={2.2} /></span>
+            <span className="frd-invite2-tx"><b>{t('frd_invite_cta')}</b><small>{t('frd_invite_sub')}</small></span>
+          </div>
+          <button type="button" className="frd-codebox2" onClick={() => copyCode(t, st.code, toast)}>
             <b>{st.code}</b><small>{t('frd_your_code')}</small>
           </button>
           <div className="frd-invite-btns">
-            <button type="button" className="btn" onClick={() => shareInvite(t, st.code, toast)}>{t('frd_share_link')}</button>
-            <button type="button" className="btn ghost" onClick={() => setAddOpen(true)}>{t('frd_add_by_code')}</button>
+            <ChunkyButton className="frd-share-btn" onClick={() => shareInvite(t, st.code, toast)}><Icon name="share" size={18} />{t('frd_share_link')}</ChunkyButton>
+            <ChunkyButton variant="secondary" className="frd-add-btn" onClick={() => setAddOpen(true)}>{t('frd_add_by_code')}</ChunkyButton>
           </div>
-        </section>
+        </ChunkyCard>
 
-        <button type="button" className="frd-prof-row" onClick={() => go('friendProfile', { me: true })}>
-          <span className="frd-prof-ic" aria-hidden="true"><Icon name="eye" size={20} /></span>
+        <ChunkyCard as="button" type="button" className="frd-who2" onClick={() => go('friendProfile', { me: true })}>
+          <span className="v2tile t36 mint" aria-hidden="true"><Icon name="eye" size={20} stroke={2.2} /></span>
           <span className="frd-row-mid"><b>{t('frd_who')}</b><small>{whoSub}</small></span>
           <span className="chev" aria-hidden="true">›</span>
-        </button>
+        </ChunkyCard>
 
         {loading && <Skeleton rows={3} />}
         {err && <FriendNotice onRetry={() => { setLoading(true); load() }} />}
@@ -84,49 +89,56 @@ export default function Friends({ addCode }) {
         {!loading && !err && (
           <>
             {invites.length > 0 && (
-              <section className="frd-sec">
-                <h3 className="sec-head-h">{t('frd_invites')}</h3>
+              <section className="frd-sec2">
+                <div className="frd2-sec-head"><h3>{t('frd_invites')}</h3><span className="frd2-count">{invites.length}</span></div>
                 {invites.map((inv) => (
-                  <PersonRow key={inv.id} name={inv.from.name} sub={t('frd_wants')}
-                    right={(
-                      <span className="frd-inv-acts">
-                        <button type="button" className="frd-accept" disabled={acting === inv.id} onClick={() => act(acceptInvite, inv.id)}>{t('frd_accept')}</button>
-                        <button type="button" className="frd-x" aria-label={t('frd_decline')} disabled={acting === inv.id} onClick={() => act(declineInvite, inv.id)}><Icon name="close" size={18} stroke={2} /></button>
-                      </span>
-                    )} />
+                  <ChunkyCard className="frd-inv2" key={inv.id}>
+                    <FriendAvatar avatar={inv.from.avatar} name={inv.from.name} size={42} className="frd-frow-av" />
+                    <span className="frd-row-mid"><b>{inv.from.name}</b><small>{t('frd_wants')}</small></span>
+                    <span className="frd-inv-acts">
+                      <ChunkyButton size={40} className="frd-accept2" disabled={acting === inv.id} onClick={() => act(acceptInvite, inv.id)}>{t('frd_accept')}</ChunkyButton>
+                      <button type="button" className="frd-x2" aria-label={t('frd_decline')} disabled={acting === inv.id} onClick={() => act(declineInvite, inv.id)}><Icon name="close" size={18} stroke={2} /></button>
+                    </span>
+                  </ChunkyCard>
                 ))}
               </section>
             )}
 
             {friends.length > 0 && (
-              <section className="frd-sec">
-                <h3 className="sec-head-h">{t('frd_friends_n', { n: friends.length })}</h3>
-                {friends.map((f) => {
-                  const sub = f.level != null ? t('frd_level_rank', { n: f.level, rank: t(`rank_${f.rank}`) }) : f.sharesNothing ? t('frd_shares_nothing') : null
-                  const thanks = [...(thanks4friend[f.id] || [])]
-                  return (
-                    <div key={f.id}>
-                      <PersonRow avatar={f.avatar} name={f.name} sub={sub} look={f.look} onClick={() => go('friendProfile', { id: f.id, since: f.since })} right={<span className="chev" aria-hidden="true">›</span>} />
-                      {thanks.map((bk) => {
-                        const b = brandByKey(bk)
-                        return <p key={bk} className="frd-thanks-line">{t('frd_thanks_line', { name: f.name, brand: b?.name || bk })}</p>
-                      })}
-                    </div>
-                  )
-                })}
+              <section className="frd-sec2">
+                <div className="frd2-sec-head"><h3>{t('frd_title')}</h3><span className="frd2-count">{friends.length}</span></div>
+                <ChunkyCard className="frd-flist">
+                  {friends.map((f) => {
+                    const sub = f.level != null ? t('frd_level_rank', { n: f.level, rank: t(`rank_${f.rank}`) }) : f.sharesNothing ? t('frd_shares_nothing') : null
+                    const thanks = [...(thanks4friend[f.id] || [])]
+                    return (
+                      <div key={f.id} className="frd-fitem">
+                        <button type="button" className="frd-frow" onClick={() => go('friendProfile', { id: f.id, since: f.since })}>
+                          <FriendAvatar avatar={f.avatar} name={f.name} size={42} className="frd-frow-av" frame={f.look?.frame} />
+                          <span className="frd-row-mid"><b className={accentClass(f.look?.accent)}>{f.name}</b>{sub && <small>{sub}</small>}</span>
+                          <span className="chev" aria-hidden="true">›</span>
+                        </button>
+                        {thanks.map((bk) => {
+                          const b = brandByKey(bk)
+                          return <p key={bk} className="frd-thanks-line">{t('frd_thanks_line', { name: f.name, brand: b?.name || bk })}</p>
+                        })}
+                      </div>
+                    )
+                  })}
+                </ChunkyCard>
               </section>
             )}
 
             {empty && (
-              <section className="frd-empty">
-                <span className="frd-empty-ic" aria-hidden="true"><Icon name="tabProfile" size={30} /></span>
+              <ChunkyCard className="frd-empty2">
+                <span className="v2tile t36 coral frd-empty2-ic" aria-hidden="true"><Icon name="users" size={24} stroke={2.2} /></span>
                 <b>{t('frd_empty_title')}</b>
                 <p className="small">{t('frd_empty_sub')}</p>
                 <div className="frd-invite-btns">
-                  <button type="button" className="btn" onClick={() => shareInvite(t, st.code, toast)}>{t('frd_invite_cta')}</button>
-                  <button type="button" className="btn ghost" onClick={() => setAddOpen(true)}>{t('frd_add_by_code')}</button>
+                  <ChunkyButton className="frd-share-btn" onClick={() => shareInvite(t, st.code, toast)}><Icon name="share" size={18} />{t('frd_invite_cta')}</ChunkyButton>
+                  <ChunkyButton variant="secondary" className="frd-add-btn" onClick={() => setAddOpen(true)}>{t('frd_add_by_code')}</ChunkyButton>
                 </div>
-              </section>
+              </ChunkyCard>
             )}
           </>
         )}
