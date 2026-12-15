@@ -388,11 +388,14 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .ins-link .chev { color: var(--muted); }
 :where(:root[data-theme="light"]) .ins-goal-bar { background: #F1E9DF; }
 :where(:root[data-theme="light"]) .ins-goal-bar i.full { background: #15896a; }
-/* Day grid: empty days on the light shade; the three mint shades keep their values. */
+/* Dibs 2.0 part 22: the goal percent in light coral, the goal logo edge on the light line. */
+:where(:root[data-theme="light"]) .ins-goal-top span { color: #cc3316; }
+:where(:root[data-theme="light"]) .ins-goal .blogo { border-color: var(--line); }
+/* Day grid: empty days on the light track; the three mint steps keep their fixed values (part 22). */
 :where(:root[data-theme="light"]) .ins-cell { background: #F1E9DF; }
-:where(:root[data-theme="light"]) .ins-cell.l1 { background: rgba(21, 137, 106, .3); }
-:where(:root[data-theme="light"]) .ins-cell.l2 { background: rgba(21, 137, 106, .6); }
-:where(:root[data-theme="light"]) .ins-cell.l3 { background: #15896a; }
+:where(:root[data-theme="light"]) .ins-cell.l1 { background: #C3E8DB; }
+:where(:root[data-theme="light"]) .ins-cell.l2 { background: #7CC7AC; }
+:where(:root[data-theme="light"]) .ins-cell.l3 { background: #15896A; }
 
 /* Weekly recap (approved light card) */
 :where(:root[data-theme="light"]) .recap { background: linear-gradient(135deg, #DFF3E9, #EEF8F2 55%, #FFFFFF); border-color: rgba(21, 137, 106, .22); box-shadow: 0 6px 18px rgba(35, 33, 43, .06); }
@@ -405,12 +408,11 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .recap-div { background: rgba(35, 33, 43, .08); }
 
 /* ---- See your saving part 2 (v1.3.0): Personal bests light colours ---- */
-:where(:root[data-theme="light"]) .best-tile { background: #F7F1EA; }
 :where(:root[data-theme="light"]) .best-tile b { color: #23212B; }
 :where(:root[data-theme="light"]) .best-tile span { color: #6B6575; }
-:where(:root[data-theme="light"]) .best-tile.star { background: rgba(255, 201, 77, .28); }
+:where(:root[data-theme="light"]) .best-tile.star { background: #FFF8E6; border-color: #F3D98E; box-shadow: 0 3px 0 #EBCB70; }
 :where(:root[data-theme="light"]) .best-tile.star .best-ic { color: #A87400; }
-:where(:root[data-theme="light"]) .best-tile.run { background: rgba(21, 137, 106, .12); }
+:where(:root[data-theme="light"]) .best-tile.run { background: #E4F4EE; border-color: #A8DCC9; box-shadow: 0 3px 0 #7CC7AC; }
 :where(:root[data-theme="light"]) .best-tile.run .best-ic { color: #15896A; }
 :where(:root[data-theme="light"]) .bests-state.prog { background: #F1E9DF; color: #6B6575; }
 :where(:root[data-theme="light"]) .bests-state.earned { background: rgba(21, 137, 106, .12); color: #15896A; }
@@ -467,9 +469,10 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .lk-frame .lk-frame-dots { stroke: #B39B78; }
 /* The "View as" pill on a white Profile: a solid white fill reads better than the dark theme's translucent white. */
 :where(:root[data-theme="light"]) .prof-viewas { background: #fff; }
-/* The My look tiles sit on --card-2; the frame swatch hexagon needs a visible muted fill on light. */
+/* The frame swatch hexagon needs a visible muted fill on light; the selected tile takes the light coral tint (part 22). */
 :where(:root[data-theme="light"]) .lk-sw-frame .avatar-ph { background: #9c9284; }
 :where(:root[data-theme="light"]) .lk-sw-acc { border-color: rgba(0, 0, 0, .14); }
+:where(:root[data-theme="light"]) .lk-tile.on { background: #FFF1EA; }
 
 /* v1.6.0 Electronics: butter as text and the new dot take the readable light shades (as .goal-status.partly). */
 :where(:root[data-theme="light"]) .cat-new { background: #d99a0b; }

@@ -18,8 +18,8 @@ export default function Insights() {
     <>
       <Header onBack={onBack} />
       <main className="screen">
-        <h2 className="title">{t('ins_title')}</h2>
-        <p className="sub">{t('ins_sub')}</p>
+        <h2 className="ins-h1">{t('ins_title')}</h2>
+        <p className="sub ins-h1-sub">{t('ins_sub')}</p>
         <WeeklyCard data={data} />
         <WeeksRow data={data} />
         <PersonalBests goals={goals} />

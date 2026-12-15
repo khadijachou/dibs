@@ -447,22 +447,33 @@ function IdentityCard({ x, name, walletAddress, look, accent, onRanks, friendsOn
   )
 }
 
+// The ranks as a horizontal path of 6 nodes (Dibs 2.0 part 22): each node the rank's level, reached ranks mint, the
+// rank name under it, then the muted "Levels have no end." tail. The tail reuses ranks_line (the only place those words
+// live): render it with a sentinel in the {list} slot and keep the sentence after it, so no new string is added and it
+// stays correct in en, fr and es. Shared by the XP sheet and the Ranks sheet (same RANKS data).
+const rankTail = (t) => t('ranks_line', { list: '§' }).split('§. ').pop()
+function RankPath({ x, t }) {
+  return (
+    <div className="rankpath-wrap">
+      <h4 className="rankpath-h">{t('ranks_title')}</h4>
+      <ol className="rankpath">
+        {RANKS.map((r) => (
+          <li key={r.id} className={`rankpath-node${x.level >= r.level ? ' on' : ''}`}>
+            <span className="rankpath-dot">{r.level}</span>
+            <span className="rankpath-name">{t(`rank_${r.id}`)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="ranks-p rankpath-end">{rankTail(t)}</p>
+    </div>
+  )
+}
+
 function RanksSheet({ x, onHow, onClose }) {
   const { t } = useApp()
   return (
     <Sheet title={t('ranks_title')} onClose={onClose}>
-      <ul className="ranks-list">
-        {RANKS.map((r) => {
-          const you = r.id === x.rank.id
-          const name = t(`rank_${r.id}`)
-          return (
-            <li key={r.id} className={you ? 'you' : undefined}>
-              <span>{you ? t('rank_you', { rank: name }) : name}</span>
-              <b>{t('level_n', { n: r.level })}</b>
-            </li>
-          )
-        })}
-      </ul>
+      <RankPath x={x} t={t} />
       <h4 className="ranks-h">{t('rhythm_title')}</h4>
       <p className="ranks-p">{t('rhythm_body')}</p>
       <p className="ranks-now">{x.rhythm.level > 0 ? t('rhythm_now', { weeks: x.rhythm.weeks, pct: x.rhythm.level * 10 }) : t('rhythm_none')}</p>
@@ -472,24 +483,26 @@ function RanksSheet({ x, onHow, onClose }) {
   )
 }
 
+// The ways to earn XP: label, amount, optional note. The tone of each row's tile cycles coral / mint / butter.
 const XP_ROWS = [['xp_r_open', XP.open], ['xp_r_daily', XP.daily], ['xp_r_dayfull', XP.daily], ['xp_r_add', XP.deposit, 'xp_r_add_note'],
   ['xp_r_1000', XP.thousand], ['xp_r_milestone', XP.milestone], ['xp_r_quest', XP.quest], ['xp_r_badge', XP.badge], ['xp_r_share', XP.share], ['xp_r_card', XP.card]]
+const XP_TONES = ['coral', 'mint', 'butter']
 
 function XpSheet({ x, onClose }) {
   const { t } = useApp()
-  const list = RANKS.map((r) => `${t(`rank_${r.id}`)} ${r.level}`).join(' · ')
   return (
     <Sheet title={t('xp_how')} onClose={onClose}>
       <p className="ranks-p">{t('xp_sheet_lead', { n: x.level, rank: t(`rank_${x.rank.id}`) })}</p>
-      <dl className="facts">
-        {XP_ROWS.map(([key, n, note]) => (
-          <div key={key}>
-            <dt className="xp-dt">{t(key)}{note && <small> {t(note)}</small>}</dt>
-            <dd><span className="xp-pill">{t('xp_plus', { n })}</span></dd>
-          </div>
+      <ul className="xp2-list">
+        {XP_ROWS.map(([key, n, note], i) => (
+          <li className="xp2-row" key={key}>
+            <span className={`v2tile t32 ${XP_TONES[i % 3]}`} aria-hidden="true" />
+            <span className="xp2-tx"><b>{t(key)}</b>{note && <small>{t(note)}</small>}</span>
+            <span className="xp2-pill">{t('xp_pill', { n })}</span>
+          </li>
         ))}
-      </dl>
-      <p className="small">{t('ranks_line', { list })}</p>
+      </ul>
+      <RankPath x={x} t={t} />
       <button type="button" className="btn ghost" onClick={onClose}>{t('ob_close')}</button>
     </Sheet>
   )

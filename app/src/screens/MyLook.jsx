@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Ring, Icon } from '../components/ui.jsx'
+import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
 import { Avatar } from '../components/Avatar.jsx'
 import { StyleRing } from '../components/GoalRing.jsx'
 import { LookGrid, accentClass, useLook, GiftBannerSheet } from '../components/LookParts.jsx'
@@ -24,34 +25,38 @@ export default function MyLook() {
     <>
       <Header onBack={back} />
       <main className="screen">
-        <h2 className="title">{t('look_title')}</h2>
+        <h2 className="lk-h1">{t('look_title')}</h2>
 
-        <section className="card lk-preview">
-          <Avatar address={walletAddress} size={64} className="lk-preview-av" frame={look.frame}
+        <ChunkyCard className="card lk-preview">
+          <Avatar address={walletAddress} size={88} className="lk-preview-av" frame={look.frame}
             fallback={name ? <span className="prof-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span> : null} />
           <div className="lk-preview-txt">
             {name && <span className={`lk-preview-name ${accentClass(accentChoice(level))}`}>{name}</span>}
             <span className="lk-preview-sub">{t('frd_level_rank', { n: level, rank: t(`rank_${rank.id}`) })}</span>
+            <span className="lk-preview-intro">{t('look_intro')}</span>
           </div>
-          <span className="lk-preview-ring" aria-hidden="true">
-            {look.ring === 'solid'
-              ? <Ring value={0.62} size={56} stroke={8} track="#35323f" color="#E8482A" />
-              : <StyleRing value={0.62} size={56} style={look.ring} />}
+          <span className="lk-preview-ring">
+            <span className="lk-preview-ring-art" aria-hidden="true">
+              {look.ring === 'solid'
+                ? <Ring value={0.62} size={56} stroke={8} track="var(--chunk-track)" color="#E8482A" />
+                : <StyleRing value={0.62} size={56} style={look.ring} />}
+            </span>
+            <small>{t('look_ring_prev')}</small>
           </span>
-        </section>
+        </ChunkyCard>
 
         {/* Accent: tick the tile the user actually chose (accentChoice), so nothing is ticked until one is picked. */}
         <LookGrid kind="accent" level={level} look={{ ...look, accent: accentChoice(level) }} t={t} onPick={pick} />
         <LookGrid kind="frame" level={level} look={look} t={t} onPick={pick} />
         <LookGrid kind="ring" level={level} look={look} t={t} onPick={pick} />
 
-        <button type="button" className="frd-prof-row lk-gb-row" onClick={() => setGbOpen(true)}>
-          <span className="frd-prof-ic" aria-hidden="true"><Icon name="gift" size={20} /></span>
+        <ChunkyCard as="button" type="button" className="lk-gb-row" onClick={() => setGbOpen(true)}>
+          <span className="v2tile t36 butter" aria-hidden="true"><Icon name="gift" size={20} stroke={2.3} /></span>
           <span className="frd-row-mid"><b>{t('gb_list_title')}</b><small>{t('gb_list_sub')}</small></span>
-          <span className="chev" aria-hidden="true">›</span>
-        </button>
+          <span className="chev" aria-hidden="true"><Icon name="chevron" size={16} /></span>
+        </ChunkyCard>
 
-        {!isDefaultLook(level) && <button type="button" className="btn ghost lk-reset" onClick={() => { resetLook(); syncLookQuiet(address) }}>{t('look_reset')}</button>}
+        {!isDefaultLook(level) && <ChunkyButton variant="secondary" size={52} className="lk-reset" onClick={() => { resetLook(); syncLookQuiet(address) }}>{t('look_reset')}</ChunkyButton>}
         <p className="frd-note lk-only-note">{t('look_only')}</p>
       </main>
       {gbOpen && <GiftBannerSheet level={level} onClose={() => setGbOpen(false)} />}

@@ -2,7 +2,8 @@
 // their grid (My look), and the rank-reached sheet. Display only: nothing here pays NIM or grants XP.
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { Sheet, Ring } from './ui.jsx'
+import { Sheet, Ring, Icon } from './ui.jsx'
+import { ChunkyCard } from './chunky.jsx'
 import { Avatar, FrameRing } from './Avatar.jsx'
 import { StyleRing } from './GoalRing.jsx'
 import { KINDS, getLook, isUnlocked, levelFor, LOOK_EVENT } from '../lib/looks.js'
@@ -63,26 +64,32 @@ function LookTile({ kind, entry, equipped, locked, t, onPick }) {
       onClick={click} aria-pressed={equipped} aria-disabled={locked || undefined}>
       <span className="lk-sw-wrap">
         <Swatch kind={kind} id={entry.id} />
-        {equipped && <span className="lk-check" aria-hidden="true">✓</span>}
       </span>
       <span className="lk-tile-name">{lookName(t, kind, entry.id)}</span>
       {locked && <span className="lk-tile-lock">{LOCK}{t('level_n', { n: levelFor(kind, entry.id) })}</span>}
+      {/* Dibs 2.0 part 22: the check sits top right of the whole tile (grid overflow visible so it is never clipped). */}
+      {equipped && <span className="lk-check" aria-hidden="true">✓</span>}
     </button>
   )
 }
 
-// A card for one kind: a 3-by-2 grid of tiles (My look).
+// A card for one kind: a 30 px icon tile + heading, then a 3-column grid of chunky tiles (My look, Dibs 2.0 part 22).
+const KIND_HEAD = { accent: { icon: 'sparkle', tone: 'coral' }, frame: { icon: 'users', tone: 'mint' }, ring: { icon: 'flag', tone: 'butter' } }
 export function LookGrid({ kind, level, look, t, onPick }) {
+  const head = KIND_HEAD[kind]
   return (
-    <section className="card lk-card">
-      <h3>{t(`look_${kind}`)}</h3>
+    <ChunkyCard className="card lk-card">
+      <div className="lk-card-head">
+        <span className={`v2tile t30 ${head.tone}`} aria-hidden="true"><Icon name={head.icon} size={17} stroke={2.3} /></span>
+        <h3>{t(`look_${kind}`)}</h3>
+      </div>
       <div className="lk-grid">
         {KINDS[kind].map((e) => (
           <LookTile key={e.id} kind={kind} entry={e} equipped={look[kind] === e.id}
             locked={!isUnlocked(kind, e.id, level)} t={t} onPick={onPick} />
         ))}
       </div>
-    </section>
+    </ChunkyCard>
   )
 }
 
