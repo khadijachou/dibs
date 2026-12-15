@@ -28,6 +28,11 @@
 .chunk-btn-dashed:active:not(:disabled) { transform: translateY(2px); transition: transform 80ms; }
 .chunk-btn-dashed:disabled { color: var(--muted); cursor: default; opacity: .55; }
 
+/* Danger (Delete): the Delete red on a darker red edge (Dibs 2.0 part 24, the goal menu's Delete sheet). */
+.chunk-btn-danger { background: #b42318; color: #fff6ec; border-radius: 16px; font-weight: 700; box-shadow: 0 5px 0 #7d150e; }
+.chunk-btn-danger:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.chunk-btn-danger:disabled { background: #3a3744; color: #8f8a9c; box-shadow: 0 5px 0 #262330; cursor: default; }
+
 /* ---- Chip: logo tile, label and value. Selected = coral border and value, with an 8% coral tint. ---- */
 .chunk-chip { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 12px 0 6px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); font: 600 var(--fs-body) var(--font-display); box-shadow: 0 3px 0 var(--chunk-edge); cursor: pointer; }
 .chunk-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
@@ -1014,3 +1019,8 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .rd-sw, .rd-sw i, .rd-choice:active, .rd-sound-test:active, .rd-legal-chip:active { transition: none; }
 }
+
+/* Dibs 2.0 part 24: plain sheet rows (the Move and Gift pickers) upgraded to the chunky border and solid edge, so
+   they match the goal menu. The selected (gold) and disabled marks are unchanged. */
+.sheet-chunky .sheet-row { border: 2px solid var(--chunk-edge); border-radius: 16px; box-shadow: 0 4px 0 var(--chunk-edge); }
+.sheet-chunky .sheet-row:disabled { box-shadow: none; }

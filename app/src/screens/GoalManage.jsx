@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { itemLabel } from '../lib/itemName.js'
 import { BrandLogo, FieldError, Notice, Sheet } from '../components/ui.jsx'
+import { ChunkyButton } from '../components/chunky.jsx'
 import { FriendAvatar } from '../components/Avatar.jsx'
 import { accentClass } from '../components/LookParts.jsx'
 import { listGoals, moveNim, progress, removeGoal, savedNim } from '../lib/goals.js'
@@ -23,10 +24,23 @@ const Icon = ({ children }) => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{children}</svg>
 )
 const IconMove = () => <Icon><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" /></Icon>
-const IconBack = () => <Icon><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></Icon>
 const IconCard = () => <Icon><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 15h4" /></Icon>
 const IconDelete = () =><Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>
+const IconWallet = () => <Icon><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M16 11.5h5v4h-5a2 2 0 0 1 0-4z" /></Icon>
 const IconGift = () => <Icon><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 3 8 3a2 2 0 0 0 0 5h4M12 8s1.5-5 4-5a2 2 0 0 1 0 5h-4" /></Icon>
+
+// A chunky menu row for the Manage sheet (Dibs 2.0 part 24): a 36 px tile, a title and reason line, a chevron.
+// disabled draws a track-coloured tile with an X and the same reason line (still disabled); danger turns the tile and
+// title the Delete red. tone is the enabled tile colour (coral / mint / butter).
+function MRow({ tone, icon, title, sub, disabled = false, danger = false, onClick }) {
+  return (
+    <button type="button" className={`frd2-mrow${disabled ? ' off' : ''}${danger ? ' danger' : ''}`} disabled={disabled} aria-disabled={disabled || undefined} onClick={onClick}>
+      <span className={`v2tile t36 ${disabled ? 'off' : danger ? 'danger' : tone}`} aria-hidden="true">{disabled ? <IconDelete /> : icon}</span>
+      <span className="frd2-mrow-tx"><b>{title}</b><small>{sub}</small></span>
+      <span className="frd2-mrow-chev" aria-hidden="true">›</span>
+    </button>
+  )
+}
 
 // Frame 2: Change card (saving, ready, and unlocking for the card: then Change card only), Move (saving only: the ledger moves NIM between saving goals),
 // Get my NIM back, Delete (off while the goal still holds NIM).
@@ -44,45 +58,27 @@ export function ManageSheet({ goal, onClose, onChange, onMove, onWithdraw, onDel
   const giftRow = !giftable || (tag && !tag.direct) ? null : !tag ? 'gift' : tag.state !== 'sent' ? 'keep' : null
   return (
     <Sheet title={t('manage_title')} onClose={onClose}>
-      <div className="sheet-list">
+      <div className="frd2-mlist">
         {rows.includes('change') && onChange && (
-          <button type="button" className="sheet-row" onClick={onChange}>
-            <span className="si move" aria-hidden="true"><IconCard /></span>
-            <span><b>{t('manage_change')}</b><small>{t('manage_change_sub')}</small></span>
-          </button>
+          <MRow tone="butter" icon={<IconCard />} title={t('manage_change')} sub={t('manage_change_sub')} onClick={onChange} />
         )}
         {giftRow === 'gift' && onGift && (
-          <button type="button" className="sheet-row" onClick={onGift}>
-            <span className="si gift" aria-hidden="true"><IconGift /></span>
-            <span><b>{t('og_entry')}</b><small>{t('og_entry_sub')}</small></span>
-          </button>
+          <MRow tone="mint" icon={<IconGift />} title={t('og_entry')} sub={t('og_entry_sub')} onClick={onGift} />
         )}
         {giftRow === 'keep' && onKeep && (
-          <button type="button" className="sheet-row" onClick={onKeep}>
-            <span className="si gift" aria-hidden="true"><IconGift /></span>
-            <span><b>{t('og_keep')}</b><small>{t('og_keep_sub', { name: tag.name })}</small></span>
-          </button>
+          <MRow tone="butter" icon={<IconGift />} title={t('og_keep')} sub={t('og_keep_sub', { name: tag.name })} onClick={onKeep} />
         )}
         {rows.includes('move') && (
-          <button type="button" className="sheet-row" disabled={saved <= 0} onClick={onMove}>
-            <span className="si move" aria-hidden="true"><IconMove /></span>
-            <span><b>{t('manage_move')}</b><small>{t('manage_move_sub')}</small></span>
-          </button>
+          <MRow tone="mint" icon={<IconMove />} title={t('manage_move')} sub={t('manage_move_sub')} disabled={saved <= 0} onClick={onMove} />
         )}
         {rows.includes('back') && (
-          <button type="button" className="sheet-row" disabled={saved <= 0} onClick={onWithdraw}>
-            <span className="si back" aria-hidden="true"><IconBack /></span>
-            <span><b>{t('manage_back')}</b><small>{goal.status === 'ready' ? t('goal_ready') : t('manage_back_sub')}</small></span>
-          </button>
+          <MRow tone="coral" icon={<IconWallet />} title={t('manage_back')} sub={goal.status === 'ready' ? t('goal_ready') : t('manage_back_sub')} disabled={saved <= 0} onClick={onWithdraw} />
         )}
         {rows.includes('delete') && (
-          <button type="button" className="sheet-row danger" disabled={saved > 0} onClick={onDelete}>
-            <span className="si del" aria-hidden="true"><IconDelete /></span>
-            <span><b>{t('manage_delete')}</b><small>{saved > 0 ? t('manage_delete_blocked', { nim: fmtNim(saved, lang) }) : t('manage_delete_empty')}</small></span>
-          </button>
+          <MRow danger={saved <= 0} icon={<IconDelete />} title={t('manage_delete')} sub={saved > 0 ? t('manage_delete_blocked', { nim: fmtNim(saved, lang) }) : t('manage_delete_empty')} disabled={saved > 0} onClick={onDelete} />
         )}
       </div>
-      <button type="button" className="btn ghost" onClick={onClose}>{t('manage_cancel')}</button>
+      <ChunkyButton variant="secondary" size={52} onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
     </Sheet>
   )
 }
@@ -116,7 +112,7 @@ export function MoveSheet({ goal, preselect = null, onClose, onMoved }) {
     <Sheet title={t('move_title')} onClose={onClose}>
       <p className="small">{t('move_from', { name: goalLabel(goal, t), nim: fmtNim(saved, lang) })}</p>
       <span className="small sheet-label">{t('move_to')}</span>
-      <div className="sheet-list" role="radiogroup" aria-label={t('move_to')}>
+      <div className="sheet-list sheet-chunky" role="radiogroup" aria-label={t('move_to')}>
         {targets.map((g) => {
           const left = Math.max(0, g.targetNim - savedNim(g))
           return (
@@ -172,8 +168,8 @@ export function DeleteSheet({ goal, onClose }) {
   return (
     <Sheet title={t('delete_title', { name: goalLabel(goal, t) })} onClose={onClose}>
       <p className="small">{t('delete_sub')}</p>
-      <button type="button" className="btn danger" onClick={del}>{t('delete_cta')}</button>
-      <button type="button" className="btn ghost" onClick={onClose}>{t('manage_cancel')}</button>
+      <ChunkyButton variant="danger" size={56} onClick={del}>{t('delete_cta')}</ChunkyButton>
+      <ChunkyButton variant="secondary" size={52} onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
     </Sheet>
   )
 }
@@ -214,7 +210,7 @@ export function GiftPickerSheet({ goal, onClose, onTagged }) {
     return (
       <Sheet title={t('og_title')} onClose={onClose}>
         <Notice tone="info" title={t('frd_gift_unreachable')} actions={[{ label: t('retry'), onClick: load }]} />
-        <button type="button" className="btn ghost" onClick={onClose}>{t('manage_cancel')}</button>
+        <ChunkyButton variant="secondary" size={52} onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
       </Sheet>
     )
   }
@@ -228,8 +224,8 @@ export function GiftPickerSheet({ goal, onClose, onTagged }) {
           <b>{t('og_empty_title')}</b>
           <p className="small">{t('og_empty_sub')}</p>
         </div>
-        <button type="button" className="btn" onClick={() => { onClose(); go('friends') }}>{t('og_empty_cta')}</button>
-        <button type="button" className="btn ghost" onClick={onClose}>{t('manage_cancel')}</button>
+        <ChunkyButton variant="primary" size={56} onClick={() => { onClose(); go('friends') }}>{t('og_empty_cta')}</ChunkyButton>
+        <ChunkyButton variant="secondary" size={52} onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
       </Sheet>
     )
   }
@@ -241,7 +237,7 @@ export function GiftPickerSheet({ goal, onClose, onTagged }) {
         <input className="frd-code-in og-search" value={q} onChange={(e) => setQ(e.target.value)}
           placeholder={t('og_search')} aria-label={t('og_search')} autoCorrect="off" spellCheck={false} />
       )}
-      <div className="sheet-list og-friends" role="radiogroup" aria-label={t('og_title')}>
+      <div className="sheet-list sheet-chunky og-friends" role="radiogroup" aria-label={t('og_title')}>
         {friends == null ? (
           <div className="frd-skel" aria-hidden="true">{[0, 1, 2].map((i) => <div key={i} className="frd-skel-row" />)}</div>
         ) : shown.map((f) => (
@@ -268,7 +264,7 @@ export function GiftPickerSheet({ goal, onClose, onTagged }) {
         {selFriend ? t('og_cta', { name: selFriend.name }) : t('og_pick')}
       </button>
       {selFriend && <p className="small og-surprise">{t('og_surprise', { name: selFriend.name })}</p>}
-      <button type="button" className="btn ghost" onClick={onClose}>{t('manage_cancel')}</button>
+      <ChunkyButton variant="secondary" size={52} onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
     </Sheet>
   )
 }

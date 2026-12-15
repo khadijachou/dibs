@@ -2225,7 +2225,9 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 /* Gift (v1.4.3): the wish-row right slot. Coral call-to-action, grey pill for a taken/gifted wish, quiet lines. */
 .frd-wish-open { width: 100%; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; padding: 8px 0; }
 .frd-wish-open + .frd-brand-row, .frd-brand-row + .frd-wish-open, .frd-wish-open + .frd-wish-open { border-top: 1px solid var(--line); }
-.frd-gift-cta { margin-left: auto; flex-shrink: 0; background: #E8482A; color: #fff; border: 0; border-radius: 999px; padding: 6px 12px; font-size: var(--fs-label); font-weight: 600; white-space: nowrap; cursor: pointer; }
+/* Dibs 2.0 part 24: a small cream "Call dibs on it" button on a friend's wishlist tile (coral text, Poppins 800 12.5,
+   a faint coral outline so it reads on the cream and white rows). Same action as before (WishPill onCall). */
+.frd-gift-cta { margin-left: auto; flex-shrink: 0; background: #fff6ec; color: #e8482a; border: 1.5px solid rgba(232, 72, 42, .25); border-radius: 999px; padding: 5px 11px; font: 800 12.5px var(--font-display); white-space: nowrap; cursor: pointer; }
 .frd-gift-mine { margin-left: auto; flex-shrink: 0; color: var(--muted); font-size: var(--fs-label); white-space: nowrap; }
 .frd-brand-row .frd-pill { margin-left: auto; flex-shrink: 0; }
 .frd-gift-sent { margin-left: auto; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -2780,3 +2782,107 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 
 /* Home's second quest line: this month's challenge progress, muted, under the butter bar. */
 .month-home { font-size: var(--fs-label); line-height: 1.3; color: var(--muted); }
+
+/* ============================================================================
+   Dibs 2.0 part 24: friend profile hero, the chunky profile cards, the goal
+   menu rows and Add an account. Surfaces, edges and tracks come from the theme
+   and --chunk-* vars, so both themes follow; the accent band, avatar edge and
+   name are brand hues set per accent (one light-mode mint tweak is in
+   theme-light.css). Display only. */
+
+/* The hero card: an accent band, the real avatar on a card-coloured ring with a
+   solid accent edge overlapping the band, the name in the accent, a level chip
+   and the since line. Nothing overflows at 320 px (the name wraps). */
+.frd-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 16px 18px; margin-bottom: 14px; --frd-band: linear-gradient(135deg, #f0613f, #e8482a); --frd-edge: #b02a10; }
+.frd-hero-band { position: absolute; top: 0; left: 0; right: 0; height: 64px; background: var(--frd-band); }
+.frd-hero-av { position: relative; z-index: 1; margin-top: 22px; padding: 4px; border-radius: 26px; background: var(--card); box-shadow: 0 4px 0 var(--frd-edge); }
+.frd-hero-av .avatar, .frd-hero-av .avatar img { border-radius: 22px; }
+.frd-hero-name { margin: 14px 0 0; font: 800 24px/1.15 var(--font-display); max-width: 100%; overflow-wrap: anywhere; }
+.frd-hero-chip { margin-top: 10px; display: inline-flex; align-items: center; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 999px; box-shadow: 0 3px 0 var(--chunk-edge); padding: 4px 12px; font: 700 var(--fs-label) var(--font-display); color: var(--cream); }
+.frd-hero-since { margin: 12px 0 0; color: var(--muted); font-size: var(--fs-meta); }
+.frd-hero.acc-coral  { --frd-band: linear-gradient(135deg, #f0613f, #e8482a); --frd-edge: #b02a10; }
+.frd-hero.acc-mint   { --frd-band: linear-gradient(135deg, #2bc48f, #15896a); --frd-edge: #0e6a51; }
+.frd-hero.acc-butter { --frd-band: linear-gradient(135deg, #ffd873, #ffc94d); --frd-edge: #c99a1e; }
+.frd-hero.acc-cream  { --frd-band: linear-gradient(135deg, #fffbf5, #ffefdc); --frd-edge: #e0d2bf; }
+.frd-hero.acc-citrus { --frd-band: linear-gradient(135deg, #ffc94d, #2bc48f); --frd-edge: #0e6a51; }
+.frd-hero.acc-gold   { --frd-band: linear-gradient(135deg, #f4c63a, #e9b213); --frd-edge: #b8890c; }
+.frd-hero.acc-sunset { --frd-band: linear-gradient(135deg, #e8482a, #ffc94d); --frd-edge: #b02a10; }
+
+/* The chunky profile cards: a padded card and a section head with a count badge. */
+.frd2-card { padding: 16px; text-align: left; margin-bottom: 14px; }
+.frd2-sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.frd2-sec-head h3 { margin: 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.frd2-sec-head .frd-muted-ttl { font-weight: 400; color: var(--muted); font-size: var(--fs-meta); }
+.frd2-count { margin-left: auto; min-width: 24px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--chunk-track); color: var(--cream); font: 700 var(--fs-label) var(--font-display); }
+
+/* Saved and earned: two chunky tiles side by side, one when earned is unknown. */
+.frd2-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.frd2-totals.one { grid-template-columns: 1fr; }
+.frd2-total { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px; border-radius: 14px; background: var(--chunk-track); }
+.frd2-total-tx { min-width: 0; display: flex; flex-direction: column; }
+.frd2-total-tx b { font: 800 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frd2-total-tx small { color: var(--muted); font-size: var(--fs-label); margin-top: 2px; }
+
+/* Active goals: logo, brand and value, a 12 px coral track, the percent in coral. */
+.frd2-goals { display: flex; flex-direction: column; gap: 14px; }
+.frd2-goal { display: flex; align-items: center; gap: 12px; }
+.frd2-goal .blogo { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+.frd2-goal-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.frd2-goal-mid b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frd2-bar { display: block; height: 12px; border-radius: 999px; background: var(--chunk-track); overflow: hidden; }
+.frd2-bar i { display: block; height: 100%; background: #e8482a; border-radius: 999px; box-shadow: inset 0 -3px 0 #b02a10; }
+.frd2-pct { flex: none; color: #e8482a; font: 700 var(--fs-strong) var(--font-display); }
+
+/* Badges: a 4-column grid of medals, names up to two lines. */
+.frd2-badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.frd2-badge { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.frd2-badge small { font: 600 11.5px/1.25 var(--font-display); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Cards bought: chunky wrapping chips. */
+.frd2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.frd2-chip { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 12px; box-shadow: 0 3px 0 var(--chunk-edge); padding: 4px 11px 4px 5px; color: var(--cream); font-size: var(--fs-meta); }
+.frd2-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frd2-chip .blogo { width: 22px; height: 22px; border-radius: 7px; flex: none; }
+
+/* Wishlist: chunky rows, each with its gift status on the right (Call dibs on it). */
+.frd2-wishes { display: flex; flex-direction: column; gap: 10px; }
+.frd2-wish { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: var(--chunk-track); border: 0; border-radius: 14px; padding: 10px 12px; color: inherit; font: inherit; }
+.frd2-wish-open { cursor: pointer; }
+.frd2-wish .blogo { width: 36px; height: 36px; border-radius: 10px; flex: none; }
+.frd2-wish-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.frd2-wish-mid b { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-body); color: var(--cream); }
+.frd2-wish-mid small { color: var(--muted); font-size: var(--fs-label); }
+
+/* Hidden items as a note card; the Remove friend text button at the foot. */
+.frd2-note { padding: 14px 16px; margin-bottom: 14px; }
+.frd2-note .frd-private, .frd2-note p { margin: 0; color: var(--muted); font-size: var(--fs-meta); }
+.frd2-remove { font: 700 var(--fs-body) var(--font-display); }
+
+/* The goal menu rows (ManageSheet): chunky rows with a coloured tile, a title and
+   a reason line, and a chevron. Disabled = no edge, dimmed, a track tile with an
+   X. Delete when allowed turns the tile and title the Delete red (never coral). */
+.frd2-mlist { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.frd2-mrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); padding: 12px 14px; color: var(--cream); font: inherit; cursor: pointer; }
+.frd2-mrow:active:not(:disabled) { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.frd2-mrow.off { box-shadow: none; opacity: .6; cursor: default; }
+.frd2-mrow-tx { flex: 1; min-width: 0; }
+.frd2-mrow-tx b { display: block; font: 700 16px/1.2 var(--font-display); color: var(--cream); }
+.frd2-mrow-tx small { display: block; color: var(--muted); font-size: var(--fs-meta); margin-top: 2px; }
+.frd2-mrow.danger .frd2-mrow-tx b { color: var(--red); }
+.frd2-mrow-chev { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
+.v2tile.danger { background: #b42318; color: #fff6ec; box-shadow: 0 3px 0 #7d150e; }
+.v2tile.off { background: var(--chunk-track); color: var(--muted); box-shadow: none; }
+
+/* Add an account: a Poppins 800 title, a chunky search field, one chunky card of
+   brand rows split by inset dividers, a coral "+" square (a mint check once saved). */
+.pref2-title { font: 800 28px/1.1 var(--font-display); }
+.pref2-search .cat-search { box-shadow: 0 3px 0 var(--chunk-edge); }
+.pref2-list { padding: 4px 0; margin-bottom: 4px; }
+.pref2-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 12px 14px; color: var(--cream); font: inherit; cursor: pointer; }
+.pref2-row + .pref2-row::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; border-top: 2px solid var(--chunk-edge); opacity: .7; }
+.pref2-row .blogo { width: 40px; height: 40px; border-radius: 11px; flex: none; }
+.pref2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pref2-mid b { font: 700 16px/1.2 var(--font-display); color: var(--cream); }
+.pref2-mid small { color: var(--muted); font-size: var(--fs-meta); margin-top: 2px; }
+.pref2-add { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #e8482a; color: #fff6ec; box-shadow: 0 3px 0 #b02a10; font: 700 22px/1 var(--font-display); }
+.pref2-add.saved { background: #15896a; color: #fff6ec; box-shadow: 0 3px 0 #0e6a51; }

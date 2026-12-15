@@ -125,6 +125,14 @@ const EXCEPTIONS = {
   '.title.pay-title': 'the Redeem title: 28 px Poppins 700 (Dibs 2.0 part 18, above the 26 title token, this screen only)',
   '.rd-title': 'the reading-pages title: 28 px Poppins 800 (Dibs 2.0 part 20, above the 26 title token, these screens only)',
   '.rd-legal-short p': 'the Privacy/Terms short-version sentence: 16 px Poppins 600 (Dibs 2.0 part 20, between strong 15 and heading 18)',
+  '.frd-hero-name': 'the friend profile hero name: 24 px Poppins 800 (Dibs 2.0 part 24, between heading 18 and title 26)',
+  '.frd2-badge small': 'the friend profile badge name: 11.5 px Poppins 600 (Dibs 2.0 part 24, up to two lines, under the 12 label token)',
+  '.frd-gift-cta': BUTTON, // the cream "Call dibs on it" button on a wishlist tile: 12.5 px Poppins 800 (Dibs 2.0 part 24)
+  '.frd2-mrow-tx b': 'the goal menu row title: 16 px Poppins 700 (Dibs 2.0 part 24, between strong 15 and heading 18)',
+  '.frd2-mrow-chev': GLYPH, // the goal menu row chevron (Dibs 2.0 part 24)
+  '.pref2-title': 'the Add an account title: 28 px Poppins 800 (Dibs 2.0 part 24, above the 26 title token, this screen only)',
+  '.pref2-mid b': 'the Add an account brand name: 16 px Poppins 700 (Dibs 2.0 part 24, between strong 15 and heading 18)',
+  '.pref2-add': GLYPH, // the coral "+" square on a brand row (Dibs 2.0 part 24)
   '.pay2-node': GLYPH, // the step path node digit: 16 px Poppins 700 inside a 44x42 tile (Dibs 2.0 part 18)
   '.pay2-brand-name': 'the Redeem card brand name: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',
   '.pay2-price': 'the Redeem card price: 16 px Poppins 700 (Dibs 2.0 part 18, between strong 15 and heading 18)',

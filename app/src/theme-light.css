@@ -538,3 +538,7 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .ob2-btn-outline { box-shadow: inset 0 0 0 2px var(--line), 0 5px 0 #cbbfae; }
 :where(:root[data-theme="light"]) .ob2-btn-outline:active { box-shadow: inset 0 0 0 2px var(--line); }
 :where(:root[data-theme="light"]) .ob2-consent { border-color: var(--line); }
+
+/* Dibs 2.0 part 24: the friend profile hero name in mint reads at #15896A on light (the brand mint), a touch darker
+   than the general mint accent text. The other accents keep their shared values. */
+:where(:root[data-theme="light"]) .frd-hero-name.lk-acc-mint { color: #15896a; }

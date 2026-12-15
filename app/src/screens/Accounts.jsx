@@ -104,27 +104,26 @@ export function AddPreference() {
       <Header onBack={canGoBack ? back : undefined} />
       <main className="screen">
         <div>
-          <h2 className="title">{t('pref_add_title')}</h2>
+          <h2 className="title pref2-title">{t('pref_add_title')}</h2>
           <p className="sub" style={{ marginTop: 6 }}>{t('pref_add_lead')}</p>
         </div>
-        <BrandSearch brands={listBrands} q={q} onQ={setQ} />
+        <div className="pref2-search"><BrandSearch brands={listBrands} q={q} onQ={setQ} /></div>
         <BrandChips brands={listBrands} chip={chip} onChip={setChip} />
         {shown.length === 0 ? (
-          <p className="small center cat-none">{t('cat_none', { q: q.trim() })}</p>
+          <ChunkyCard className="frd2-note pref2-none"><p>{t('cat_none', { q: q.trim() })}</p></ChunkyCard>
         ) : (
-          <div className="acc-list">
+          <ChunkyCard className="pref2-list">
             {shown.map((r) => (
-              <button type="button" className="sheet-row acc-pick" key={r.brand.key} aria-haspopup="dialog" onClick={() => setOpen(r.brand.key)}>
-                <BrandLogo brand={r.brand} />
-                <span>
+              <button type="button" className="pref2-row" key={r.brand.key} aria-haspopup="dialog" onClick={() => setOpen(r.brand.key)}>
+                <BrandLogo brand={r.brand} className="pref2-logo" />
+                <span className="pref2-mid">
                   <b>{r.brand.name}</b>
                   <small>{r.versions.map((v) => t(`region_${v}`)).join(' · ')}</small>
-                  {r.saved && <span className="pref-tag">{t('pref_saved_tag', { version: t(`region_${r.saved}`) })}</span>}
                 </span>
-                <span className="chev" aria-hidden="true">›</span>
+                <span className={`pref2-add${r.saved ? ' saved' : ''}`} aria-hidden="true">{r.saved ? <Icon name="check" size={18} stroke={2.6} /> : '+'}</span>
               </button>
             ))}
-          </div>
+          </ChunkyCard>
         )}
         <p className="small">{t('pref_add_foot')}</p>
       </main>
