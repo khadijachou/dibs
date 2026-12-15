@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { fmtEarned } from '../lib/format.js'
+import { useFitAmount } from '../lib/fitAmount.js'
 import { localDay } from '../lib/rewardMoment.js'
 import { playRewardChime, playRewardLastNote } from '../lib/sound.js'
+import { ChunkyButton } from './chunky.jsx'
+import { Dib } from './Dib.jsx'
 import { Medal } from './Badge.jsx'
 
 // The reward moment (v1.10.3): a short popup over the blurred Home, at most once a day, when the pool-earned total grew
@@ -15,17 +18,6 @@ import { Medal } from './Badge.jsx'
 const DAY_KEY = 'dibs.rewardMomentDay'
 const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
 
-// Five leaves in an arc over a soft mint glow: three mint, two butter (indexes 1 and 3). Each rises from the centre and
-// turns as it goes (CSS .po-m-leaf, staggered by --d). Decorative, so aria-hidden.
-const LEAF = 'M11 1 C 17 7 19 15 11 25 C 3 15 5 7 11 1 Z'
-const LEAVES = [
-  { tx: -50, ty: -6, rot: -62, d: 0, kind: 'mint' },
-  { tx: -28, ty: -22, rot: -30, d: 34, kind: 'butter' },
-  { tx: 0, ty: -32, rot: 0, d: 101, kind: 'mint' },
-  { tx: 28, ty: -22, rot: 30, d: 68, kind: 'butter' },
-  { tx: 50, ty: -6, rot: 62, d: 135, kind: 'mint' },
-]
-
 export default function RewardMoment({ growth, pool, badge, onClose, onSee, preview = false }) {
   const { t, lang } = useApp()
   const reduced = useMemo(reducedMotion, [])
@@ -33,6 +25,8 @@ export default function RewardMoment({ growth, pool, badge, onClose, onSee, prev
   const played = useRef(false) // the chime played on appear (audio was already unlocked)
   const toneDone = useRef(false) // the single tap note has played (never twice, never both)
   const okRef = useRef(null)
+  const amtRef = useRef(null)
+  useFitAmount(amtRef, 48, 36) // long pool growth shrinks to 36 and never wraps, down to 320 px
 
   // Appear: write the day (once per calendar day is enforced by lastDay), focus the primary button, Escape closes, and
   // play the chime if the page already allows sound (otherwise the popup is silent and one note plays on a tap).
@@ -73,16 +67,9 @@ export default function RewardMoment({ growth, pool, badge, onClose, onSee, prev
   return createPortal(
     <div className="po-m-bg" onClick={close}>
       <div className="po-m-card" role="dialog" aria-label={t('po_m_label', { pool, nim })} onClick={(e) => e.stopPropagation()}>
-        <div className="po-m-leaves" aria-hidden="true">
-          <span className="po-m-glow" />
-          {LEAVES.map((l, i) => (
-            <span key={i} className={`po-m-leaf po-m-leaf-${l.kind}`} style={{ '--tx': `${l.tx}px`, '--ty': `${l.ty}px`, '--rot': `${l.rot}deg`, '--d': `${l.d}ms` }}>
-              <svg viewBox="0 0 22 26" width="22" height="26"><path d={LEAF} /></svg>
-            </span>
-          ))}
-        </div>
+        <Dib pose="stash" size={120} className="po-m-dib" />
         {pool && <span className="po-m-chip">{pool}</span>}
-        <div className="po-m-amount" aria-hidden="true">{fmtEarned(shown, lang)}<small> NIM</small></div>
+        <div className="po-m-amount" ref={amtRef} aria-hidden="true">{fmtEarned(shown, lang)}<small> NIM</small></div>
         <p className="po-m-line">{t('po_m_line')}</p>
         {badge && (
           <div className="po-m-badge-row">
@@ -91,8 +78,8 @@ export default function RewardMoment({ growth, pool, badge, onClose, onSee, prev
           </div>
         )}
         <div className="po-m-acts">
-          <button type="button" ref={okRef} className="btn po-m-see" onClick={see}>{t('po_m_see')}</button>
-          <button type="button" className="btn ghost po-m-close" onClick={close}>{t('po_m_close')}</button>
+          <ChunkyButton ref={okRef} variant="primary" size={56} className="po-m-see" onClick={see}>{t('po_m_see')}</ChunkyButton>
+          <ChunkyButton variant="secondary" size={56} className="po-m-close" onClick={close}>{t('po_m_close')}</ChunkyButton>
         </div>
       </div>
     </div>,

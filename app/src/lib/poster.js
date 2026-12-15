@@ -170,104 +170,128 @@ function drawTagline(ctx, t) {
 
 // stats: lib/insights.js monthShareStats. monthLabel: the month and year in the app's language (no day). logos: up to
 // six { logo?, bg, fg, letter } from the goals saved this month (the screen resolves them; the poster never sees a name).
-export async function drawMonthPoster({ stats, monthLabel, logos = [], t, lang }) { // eslint-disable-line no-unused-vars
+// Dibs 2.0 part 27a: the same cream poster as the year image and the on-screen ShareMonth card (a cream card with a
+// coral border and a solid coral bottom edge, Dib cheering, the on-cream wordmark, the amount in ink with a coral unit,
+// coral week bars, the chips that apply and the tagline in coral). Only numbers, brand logos, the wordmark, Dib and the
+// tagline: never a name, an address, a code or a typed goal title. A logo or Dib that fails to load is drawn around.
+export async function drawMonthPoster({ stats, monthLabel, logos = [], t, lang }) {
   try {
-    await Promise.all(['700 84px Poppins', '600 64px Poppins', '600 40px Inter', '400 34px Inter'].map((f) => document.fonts.load(f)))
+    await Promise.all(['800 120px Poppins', '700 56px Poppins', '700 40px Poppins', '600 40px Inter', '400 36px Inter'].map((f) => document.fonts.load(f)))
     await document.fonts.ready
   } catch { /* system fonts then */ }
+  const [dib, wordmark] = await Promise.all([
+    loadImage('/dib/cheer-light.svg'),
+    svgImage(wordmarkSvg(null, INK)).catch(() => null),
+  ])
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#1B1920'
+  ctx.fillStyle = INK
   ctx.fillRect(0, 0, W, H)
-  const glow = ctx.createRadialGradient(W / 2, 360, 0, W / 2, 360, 620)
-  glow.addColorStop(0, 'rgba(232,72,42,.20)')
-  glow.addColorStop(1, 'rgba(232,72,42,0)')
-  ctx.fillStyle = glow
-  ctx.fillRect(0, 0, W, H)
-  ctx.textAlign = 'center'
+  ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
 
-  // Wordmark at the top.
-  const wmW = Math.round(70 * 360 / 139)
-  const wmH = Math.round(wmW * WM_RATIO)
-  ctx.drawImage(await svgImage(wordmarkSvg()), (W - wmW) / 2, 96, wmW, wmH)
+  // The cream card: a solid coral bottom edge, the cream fill, the coral border.
+  const cardX = 56, cardY = 150, cardW = W - 112, cardH = 1020, R = 56, B = 12
+  roundRect(ctx, cardX, cardY + 22, cardW, cardH, R); ctx.fillStyle = EDGE; ctx.fill()
+  roundRect(ctx, cardX, cardY, cardW, cardH, R); ctx.fillStyle = CREAM; ctx.fill()
+  ctx.lineWidth = B; ctx.strokeStyle = CORAL
+  roundRect(ctx, cardX + B / 2, cardY + B / 2, cardW - B, cardH - B, R - B / 2); ctx.stroke()
 
-  // Month and year, then the heading.
-  ctx.fillStyle = SMALL
-  ctx.font = '600 38px Inter, sans-serif'
-  ctx.fillText(monthLabel, W / 2, 248)
-  ctx.fillStyle = CREAM
-  ctx.font = '700 72px Poppins, sans-serif'
-  ctx.fillText(posterTitle(t('img_title')), W / 2, 340)
+  const inX = cardX + 70
+  const inW = cardW - 140
 
-  // NIM saved this month.
-  ctx.fillStyle = BUTTER
-  ctx.font = '700 92px Poppins, sans-serif'
-  const saved = t('img_saved', { n: new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(Math.floor(stats.nim)).replace(/ /g, ' ') })
-  fitText(ctx, saved, { weight: 700, size: 92, family: 'Poppins, sans-serif', maxWidth: 940 })
-  ctx.fillText(saved, W / 2, 450)
+  // Top row: Dib cheering (light pose), then the wordmark on cream, the title and the month.
+  const topY = cardY + 66
+  const dibSize = 190
+  if (dib) ctx.drawImage(dib, inX, topY, dibSize, dibSize)
+  const headX = inX + dibSize + 32
+  const wmW = 210, wmH = Math.round(wmW * WM_RATIO)
+  if (wordmark) ctx.drawImage(wordmark, headX, topY + 28, wmW, wmH)
+  ctx.fillStyle = INK; ctx.font = '700 40px Poppins, sans-serif'
+  ctx.fillText(posterTitle(t('img_title')), headX, topY + 28 + wmH + 54)
+  ctx.fillStyle = INK_SOFT; ctx.font = '600 32px Inter, sans-serif'
+  ctx.fillText(monthLabel, headX, topY + 28 + wmH + 102)
 
-  // The 8 weekly bars, the current week in butter.
-  const bx = 160
-  const bw = W - bx * 2
-  const gap = 18
-  const barW = (bw - gap * 7) / 8
-  const base = 700
-  const maxH = 180
+  // The NIM saved (ink) with the unit in coral, then the "saved this month" line.
+  let y = topY + dibSize + 110
+  const num = fmtNim(stats.nim, lang)
+  fitText(ctx, `${num} NIM`, { weight: 800, size: 110, family: 'Poppins, sans-serif', maxWidth: inW })
+  ctx.fillStyle = INK; ctx.fillText(num, inX, y)
+  const nw = ctx.measureText(num).width
+  ctx.fillStyle = CORAL; ctx.font = '700 52px Poppins, sans-serif'
+  ctx.fillText(' NIM', inX + nw, y)
+  y += 60
+  ctx.fillStyle = INK_SOFT; ctx.font = '400 38px Inter, sans-serif'
+  ctx.fillText(t('img_saved_sub'), inX, y)
+
+  // The 8 week bars: coral with a darker bottom edge, an empty week a cream track.
+  const gap = 16
+  const barW = (inW - gap * 7) / 8
+  const base = y + 210
+  const maxH = 150
   const max = Math.max(1, ...stats.weekly)
   stats.weekly.forEach((n, i) => {
-    const h = n > 0 ? Math.max(14, Math.round((n / max) * maxH)) : 6
-    const x = bx + i * (barW + gap)
-    ctx.fillStyle = n === 0 ? '#3a3744' : i === 7 ? BUTTER : CORAL
-    ctx.beginPath()
-    ctx.roundRect(x, base - h, barW, h, 10)
-    ctx.fill()
+    const h = n > 0 ? Math.max(16, Math.round((n / max) * maxH)) : 10
+    const x = inX + i * (barW + gap)
+    roundRect(ctx, x, base - h, barW, h, 8)
+    ctx.fillStyle = n > 0 ? CORAL : '#efe0cf'; ctx.fill()
+    if (n > 0) { ctx.fillStyle = EDGE; roundRect(ctx, x, base - 8, barW, 8, 8); ctx.fill() }
   })
 
-  // Three numbers.
-  ctx.fillStyle = CREAM
-  ctx.font = '600 44px Poppins, sans-serif'
-  ctx.fillText(t('img_weeks', { n: stats.weeksSaved }), W / 2, base + 110)
-  ctx.fillStyle = SECONDARY
-  ctx.font = '400 38px Inter, sans-serif'
-  ctx.fillText(`${stats.goalsCount} ${t('img_goals')}   ·   ${stats.at100} ${t('img_100')}`, W / 2, base + 168)
+  // The chips that apply (no chip for a zero): weeks saved, goals, then the goal logos.
+  y = base + 70
+  const chipH = 64
+  let cx = inX
+  if (stats.weeksSaved > 0) cx += await drawCreamChip(ctx, { x: cx, y, h: chipH, text: t('img_weeks', { n: stats.weeksSaved }) }) + 14
+  if (stats.goalsCount > 0) cx += await drawCreamChip(ctx, { x: cx, y, h: chipH, text: `${stats.goalsCount} ${t(stats.goalsCount === 1 ? 'img_goals_one' : 'img_goals_other')}` }) + 14
+  if (logos.length) await drawLogosChip(ctx, { x: cx, y, h: chipH, logos: logos.slice(0, 5) })
 
-  // The logos of the goals saved this month.
-  if (logos.length) {
-    const tiles = logos.slice(0, 6)
-    const size = 92
-    const lgap = 22
-    const total = tiles.length * size + (tiles.length - 1) * lgap
-    let x = (W - total) / 2
-    const y = base + 240
-    for (const g of tiles) {
-      const img = g.logo ? await loadImage(g.logo) : null
-      ctx.save()
-      ctx.beginPath()
-      ctx.roundRect(x, y, size, size, 20)
-      ctx.clip()
-      if (img) {
-        ctx.fillStyle = '#ffffff'
-        ctx.fillRect(x, y, size, size)
-        ctx.drawImage(img, x + 10, y + 10, size - 20, size - 20)
-      } else {
-        ctx.fillStyle = g.bg || '#35323f'
-        ctx.fillRect(x, y, size, size)
-        ctx.fillStyle = g.fg || '#ffffff'
-        ctx.font = '700 46px Poppins, sans-serif'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(String(g.letter || '?').toUpperCase(), x + size / 2, y + size / 2 + 2)
-        ctx.textBaseline = 'alphabetic'
-      }
-      ctx.restore()
-      x += size + lgap
-    }
-  }
-
-  drawTagline(ctx, t)
+  // The tagline in coral at the foot of the card.
+  ctx.fillStyle = CORAL; ctx.font = '800 40px Poppins, sans-serif'
+  fitText(ctx, t('tagline'), { weight: 800, size: 40, family: 'Poppins, sans-serif', maxWidth: inW })
+  ctx.fillStyle = CORAL
+  ctx.fillText(t('tagline'), inX, cardY + cardH - 66)
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Poster failed'))), 'image/png'))
+}
+
+// A white chip with a soft bottom edge and the #e6dccf border, text only (reuses the year poster's chip look). Returns
+// its width so chips can be laid out left to right.
+async function drawCreamChip(ctx, { x, y, h, text }) {
+  ctx.font = '700 32px Poppins, sans-serif'; ctx.textBaseline = 'middle'
+  const padX = 22
+  const w = padX * 2 + ctx.measureText(text).width
+  roundRect(ctx, x, y + 5, w, h, 16); ctx.fillStyle = '#e6dccf'; ctx.fill()
+  roundRect(ctx, x, y, w, h, 16); ctx.fillStyle = '#ffffff'; ctx.fill()
+  ctx.lineWidth = 4; ctx.strokeStyle = '#e6dccf'; ctx.stroke()
+  ctx.fillStyle = INK; ctx.fillText(text, x + padX, y + h / 2 + 1)
+  ctx.textBaseline = 'alphabetic'
+  return w
+}
+
+// A white chip holding up to five goal logos (official logos only; a letter plate for a brand with no logo file).
+async function drawLogosChip(ctx, { x, y, h, logos }) {
+  const padX = 16, gap = 10, ls = 40
+  const w = padX * 2 + logos.length * ls + (logos.length - 1) * gap
+  roundRect(ctx, x, y + 5, w, h, 16); ctx.fillStyle = '#e6dccf'; ctx.fill()
+  roundRect(ctx, x, y, w, h, 16); ctx.fillStyle = '#ffffff'; ctx.fill()
+  ctx.lineWidth = 4; ctx.strokeStyle = '#e6dccf'; ctx.stroke()
+  let tx = x + padX
+  const ly = y + (h - ls) / 2
+  for (const g of logos) {
+    const img = g.logo ? await loadImage(g.logo) : null
+    ctx.save(); roundRect(ctx, tx, ly, ls, ls, 10); ctx.clip()
+    if (img) { ctx.fillStyle = '#fff'; ctx.fillRect(tx, ly, ls, ls); ctx.drawImage(img, tx + 4, ly + 4, ls - 8, ls - 8) }
+    else {
+      ctx.fillStyle = g.bg || '#35323f'; ctx.fillRect(tx, ly, ls, ls)
+      ctx.fillStyle = g.fg || '#ffffff'; ctx.font = '700 22px Poppins, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText(String(g.letter || '?').toUpperCase(), tx + ls / 2, ly + ls / 2 + 1)
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+    }
+    ctx.restore()
+    tx += ls + gap
+  }
 }
 
 export const monthShareText = (monthLabel, t) => `${t('img_title')}, ${monthLabel}\n${SITE}`

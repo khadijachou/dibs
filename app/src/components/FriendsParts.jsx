@@ -2,7 +2,9 @@
 // the 3-way visibility switch, rows and the notice). Screens Friends.jsx and FriendProfile.jsx build on these.
 import { useEffect, useState } from 'react'
 import { useApp, useBlockBack } from '../App.jsx'
-import { Sheet, Notice } from './ui.jsx'
+import { Sheet, Notice, Icon } from './ui.jsx'
+import { ChunkyCard, ChunkyButton, DibSays } from './chunky.jsx'
+import { Dib } from './Dib.jsx'
 import { Avatar, FriendAvatar } from './Avatar.jsx'
 import { accentClass } from './LookParts.jsx'
 import { getName } from '../lib/name.js'
@@ -189,20 +191,29 @@ export function TurnOnSheet({ onClose }) {
     }
   }
 
+  // Dibs 2.0 part 27a: the intro reads with Dib; the second sentence ("Off until you turn it on.") is coral bold. Split
+  // at the first sentence boundary; en, fr and es all split cleanly on ". ", so no language falls back to the whole line.
+  const lead = t('frd_turn_lead')
+  const si = lead.indexOf('. ')
+  const leadFirst = si >= 0 ? lead.slice(0, si + 1) : lead
+  const leadRest = si >= 0 ? lead.slice(si + 2) : ''
+
   return (
     <Sheet title={t('frd_turn_on')} onClose={busy ? () => {} : onClose}>
-      <p className="frd-sheet-lead">{t('frd_turn_lead')}</p>
-      <label className="small" htmlFor="frd-name">{t('name_label')}</label>
-      <input id="frd-name" className="name-input" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
-      <div className="frd-shared-row">
-        <span><b>{t('frd_shared')}</b><small>{t('frd_shared_sub')}</small></span>
+      <DibSays className="frd-turn-says" size={84} art={<Dib pose="wave" size={84} />}
+        text={leadRest ? <>{leadFirst} <b>{leadRest}</b></> : leadFirst} />
+      <label className="frd-name-label" htmlFor="frd-name">{t('name_label')}</label>
+      <input id="frd-name" className="name-input frd-name-chunky" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder={t('name_label')} />
+      <ChunkyCard className="frd-shared2">
+        <span className="frd-shared2-ic" aria-hidden="true"><Icon name="eye" size={17} stroke={2.2} /></span>
+        <span className="frd-row-mid"><b>{t('frd_shared')}</b><small>{t('frd_shared_sub')}</small></span>
         <span className="frd-pill">{t('frd_nothing')}</span>
-      </div>
+      </ChunkyCard>
       {refused && <p className="frd-quiet">{t('frd_sign_refused')}</p>}
       {err && <p className="frd-quiet">{t('frd_save_fail')}</p>}
       {busy && slow && !refused && !err && <p className="frd-quiet">{t('frd_connecting')}</p>}
-      <button type="button" className="btn" disabled={busy || !clean} onClick={submit}>{busy ? t('restake_waiting') : t('frd_turn_on')}</button>
-      <p className="frd-note">{t('frd_no_account')}</p>
+      <ChunkyButton variant="primary" size={56} className="frd-turn-btn" disabled={busy || !clean} onClick={submit}>{busy ? t('restake_waiting') : t('frd_turn_on')}</ChunkyButton>
+      <p className="frd-note frd-note-center">{t('frd_no_account')}</p>
     </Sheet>
   )
 }

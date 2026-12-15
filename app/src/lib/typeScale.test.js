@@ -151,6 +151,10 @@ const EXCEPTIONS = {
   '.ob-title': ONBOARD, '.gc-label': ONBOARD, '.gc-value': ONBOARD, '.gc-name': ONBOARD, '.coin': ONBOARD, '.coin.c2': ONBOARD,
   '.ir-mid b': ONBOARD, '.ir-mid span': ONBOARD, '.ir-earn': ONBOARD, '.ccard .cc-label': ONBOARD, '.ccard b': ONBOARD, '.cc-copy': ONBOARD,
   '.wl-tile-name': 'the wishlist gift-card tile name: 17 px Poppins 800 cream (Dibs 2.0 part 26, the Catalog tile family, up to two lines)',
+  '.po-m-amount': 'the reward moment amount: 48 px Poppins 800, shrinks to 36 so long pool growth fits at 320 px (Dibs 2.0 part 27a, the popup headline figure, above the 32 display token)',
+  '.po-m-amount small': 'the reward moment NIM unit: 20 px Inter 600 (Dibs 2.0 part 27a, between heading 18 and title 26)',
+  '.sm-poster-amt': 'the month poster amount: 40 px Poppins 800, shrinks to 28 so long amounts fit at 320 px (Dibs 2.0 part 27a, the poster headline figure, above the 32 display token)',
+  '.sm-poster-letter': LOGO, // a brand initial inside a month poster logo tile: 11 px Poppins 700
 }
 
 const ALL = CSS.flatMap(rules)

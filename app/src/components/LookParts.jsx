@@ -138,10 +138,12 @@ export function GiftBannerSheet({ level, onClose }) {
         {LEVEL_BANNERS.map((b) => {
           const unlocked = bannerUnlocked(b.id, level)
           return (
-            <li key={b.id} className={`gb-list-row${unlocked ? '' : ' locked'}`}>
-              <span className="gb-list-art"><GiftBanner banner={b.id} thumb /></span>
+            <li key={b.id} className={`gb-row${unlocked ? '' : ' locked'}`}>
+              <span className="gb-row-art"><GiftBanner banner={b.id} thumb /></span>
               <span className="frd-row-mid"><b>{t(b.line)}</b><small>{t('gb_lv', { n: b.level })}</small></span>
-              <span className={`frd-pill ${unlocked ? 'gb-pill-ok' : 'gb-pill-lock'}`}>{t(unlocked ? 'gb_unlocked' : 'gb_locked')}</span>
+              {unlocked
+                ? <span className="gb-ok"><Icon name="check" size={13} stroke={2.8} />{t('gb_unlocked')}</span>
+                : <span className="lk-tile-lock gb-lock">{LOCK}{t('level_n', { n: b.level })}</span>}
             </li>
           )
         })}

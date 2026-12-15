@@ -188,13 +188,11 @@
 /* Reward moment (v1.10.3): a cream veil, the card pale mint to white, the amount #137b5f, leaves #15896A and a darker butter. */
 :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .62); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :where(:root[data-theme="light"]) .po-m-bg { background: rgba(251, 246, 239, .92); } }
-:where(:root[data-theme="light"]) .po-m-card { background: linear-gradient(#e7f5ef, #ffffff 46%); border-color: #d9e7e1; box-shadow: 0 24px 60px rgba(35, 33, 43, .18); }
-:where(:root[data-theme="light"]) .po-m-amount, :where(:root[data-theme="light"]) .po-m-amount small { color: #137b5f; }
+:where(:root[data-theme="light"]) .po-m-card { background: var(--card); border-color: var(--chunk-edge); box-shadow: 0 6px 0 var(--chunk-edge); }
+:where(:root[data-theme="light"]) .po-m-amount, :where(:root[data-theme="light"]) .po-m-amount small { color: #15896A; }
 :where(:root[data-theme="light"]) .po-m-chip { background: rgba(21, 137, 106, .14); color: #137b5f; }
 :where(:root[data-theme="light"]) .po-m-line { color: #5c5866; }
-:where(:root[data-theme="light"]) .po-m-leaf-mint path { fill: #15896A; }
-:where(:root[data-theme="light"]) .po-m-leaf-butter path { fill: #e0a62c; }
-:where(:root[data-theme="light"]) .po-m-acts .btn:focus-visible { outline-color: #23212b; }
+:where(:root[data-theme="light"]) .po-m-acts .chunk-btn:focus-visible { outline-color: #23212b; }
 :where(:root[data-theme="light"]) .hiw { background: rgba(35, 33, 43, .38); }
 :where(:root[data-theme="light"]) .hiw-card { background: var(--card); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(35, 33, 43, .16); }
 html.is-fullscreen:where([data-theme="light"]) body::before { background: linear-gradient(var(--ground) 0, var(--ground) var(--fs-inset), rgba(251, 246, 239, 0) 100%); }
@@ -223,6 +221,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .bsheet-head p, :where(:root[data-theme="light"]) .bsheet-locked,
 :where(:root[data-theme="light"]) .bcell.locked span, :where(:root[data-theme="light"]) .rw-state,
 :where(:root[data-theme="light"]) .rw-note { color: var(--muted); }
+/* The badge medal glow reads a touch stronger on the cream page (Dibs 2.0 part 27a). */
+:where(:root[data-theme="light"]) .bsheet-medal { filter: drop-shadow(0 7px 18px color-mix(in srgb, var(--glow, transparent) 60%, transparent)); }
 :where(:root[data-theme="light"]) .rw-state.wait, :where(:root[data-theme="light"]) .rw-steps, :where(:root[data-theme="light"]) .quest-text { color: var(--cream); }
 :where(:root[data-theme="light"]) .rw-claim { background: #15896A; }
 /* Claim banner: butter at 45 % fades on the light page, so the border takes the yellow shade; the pill stays butter with ink text. */
@@ -494,7 +494,7 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .rv-sealed, :where(:root[data-theme="light"]) .rv-banner-wrap { filter: drop-shadow(0 12px 24px rgba(31, 35, 72, 0.16)); }
 :where(:root[data-theme="light"]) .gift-locked-line { background: #fff3d6; color: #8a5f00; }
 :where(:root[data-theme="light"]) .frd-thanks-line { color: #15896a; }
-:where(:root[data-theme="light"]) .gb-pill-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; border-color: #15896a; }
+:where(:root[data-theme="light"]) .gb-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; }
 
 /* v1.10 "Your rewards" (part 2), light mode: figures and lines in mint, light dividers. Dibs 2.0 part 11: the total
    earned card keeps a mint border and a solid mint edge in light too; the chart is a plain chunky card. */
