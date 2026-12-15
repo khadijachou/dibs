@@ -53,13 +53,14 @@ test('pool logos are shown as sent and fall back to a letter tile', () => {
   assert.ok(POOL.includes('pool-fallback'), 'a pool with no valid logo gets a letter tile')
 })
 
-// No part-25 lib logic changed: only i18n.js (the one new key) and poster.js (the month image redrawn in Dibs 2.0 part
-// 27a, display only) may differ from the base commit; test files are ignored.
+// No part-25 lib logic changed: only i18n.js (the one new key), poster.js (the month image redrawn in Dibs 2.0 part
+// 27a, display only) and news.js (the 2.0.0 release set the What's new date, content only) may differ from the base
+// commit; test files are ignored.
 const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
-test('no file under lib/ other than i18n.js (and the part 27a poster.js redraw) differs from the base commit', () => {
+test('no file under lib/ other than i18n.js (and the poster.js redraw and the news.js release date) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)
-  const offenders = changed.filter((f) => !f.endsWith('/i18n.js') && !f.endsWith('/poster.js') && !f.endsWith('.test.js'))
+  const offenders = changed.filter((f) => !f.endsWith('/i18n.js') && !f.endsWith('/poster.js') && !f.endsWith('/news.js') && !f.endsWith('.test.js'))
   assert.deepEqual(offenders, [], `lib files changed outside i18n.js: ${offenders.join(', ')}`)
 })
 

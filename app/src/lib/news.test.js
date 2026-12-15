@@ -63,10 +63,10 @@ test('every What’s new block uses a checked news_N, versions newest first', ()
   assert.equal(released, pkg.version.replace(/\.0$/, ''), 'the newest released block is the app version')
 })
 
-test('v2.0 (news_99) is the newest block, dated 2026-12-14, a hero sheet with its own title and Dib line, three rows, one item naming the look, Dib and the monthly challenge', () => {
+test('v2.0 (news_99) is the newest block, dated 2026-12-15, a hero sheet with its own title and Dib line, three rows, one item naming the look, Dib and the monthly challenge', () => {
   const b = entry('news_99')
   assert.equal(b.v, '2.0')
-  assert.equal(b.date, '2026-12-14')
+  assert.equal(b.date, '2026-12-15')
   assert.equal(newer('2.0'), undefined) // nothing newer than the 2.0 block
   assert.equal(older('2.0'), '1.11.8')
   assert.ok(!b.big, 'not big: the one-time sheet shows it, no More dot of its own')
