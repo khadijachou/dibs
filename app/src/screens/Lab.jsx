@@ -22,6 +22,11 @@ import Home from './Home.jsx'
 import Done from './Done.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
 import { LabDibMoments } from '../components/DibMoment.jsx'
+import { JoinBoardsSheet, ConfirmSheet, AmountConsentSheet, AddByCodeSheet, ProfileBackSheet } from '../components/FriendsParts.jsx'
+import { RankSheet } from '../components/LookParts.jsx'
+import { MilestoneLine } from '../components/Milestone.jsx'
+import BadgeStamp from '../components/BadgeStamp.jsx'
+import GiftReveal from '../components/GiftReveal.jsx'
 import WeeklyPlan from '../components/WeeklyPlan.jsx'
 import MeetDib from '../components/MeetDib.jsx'
 import { ChallengeCard, MonthHomeLine } from '../components/QuestCard.jsx'
@@ -135,6 +140,7 @@ export default function Lab() {
   const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
   const [doneLab, setDoneLab] = useState(null) // v1.11.8: the Done screen with a synthetic slow / help order
   const [meetDib, setMeetDib] = useState(false) // Dibs 2.0 part 3c: the Meet Dib item inside the What's new sheet frame
+  const [p27, setP27] = useState(null) // Dibs 2.0 part 27b: the open sheet/moment preview, by key
   const [splashView, setSplashView] = useState(null) // Dibs 2.0 part 13a: the real Splash in a forced mode (preview)
   // Dibs 2.0 part 7a: the monthly challenge card and Home line, driven in memory (no storage, no chain). `fired` counts
   // how many times the reward would have been granted, to show it fires once as the count crosses 20.
@@ -708,6 +714,26 @@ export default function Lab() {
       </section>
 
       <section className="card">
+        <h2>27b. Sheets and moments (2.0)</h2>
+        <p className="small">Preview the part 27b sheets and moments. Fake data only; the gift code is a fake string and never a real code.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          <button type="button" className="btn small ghost" onClick={() => setP27('join')}>Join boards</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('confirm')}>Confirm</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('confirmDanger')}>Confirm (danger)</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('amount')}>Amount consent</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('addcode')}>Add by code</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('back')}>Profile back</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('rank')}>Rank-up</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('badge')}>Badge stamp</button>
+          <button type="button" className="btn small ghost" onClick={() => setP27('gift')}>Gift reveal</button>
+        </div>
+        <div className="p27-mile">
+          <MilestoneLine milestone={25} />
+          <MilestoneLine milestone={75} />
+        </div>
+      </section>
+
+      <section className="card">
         <div className="row"><h2>Log</h2><span /></div>
         <div className="log" aria-live="polite">{log.length ? log.join('\n') : 'No results yet.'}</div>
         <div className="btns">
@@ -718,6 +744,15 @@ export default function Lab() {
       </section>
       {rm && <RewardMoment growth={rm.growth} pool={rm.pool} badge={rm.badge} preview onClose={() => setRm(null)} onSee={() => setRm(null)} />}
       {meetDib && <MeetDibSheet onClose={() => setMeetDib(false)} />}
+      {p27 === 'join' && <JoinBoardsSheet onClose={() => setP27(null)} />}
+      {p27 === 'confirm' && <ConfirmSheet title="Keep this on?" body="You can turn it off any time." confirmLabel="Keep it on" cancelLabel="Not now" onConfirm={async () => {}} onClose={() => setP27(null)} />}
+      {p27 === 'confirmDanger' && <ConfirmSheet title="Remove Mia?" body="They will drop off your boards." confirmLabel="Remove" cancelLabel="Keep" danger onConfirm={async () => {}} onClose={() => setP27(null)} />}
+      {p27 === 'amount' && <AmountConsentSheet itemKey="totals" value="everyone" onConfirm={() => setP27(null)} onClose={() => setP27(null)} />}
+      {p27 === 'addcode' && <AddByCodeSheet onClose={() => setP27(null)} />}
+      {p27 === 'back' && <ProfileBackSheet onClose={() => setP27(null)} />}
+      {p27 === 'rank' && <RankSheet level={20} rank="collector" onChoose={() => setP27(null)} onClose={() => setP27(null)} />}
+      {p27 === 'badge' && <BadgeStamp id="first" isBlocked={() => false} onDone={() => setP27(null)} />}
+      {p27 === 'gift' && <GiftReveal gift={{ kind: 'direct', from: { name: 'Mia' }, brandKey: 'spotify', value: '20 EUR', message: 'For you, enjoy.', box: {}, labRed: { code: 'FAKE-DEMO-1234' } }} onClose={() => setP27(null)} />}
     </main>
   )
 }

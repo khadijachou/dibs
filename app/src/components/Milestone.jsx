@@ -2,23 +2,26 @@ import { useApp } from '../App.jsx'
 import { progress } from '../lib/goals.js'
 import { useMilestone } from '../lib/milestones.js'
 import { getName } from '../lib/name.js'
+import { ChunkyCard } from './chunky.jsx'
+import { Dib } from './Dib.jsx'
 
 // Only while saving: a goal being unlocked or bought has nothing left to celebrate.
 export function useGoalMilestone(goal) {
   return useMilestone(goal?.id, goal ? progress(goal) : 0, goal?.status === 'saving')
 }
 
-// "Halfway, Sam." / "Halfway." The ring pulse is CSS (.ms-pulse), off under reduced motion.
+// "Halfway, Sam." / "Halfway." Dibs 2.0 part 27b: a chunky card like the reward popup, Dib cheering on the top edge, the
+// percent in coral Poppins 800 48, the same line below. Same text (ms_25/50/75, with the name variant) and the same
+// ms-in entrance; the ring pulse is still CSS (.ms-pulse on GoalRing), off under reduced motion.
 export function MilestoneLine({ milestone }) {
   const { t } = useApp()
   if (!milestone) return null
   const name = getName()
   return (
-    <p className="ms-line" role="status">
-      <span className="ms-ic" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
-      </span>
-      <span className="ms-txt">{t(`ms_${milestone}${name ? '_name' : ''}`, { name })}</span>
-    </p>
+    <ChunkyCard className="ms-pop" role="status">
+      <Dib pose="cheer" size={72} className="ms-pop-dib" />
+      <b className="ms-pop-pct" aria-hidden="true">{milestone}%</b>
+      <span className="ms-pop-txt">{t(`ms_${milestone}${name ? '_name' : ''}`, { name })}</span>
+    </ChunkyCard>
   )
 }

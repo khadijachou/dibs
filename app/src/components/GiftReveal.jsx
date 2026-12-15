@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { Icon, BrandLogo } from './ui.jsx'
+import { ChunkyCard } from './chunky.jsx'
 import GiftBanner, { PlainGiftCard } from './GiftBanner.jsx'
 import { brandByKey } from './FriendsParts.jsx'
 import { detailText } from '../lib/itemName.js'
@@ -47,8 +48,13 @@ export default function GiftReveal({ gift, onClose }) {
   const [busy, setBusy] = useState(false)
   // The sealed code (v1.7.3): when the gift carries a box, decrypt it on this phone the moment the card opens. red is
   // the { code, pin, link } once opened; openErr means the box could not be opened on this phone (a new device).
-  const [red, setRed] = useState(null)
+  // gift.labRed (Lab preview only) seeds a FAKE redemption so the ticket can be shown without the real box crypto; a real
+  // gift never carries it, so openBox still runs (red stays null until it decrypts). The code is never real here.
+  const [red, setRed] = useState(gift?.labRed || null)
   const [openErr, setOpenErr] = useState(false)
+  // Dibs 2.0 part 27b: the code sits under a butter "Tap to reveal" cover (part 19), so it is not on screen (or in a
+  // screenshot) until tapped. Display only: the box is already decrypted (red); this toggle never touches copy/thanks.
+  const [showCode, setShowCode] = useState(false)
   const name = gift?.from?.name || ''
   const brand = brandByKey(gift?.brandKey)
   const brandName = (brand?.name || gift?.brandKey || '').replace(/ gift card$/i, '')
@@ -129,20 +135,29 @@ export default function GiftReveal({ gift, onClose }) {
               </div>
               {hasBox ? (
                 red ? (
-                  <div className="rv-redeem">
-                    <button type="button" className="tk-code on rv-tk-code" aria-label={t('done_copy')} onClick={() => copy(red.code || red.link, 'done_copied')}>{red.code || red.link}</button>
-                    {red.pin && (
+                  <ChunkyCard className="rv-ticket">
+                    <div className="tkt-head"><span className="tkt-label">{t('done_code')}</span></div>
+                    {showCode ? (
+                      <button type="button" className="tkt-code on" aria-label={t('done_copy')} onClick={() => copy(red.code || red.link, 'done_copied')}>{red.code || red.link}</button>
+                    ) : (
+                      <button type="button" className="tkt-cover" aria-label={t('done_reveal')} onClick={() => setShowCode(true)}>
+                        <Icon name="eye" size={18} stroke={2} /><span>{t('done_reveal')}</span>
+                      </button>
+                    )}
+                    {red.pin && showCode && (
                       <>
-                        <span className="tk-label tk-label-pin">{pinLabel}</span>
-                        <button type="button" className="tk-code on rv-tk-code" aria-label={pinLabel} onClick={() => copy(red.pin, 'done_pin_copied')}>{red.pin}</button>
+                        <span className="tkt-label tkt-label-pin">{pinLabel}</span>
+                        <button type="button" className="tkt-code on" aria-label={pinLabel} onClick={() => copy(red.pin, 'done_pin_copied')}>{red.pin}</button>
                       </>
                     )}
-                    <div className="rv-copy-acts">
-                      <button type="button" className="btn gold rv-copy-btn" onClick={() => copy(red.code || red.link, 'done_copied')}>{t('done_copy')}</button>
-                      {red.pin && <button type="button" className="btn ghost rv-copy-btn" onClick={() => copy(red.pin, 'done_pin_copied')}>{t('frd_gift_copy_pin')}</button>}
-                    </div>
+                    {showCode && (
+                      <div className="rv-copy-acts">
+                        <button type="button" className="btn gold rv-copy-btn" onClick={() => copy(red.code || red.link, 'done_copied')}>{t('done_copy')}</button>
+                        {red.pin && <button type="button" className="btn ghost rv-copy-btn" onClick={() => copy(red.pin, 'done_pin_copied')}>{t('frd_gift_copy_pin')}</button>}
+                      </div>
+                    )}
                     <p className="rv-code">{t('rv_locked_you', { name })}</p>
-                  </div>
+                  </ChunkyCard>
                 ) : openErr ? (
                   <>
                     <p className="rv-code">{t('rv_code', { name })}</p>

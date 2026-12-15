@@ -3102,3 +3102,56 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .brd-sw-row2 + .brd-sw-row2::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: 2px solid var(--chunk-edge); opacity: .7; }
 .brd-sw-row2 .frd-row-mid { flex: 1; min-width: 0; }
 .brd-sw-row2 .frd-row-mid small { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ============================================================================
+   Dibs 2.0 part 27b: the remaining sheets and moments in the chunky style.
+   Display only; edge/track colours come from the --chunk-* vars (both themes).
+   ============================================================================ */
+
+/* STEP 1 Join boards: the toggles sit in a ChunkyCard (part 26 .brd-sw-row2 rows), the primary is a ChunkyButton with
+   the "one sign-in" caption stacked under it. Dib and the chunky name field reuse the part 27a Turn-on styles. */
+.bj-sw-card { padding: 4px 14px; margin: 2px 0; }
+.bj-join-btn { flex-direction: column; gap: 1px; line-height: 1.15; }
+.bj-join-btn small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; }
+
+/* STEP 2 the four Friends sheets: the notice, the match row and the back block become ChunkyCards; the code field is a
+   chunky field (part 27a .frd-name-chunky). Their own margins drop (the sheet's 12 px gap spaces them). */
+.frd-amt-notice { align-items: flex-start; margin: 0; padding: 12px 14px; }
+.frd-match { margin: 0; padding: 10px 12px; }
+.frd-back { margin: 0; padding: 18px 16px 16px; }
+
+/* STEP 3 rank-up: Dib cheers over the kicker and rank name; the rank path is two rows of three (fits under 380 px), the
+   reached rank a coral node ringed in coral; the unlocks sit in a ChunkyCard. */
+.lk-rank-dib { margin-bottom: 2px; }
+.lk-rankpath { list-style: none; margin: 14px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; }
+.lk-rankpath-node { display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: .55; }
+.lk-rankpath-node.on { opacity: 1; }
+.lk-rankpath-dot { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1 var(--font-display); border: 2px solid var(--chunk-edge); box-shadow: 0 3px 0 var(--chunk-edge); }
+.lk-rankpath-node.on .lk-rankpath-dot { background: #15896a; border-color: #15896a; color: #fff6ec; box-shadow: 0 3px 0 #0e6a51; }
+.lk-rankpath-node.is-new .lk-rankpath-dot { background: #e8482a; border-color: #e8482a; color: #fff6ec; box-shadow: 0 0 0 4px rgba(232, 72, 42, .25), 0 3px 0 #b02a10; }
+.lk-rankpath-name { font: 600 var(--fs-label)/1.1 var(--font-display); color: var(--muted); text-align: center; }
+.lk-rankpath-node.on .lk-rankpath-name { color: var(--cream); }
+.lk-rankpath-node.is-new .lk-rankpath-name { color: var(--gold); }
+.lk-rank-rows { margin: 0; padding: 14px 16px; }
+
+/* STEP 4 milestone pop: a chunky card like the reward popup, Dib cheering over the top edge, the percent in coral
+   Poppins 800 48, the line under it. Reuses the ms-in entrance; reduced motion keeps it still. */
+.ms-pop { position: relative; margin: 20px 0 0; padding: 30px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; animation: ms-in .5s ease-out; }
+.ms-pop-dib { position: absolute; left: 50%; top: 0; transform: translate(-50%, -62%); pointer-events: none; }
+.ms-pop-pct { font: 800 48px/1 var(--font-display); color: #e8482a; }
+.ms-pop-txt { font: 600 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
+@media (prefers-reduced-motion: reduce) { .ms-pop { animation: none; } }
+
+/* STEP 5 badge stamp: the band becomes a chunky card (2 px edge, solid 4 px bottom edge). Timing and animation
+   durations are unchanged (the width, padding and bstamp-in entrance stay); only the skin flips to the card look. */
+.bstamp { background: var(--card); color: var(--cream); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); }
+.bstamp-share { color: var(--gold); }
+.bstamp-txt small { color: var(--muted); opacity: 1; }
+
+/* STEP 6 gift reveal: the decrypted code sits in a part-19 ticket (ChunkyCard, butter cover and 58 px butter code box). */
+.rv-ticket { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 16px; padding: 14px; }
+.rv-ticket .tkt-head { justify-content: flex-start; }
+.rv-ticket .rv-code { margin-top: 2px; }
+.rv-ticket .rv-copy-acts { margin-top: 2px; }
+/* Lab: the two milestone pops previewed inline, spaced for Dib's overhang. */
+.p27-mile { display: flex; flex-direction: column; gap: 30px; margin-top: 28px; }
