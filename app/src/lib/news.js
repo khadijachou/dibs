@@ -14,6 +14,10 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.0.2: the Collection. A one-time sheet, one row; not big (the sheet shows it, no More dot).
+  { date: '2026-12-18', key: 'news_101', v: '2.0.2', sheet: [
+    { icon: 'gift', title: 'coll_news_1', line: 'coll_news_1b', go: 'collection' },
+  ] },
   // v2.0.1: animal avatars and the small-screen fit. A one-time sheet, two rows; not big (the sheet shows it, no More dot).
   { date: '2026-12-18', key: 'news_100', v: '2.0.1', sheet: [
     { icon: 'users', title: 'avatar_news_1', line: 'avatar_news_1b', go: 'profile' },

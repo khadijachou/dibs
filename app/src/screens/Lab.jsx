@@ -21,6 +21,8 @@ import History from './History.jsx'
 import Home from './Home.jsx'
 import Done from './Done.jsx'
 import RewardMoment from '../components/RewardMoment.jsx'
+import StampMoment from '../components/StampMoment.jsx'
+import { BRANDS } from '../lib/brands.js'
 import { LabDibMoments } from '../components/DibMoment.jsx'
 import { JoinBoardsSheet, ConfirmSheet, AmountConsentSheet, AddByCodeSheet, ProfileBackSheet } from '../components/FriendsParts.jsx'
 import { RankSheet } from '../components/LookParts.jsx'
@@ -118,6 +120,14 @@ const RM_SAMPLES = [
   { id: 'rm-long', label: 'Reward popup: long pool name', props: { growth: 21, pool: 'nim.re Staking Pool', badge: null } },
 ]
 
+// Dibs 2.0.2: the stamp moment with fake data (the real moment never fires in a Lab preview of Done). A got stamp, the
+// collection numbers, and a set badge on one of the two samples. No real goal, no storage, nothing read or written.
+const stampFake = (key, over = {}) => { const b = BRANDS.find((x) => x.key === key); return { key, brand: b, chip: b.chip, state: 'got', count: 1, date: '2026-12-18T00:00:00.000Z', pct: 0, gold: false, ...over } }
+const STAMP_SAMPLES = [
+  { id: 'stamp-badge', label: 'First card + set badge', view: { stamp: stampFake('steam'), neighbours: [], got: 1, total: 20, badge: 'player', brandName: 'Steam' } },
+  { id: 'stamp-plain', label: 'Third brand, no badge', view: { stamp: stampFake('amazon'), neighbours: [stampFake('steam'), stampFake('xbox')], got: 3, total: 20, badge: null, brandName: 'Amazon' } },
+]
+
 // Dibs 2.0 part 3c: the "Meet Dib" item rendered inside the real What's new sheet frame (bigup), so it can be checked
 // before the 2.0 sheet is defined in the release step. Lab-only; nothing is read or written.
 function MeetDibSheet({ onClose }) {
@@ -138,6 +148,7 @@ export default function Lab() {
   const [sample, setSample] = useState(null) // v1.10 part 2b: a Rewards-page sample open, by index
   const [po3, setPo3] = useState(null) // v1.10 part 3: a real screen open with the Three weeks sample bundle
   const [rm, setRm] = useState(null) // v1.10.3: a reward-moment popup preview, by props
+  const [stampLab, setStampLab] = useState(null) // 2.0.2: the stamp moment preview, by fake view
   const [doneLab, setDoneLab] = useState(null) // v1.11.8: the Done screen with a synthetic slow / help order
   const [meetDib, setMeetDib] = useState(false) // Dibs 2.0 part 3c: the Meet Dib item inside the What's new sheet frame
   const [p27, setP27] = useState(null) // Dibs 2.0 part 27b: the open sheet/moment preview, by key
@@ -497,6 +508,16 @@ export default function Lab() {
       </section>
 
       <section className="card">
+        <h2>Stamp moment (2.0.2)</h2>
+        <p className="small">The "New stamp" pop-up shown over the code screen, once per brand, the first time a card from that brand is received. Reward-popup style. Lab-only fake data; the real one never fires in a Done preview.</p>
+        <div className="btns" style={{ flexWrap: 'wrap' }}>
+          {STAMP_SAMPLES.map((s) => (
+            <button type="button" key={s.id} className="btn small ghost" onClick={() => setStampLab(s.view)}>{s.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section className="card">
         <h2>Dib moments (2.0 part 4c)</h2>
         <p className="small">Each button makes Dib react as he would on Home: the pose pops, the bubble switches for 2.5 s, and the voice plays when Sound is on (text only until the voice files land). Display only, no queue, no once-per-goal gate.</p>
         <LabDibMoments />
@@ -743,6 +764,7 @@ export default function Lab() {
         </div>
       </section>
       {rm && <RewardMoment growth={rm.growth} pool={rm.pool} badge={rm.badge} preview onClose={() => setRm(null)} onSee={() => setRm(null)} />}
+      {stampLab && <StampMoment {...stampLab} onSee={() => setStampLab(null)} onClose={() => setStampLab(null)} />}
       {meetDib && <MeetDibSheet onClose={() => setMeetDib(false)} />}
       {p27 === 'join' && <JoinBoardsSheet onClose={() => setP27(null)} />}
       {p27 === 'confirm' && <ConfirmSheet title="Keep this on?" body="You can turn it off any time." confirmLabel="Keep it on" cancelLabel="Not now" onConfirm={async () => {}} onClose={() => setP27(null)} />}

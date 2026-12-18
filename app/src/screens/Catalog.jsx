@@ -176,13 +176,14 @@ function catDibText(sub, lang) {
 // A tile opens the brand sheet; its button starts the goal on Plan, on the value picked on the sheet (v1.1.8).
 // moveFrom: opened from Move > "A new goal"; passed on to Plan and then to the new goal.
 // changeFor: a goal id whose card is no longer available (components/CardIssue.jsx); Plan then swaps that goal's card.
-export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null, occasion = null }) {
+export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null, occasion = null, openBrand = null }) {
   const { t, go, back, canGoBack, address } = useApp()
   const reduced = useReducedMotion()
   const brands = catalogBrands()
   const [chip, setChip] = useState(() => (CHIPS.includes(initialChip) ? initialChip : 'all')) // initial category (Quest of the week)
   const [q, setQ] = useState('')
-  const [open, setOpen] = useState(null) // brand key whose sheet is open
+  // openBrand: a brand key to open the Card sheet on at once (a collection "not yet" stamp, 2.0.2); ignored if unknown.
+  const [open, setOpen] = useState(() => (openBrand && brands.some((b) => b.key === openBrand) ? openBrand : null))
   // v1.11.1 part 2: the chosen occasion, seeded from the prop (a promo banner can set holidays, part 3), set by a tile
   // tap, cleared by the bar's ×. It rides to Plan on the brand pick; never shown in Change or Move.
   const [occ, setOcc] = useState(() => (OCCASIONS.includes(occasion) && !changeFor && !moveFrom ? occasion : null))

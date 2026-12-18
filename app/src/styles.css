@@ -843,3 +843,81 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .yr-share-btn { width: 100%; max-width: 300px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .yr-share-note { margin: 0; max-width: 300px; text-align: center; font-size: var(--fs-meta); color: rgba(255, 246, 236, .6); }
 @media (prefers-reduced-motion: reduce) { .yr-dib { animation: none; } }
+
+/* ---- The Collection (Dibs 2.0.2): stamps, the Profile card, the page, the stamp moment. Display only. ---- */
+/* A perforated stamp: a card-colour frame with a dotted track-colour edge, the logo on white inside, radius 6. */
+.coll-stamp { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; }
+button.coll-stamp { cursor: pointer; }
+button.coll-stamp:active .coll-stamp-perf { transform: translateY(2px) rotate(var(--tilt, 0deg)); }
+.coll-stamp-perf { --sz: 48px; --tilt: 0deg; position: relative; padding: 5px; border-radius: 6px; background: var(--card); transform: rotate(var(--tilt)); }
+.coll-stamp-perf::before { content: ''; position: absolute; inset: 1px; border: 2px dotted var(--chunk-track); border-radius: 5px; pointer-events: none; }
+.coll-stamp-inner { display: block; width: var(--sz); height: var(--sz); border-radius: 4px; background: #fff; overflow: hidden; }
+.coll-stamp-inner .blogo { width: 100%; height: 100%; border-radius: 4px; }
+.coll-stamp.is-got { --tilt: -3deg; }
+.coll-stamp.is-gold { --tilt: -3deg; }
+.coll-stamp.is-got .coll-stamp-inner { box-shadow: inset 0 0 0 3px #15896a, 0 3px 0 #0e6a51; }
+.coll-stamp.is-gold .coll-stamp-inner { box-shadow: inset 0 0 0 3px #ffc94d, 0 3px 0 #c99a1e; background: #fff8e6; }
+.coll-stamp.is-saving .coll-stamp-inner { box-shadow: inset 0 0 0 3px #ffc94d; }
+.coll-stamp.is-saving .blogo { opacity: .8; }
+.coll-stamp.is-notyet .blogo { filter: grayscale(1); opacity: .35; }
+.coll-stamp-perf .coll-stamp-check, .coll-stamp-perf .coll-stamp-pill { position: absolute; top: -6px; right: -6px; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 999px; background: #15896a; color: #fff; border: 2px solid var(--card); box-sizing: border-box; }
+.coll-stamp-pill { padding: 0 5px; font: 800 var(--fs-label)/1 var(--font-display); }
+.coll-stamp.is-gold .coll-stamp-check, .coll-stamp.is-gold .coll-stamp-pill { background: #c99a1e; }
+.coll-stamp-name { max-width: 100%; font: 700 var(--fs-meta)/1.2 var(--font-display); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coll-stamp-state { font: 600 var(--fs-label)/1.2 var(--font-body); text-align: center; }
+.coll-stamp-state.t-got { color: #15896a; }
+.coll-stamp-state.t-gold, .coll-stamp-state.t-saving { color: #b4890e; }
+.coll-stamp-state.t-muted { color: var(--muted); }
+
+/* Profile card */
+.prof-coll { margin-top: 14px; }
+.coll-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.coll-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.coll-card-title { font: 700 20px/1.2 var(--font-display); }
+.coll-card-count { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; }
+.coll-card-row { display: flex; gap: 8px; justify-content: space-between; }
+.coll-card-row.faded { opacity: .55; }
+.coll-card-track { height: 10px; }
+.coll-card-line { margin: 0; font-size: var(--fs-meta); color: var(--muted); }
+.coll-card-see { align-self: flex-start; }
+
+/* The page */
+.coll-h1 { margin: 2px 0 14px; }
+.coll-sum { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.coll-sum-num { display: flex; align-items: baseline; gap: 10px; }
+.coll-sum-num b { font: 800 40px/1 var(--font-display); color: #15896a; }
+.coll-sum-num span { font-size: var(--fs-body); color: var(--muted); }
+.coll-sum-track { height: 10px; }
+.coll-legend { list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; flex-wrap: wrap; }
+.coll-legend li { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-label); color: var(--muted); }
+.coll-leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+.coll-leg-dot.d-got { background: #15896a; }
+.coll-leg-dot.d-saving { background: #ffc94d; }
+.coll-leg-dot.d-not { background: var(--chunk-track); }
+.coll-fullset { margin-top: 14px; padding: 16px; display: flex; align-items: center; gap: 14px; }
+.coll-fullset-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.coll-fullset-tx b { font: 700 var(--fs-heading)/1.2 var(--font-display); }
+.coll-fullset-tx p { margin: 0; font-size: var(--fs-meta); color: var(--muted); }
+.coll-fullset-track { height: 10px; }
+.coll-cat { margin-top: 18px; }
+.coll-cat-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.coll-cat-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: var(--chunk-track); }
+.coll-cat-name { flex: 1; margin: 0; font: 700 var(--fs-strong)/1.2 var(--font-display); }
+.coll-cat-count { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; }
+.coll-set-strip { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: var(--chunk-track); }
+.coll-set-strip.earned { background: rgba(21, 137, 106, .12); }
+.coll-set-strip p { margin: 0; font-size: var(--fs-meta); color: var(--muted); }
+.coll-set-strip.earned p { color: #137b5f; }
+.coll-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; }
+.coll-grid .coll-stamp { width: 100%; }
+
+/* The stamp moment (reuses the reward-popup .po-m- frame) */
+.cs-m-card { padding-top: 22px; }
+.cs-m-strip { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; padding: 22px 12px; border-radius: 18px; background: var(--chunk-track); }
+.cs-m-side { opacity: .4; }
+.cs-m-new { display: inline-flex; margin: 0 10px; transform: rotate(-6deg) scale(1.35); filter: drop-shadow(0 0 10px rgba(255, 201, 77, .55)); animation: cs-m-pop .4s cubic-bezier(.2, .8, .2, 1) .1s both; }
+.cs-m-new .coll-stamp-perf { transform: none; }
+.cs-m-new.cs-m-still { animation: none; }
+@keyframes cs-m-pop { from { opacity: 0; transform: rotate(-6deg) scale(.8); } }
+.cs-m-title { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: inherit; text-wrap: balance; }
+@media (prefers-reduced-motion: reduce) { .cs-m-new { animation: none; } }
