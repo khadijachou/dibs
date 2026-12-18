@@ -113,6 +113,8 @@ const EXCEPTIONS = {
   '.sv-wk-status b, .sv-ins-tx b': 'the This week status sentence and the Insights title: 16 px Poppins 700 (Dibs 2.0 part 9, between strong 15 and heading 18)',
   '.sv-wk-next-tx small': 'the Next up overline: 10.5 px Poppins 700 (Dibs 2.0 part 9, under the 12 label token)',
   '.cat-h1': 'the Catalog title: 28 px Poppins 700 (Dibs 2.0 part 15, above the 26 title token, this screen only)',
+  '.coll-card-title': 'the Collection card title: 20 px Poppins 700 (Dibs 2.0.2, no token between heading 18 and title 26, matches the monthly challenge card title)',
+  '.coll-sum-num b': 'the collection "{got}" headline figure: 40 px Poppins 800 (Dibs 2.0.2, the page headline figure, above the 32 display token, like .pt-num)',
   '.plan-title': 'the Plan goal title: 24 px Poppins 700 (Dibs 2.0 part 16, between heading 18 and title 26)',
   '.plan-meta span': 'the Region / Delivered box labels: 11.5 px (Dibs 2.0 part 16, under the 12 label token)',
   '.pt-label': 'the target card tag: 11 px Poppins 800 small caps (Dibs 2.0 part 16, under the 12 label token)',

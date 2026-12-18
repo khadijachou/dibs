@@ -18,6 +18,10 @@ import { fmtFiatValue } from '../lib/fiatValue.js'
 import { BADGES, GROUPS, getBadges, badgeById, badgeCounts, isMonthBadge, monthBadgeKey } from '../lib/badges.js'
 import { monthBadgeName } from '../lib/monthly.js'
 import { profileTiles } from './profileView.js'
+import Stamp from '../components/Stamp.jsx'
+import { buildCollection, previewStamps } from '../lib/collection.js'
+import { catalogBrands } from '../lib/brands.js'
+import { popularPicks, launchSeed } from '../lib/popularPicks.js'
 import { RANKS, XP } from '../lib/xp.js'
 import { useXp } from '../lib/useXp.js'
 import { levelToPlay, markBadges, newBadges, setLevelSeen } from '../lib/seen.js'
@@ -247,7 +251,8 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
           {!expanded && <ChunkyButton variant="secondary" className="bsee2" onClick={() => setExpanded(true)}>{t('badges_all', { total: counts.total })} ›</ChunkyButton>}
         </section>
 
-        {/* Collection (part 6b placeholder, kept out of the build): a slot here for the badge-set collection card. */}
+        {/* Collection (2.0.2): a stamp for every brand you get a card from. The whole card opens the collection page. */}
+        <CollectionCard />
 
         <section className="prof-settings2">
           <ChunkyCard className="set2">
@@ -279,6 +284,40 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
       {avatarOpen && <AvatarSheet address={walletAddress} onClose={() => setAvatarOpen(false)} />}
       {joinOpen && <JoinBoardsSheet onClose={() => setJoinOpen(false)} />}
     </>
+  )
+}
+
+// The Collection card (2.0.2): "Your collection", a row of five small stamps (got first, then saving, then not yet
+// from Popular), a mint progress track, one line, and the button to the collection page. Display only (the goal ledger,
+// the recorded badges, the live catalogue). With nothing got and no goal the stamps fade and the line invites a start.
+function CollectionCard() {
+  const { t, address, go } = useApp()
+  const catalog = catalogBrands()
+  const data = buildCollection({ goals: listGoals(address), catalog, badges: getBadges() })
+  const popularKeys = popularPicks(catalog, [], launchSeed()).map((b) => b.key)
+  const row = previewStamps(data.stamps, 5, popularKeys)
+  const pct = data.total > 0 ? Math.round((data.got / data.total) * 100) : 0
+  const saving = data.stamps.find((s) => s.state === 'saving')
+  const savingName = saving ? (saving.brand?.name || saving.key || '').replace(/ gift card$/i, '') : ''
+  const empty = data.got === 0 && !saving
+  const line = empty
+    ? `${t('coll_line')} ${t('coll_line_empty')}`
+    : `${t('coll_line')}${saving ? ` ${t('coll_line_saving', { brand: savingName })}` : ''}`
+  return (
+    <section className="prof-coll">
+      <ChunkyCard className="coll-card">
+        <div className="coll-card-head">
+          <b className="coll-card-title">{t('coll_title')}</b>
+          <span className="coll-card-count">{t('coll_count', { got: data.got, total: data.total })}</span>
+        </div>
+        <div className={`coll-card-row${empty ? ' faded' : ''}`}>
+          {row.map((s) => <Stamp key={s.key} stamp={s} size={48} />)}
+        </div>
+        <ProgressTrack className="coll-card-track" percent={pct} color="#15896A" />
+        <p className="coll-card-line">{line}</p>
+        <ChunkyButton variant="secondary" className="coll-card-see" onClick={() => go('collection')}>{t('coll_see')} ›</ChunkyButton>
+      </ChunkyCard>
+    </section>
   )
 }
 

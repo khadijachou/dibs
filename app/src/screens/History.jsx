@@ -27,12 +27,13 @@ const BADGE_ICON = {
 }
 const badgeKind = (type) => (type === 'deposit' ? 'dep' : type === 'purchase' ? 'card' : 'other')
 
-export default function History({ focus }) {
+export default function History({ focus, brand = null }) {
   const { t, lang, address, toast, go } = useApp()
   const sample = labSample() // Lab-only sample for the reward rows (null in every normal run)
-  // Home's "See all" opens History on Your cards; the update sheet opens it on the Rewards filter.
+  // Home's "See all" opens History on Your cards; the update sheet opens it on the Rewards filter; a collection stamp
+  // opens it on Your cards filtered to one brand.
   const cardsRef = useRef(null)
-  useEffect(() => { if (focus === 'cards') cardsRef.current?.scrollIntoView({ block: 'start' }) }, [focus])
+  useEffect(() => { if (focus === 'cards' || brand) cardsRef.current?.scrollIntoView({ block: 'start' }) }, [focus, brand])
   useEffect(() => { markDailyOpen({ k: 'history' }, listGoals(address)) }, [address]) // daily quest: Look at your History
   const [filter, setFilter] = useState(focus === 'rewards' ? 'rw' : 'all')
   const [openId, setOpenId] = useState(null) // one action row open at a time; a second tap closes it
@@ -42,7 +43,7 @@ export default function History({ focus }) {
   const realLog = useEarnLog(address)
   const log = sample?.log ?? realLog
   const goalById = new Map(goals.map((g) => [g.id, g]))
-  const cards = boughtGoals(goals).sort((a, b) => String(b.payment?.at || b.createdAt).localeCompare(String(a.payment?.at || a.createdAt)))
+  const cards = boughtGoals(goals).filter((g) => !brand || g.brandKey === brand).sort((a, b) => String(b.payment?.at || b.createdAt).localeCompare(String(a.payment?.at || a.createdAt)))
   const cardName = (c) => `${itemLabel(t, c)}${c.region ? ` · ${t(`region_${c.region}`)}` : ''}`
   const events = buildTimeline(goals, (g) => itemLabel(t, g), (s) => localName(t, s, { title: true }), cardName)
 

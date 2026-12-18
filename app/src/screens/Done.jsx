@@ -6,7 +6,7 @@ import { ChunkyButton, ChunkyCard } from '../components/chunky.jsx'
 import { Dib } from '../components/Dib.jsx'
 import { goalBrand } from './Home.jsx'
 import { goalVersion } from '../lib/version.js'
-import { getGoal, updateGoal, savedNim } from '../lib/goals.js'
+import { getGoal, updateGoal, savedNim, listGoals } from '../lib/goals.js'
 import { api } from '../lib/api.js'
 import { orderStage, pollMs } from '../lib/orderWait.js'
 import { config } from '../lib/config.js'
@@ -15,9 +15,12 @@ import { track } from '../lib/stats.js'
 import { txHash, shortHash } from '../lib/history.js'
 import { copyText } from '../lib/clipboard.js'
 import { fmtNim, fmtDate } from '../lib/format.js'
-import { brandGrad } from '../lib/brands.js'
+import { brandGrad, catalogBrands } from '../lib/brands.js'
+import { getBadges } from '../lib/badges.js'
+import { buildCollection, isFirstBrandCard, setBadgeEarnedBy, brandStamped, markBrandStamped } from '../lib/collection.js'
 import { playPop, playGoalDone, playTing, playClink } from '../lib/sound.js'
 import { enqueueMoment, playMomentVoice } from '../lib/dibMoments.js'
+import StampMoment from '../components/StampMoment.jsx'
 import DidYouKnow from '../components/DidYouKnow.jsx'
 import { giftOf, markSent as markGiftSent, sendSent, giftMessageError, giftCardValue, getEncKeys, deliverGift, markDelivered, sendDirectGift, deliverDirectGift, newGiftId, setGift, clearGift } from '../lib/gifts.js'
 import { getState as friendsState, userProfile } from '../lib/friends.js'
@@ -187,6 +190,30 @@ export default function Done({ goalId, mode, lab = null }) {
     const settle = setTimeout(() => setEnter(false), 2400)
     return () => clearTimeout(settle)
   }, [enter])
+
+  // The stamp moment (2.0.2): after the entrance finishes, the first card from a brand pops a "New stamp" card, once
+  // per brand (stored like the other moments). A 2nd or 3rd card from the same brand shows nothing. Never in a Lab
+  // preview of Done (a Lab button fires it instead). The code never reaches this: it is built from the collection data.
+  const [stampMoment, setStampMoment] = useState(null)
+  const stampFiredRef = useRef(false)
+  useEffect(() => {
+    if (lab || !goal || !final || stampFiredRef.current) return undefined
+    const brandKey = goal.brandKey
+    const goalsNow = listGoals(address)
+    if (!brandKey || !isFirstBrandCard(goalsNow, brandKey) || brandStamped(brandKey)) return undefined
+    stampFiredRef.current = true
+    const data = buildCollection({ goals: goalsNow, catalog: catalogBrands(), badges: getBadges() })
+    const mine = data.stamps.find((s) => s.key === brandKey)
+    if (!mine) return undefined
+    const neighbours = data.stamps.filter((s) => s.state === 'got' && s.key !== brandKey).slice(0, 2)
+    const name = (mine.brand?.name || goal.brandName || '').replace(/ gift card$/i, '')
+    const view = { stamp: mine, neighbours, got: data.got, total: data.total, badge: setBadgeEarnedBy(goalsNow, brandKey), brandName: name }
+    // After the entrance settles (2.4 s), so it never covers the code; under reduced motion a short wait after the code.
+    const id = setTimeout(() => { markBrandStamped(brandKey); setStampMoment(view) }, reduced ? 400 : 2500)
+    return () => clearTimeout(id)
+  }, [final]) // eslint-disable-line react-hooks/exhaustive-deps
+  const closeStamp = () => setStampMoment(null)
+  const seeStamp = () => { setStampMoment(null); go('collection') }
 
   // Send in Dibs: read the friend's gift-box keys (so the button knows if their Dibs can receive it), and, for a gift
   // already delivered, read whether they have opened it (the giver-only openedAt on their wishes map). Quiet on failure.
@@ -535,6 +562,7 @@ export default function Done({ goalId, mode, lab = null }) {
         </ChunkyButton>
       </div>
       {pickerOpen && <GiftPickerSheet goal={goal} onClose={() => setPickerOpen(false)} onTagged={onPickerTagged} />}
+      {stampMoment && <StampMoment {...stampMoment} onSee={seeStamp} onClose={closeStamp} />}
     </>
   )
 }

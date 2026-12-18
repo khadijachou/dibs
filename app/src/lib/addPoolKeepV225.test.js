@@ -58,7 +58,8 @@ test('pool logos are shown as sent and fall back to a letter tile', () => {
 // commit. Dibs 2.0.1 adds animal avatars (display and local choice only): the new avatars.js, the avatar read/write
 // helpers in looks.js and the avatar branch of gatherAvatar in friends.js are allowed too. Test files are ignored.
 const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
-const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js']
+// Dibs 2.0.2 adds the Collection (display only, derived from data already on the phone): the new collection.js is allowed.
+const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

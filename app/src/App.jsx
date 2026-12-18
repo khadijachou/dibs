@@ -40,6 +40,7 @@ import Insights from './screens/Insights.jsx'
 import History from './screens/History.jsx'
 import More from './screens/More.jsx'
 import Profile from './screens/Profile.jsx'
+import Collection from './screens/Collection.jsx'
 import Legal from './screens/Legal.jsx'
 import Faq from './screens/Faq.jsx'
 import Accounts, { AddPreference } from './screens/Accounts.jsx'
@@ -99,7 +100,7 @@ const hostLang = () => { try { const l = String(host.language() || '').slice(0, 
 const AppCtx = createContext(null)
 export const useApp = () => useContext(AppCtx)
 
-const SCREENS = { home: Home, catalog: Catalog, plan: Plan, goal: Goal, unlock: Unlock, redeem: Redeem, done: Done, stake: Stake, poolRewards: PoolRewards, insights: Insights, history: History, profile: Profile, more: More, browse: Catalog, legal: Legal, faq: Faq, accounts: Accounts, prefAdd: AddPreference, prefs: Preferences, friends: Friends, friendProfile: FriendProfile, wishlist: Wishlist, myLook: MyLook, boards: Boards, yearRecap: YearRecap }
+const SCREENS = { home: Home, catalog: Catalog, plan: Plan, goal: Goal, unlock: Unlock, redeem: Redeem, done: Done, stake: Stake, poolRewards: PoolRewards, insights: Insights, history: History, profile: Profile, collection: Collection, more: More, browse: Catalog, legal: Legal, faq: Faq, accounts: Accounts, prefAdd: AddPreference, prefs: Preferences, friends: Friends, friendProfile: FriendProfile, wishlist: Wishlist, myLook: MyLook, boards: Boards, yearRecap: YearRecap }
 
 // Back with nothing behind (after a reload, or a screen opened with reset): where each screen goes.
 // Goals (home) has no parent: back from there leaves the app.
@@ -117,6 +118,7 @@ function parentOf(route) {
   if (route.name === 'friends') return { name: 'profile', params: {} }
   if (route.name === 'friendProfile') return { name: 'friends', params: {} }
   if (route.name === 'wishlist') return { name: 'profile', params: {} }
+  if (route.name === 'collection') return { name: 'profile', params: {} }
   if (route.name === 'myLook') return { name: 'profile', params: {} }
   if (route.name === 'boards') return { name: 'profile', params: {} }
   if (route.name === 'plan') return { name: 'catalog', params: route.params?.changeFor ? { changeFor: route.params.changeFor } : {} }
