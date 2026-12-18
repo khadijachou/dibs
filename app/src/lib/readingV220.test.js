@@ -60,8 +60,10 @@ const LEGAL_KEYS = [
   ...['lead', '1h', '1b', '2h', '2b', '3h', '3b', '4h', '4b', '5h', '5b', '6h', '6b', '7h', '7b'].map((s) => `terms_${s}`),
   'legal_updated', 'legal_questions',
 ]
-// The hash of every Privacy/Terms string (en, fr, es) as they stood before part 20. Any wording change breaks this.
-const LEGAL_HASH = 'bc8998f4edf44b43ac271a1a9c3aa6249947c3395c6e6edfd0154d774f926e53'
+// The hash of every Privacy/Terms string (en, fr, es). Any wording change breaks this. Updated in Dibs 2.0.1:
+// privacy_8b1_c now says the shared avatar is an animal or your Nimiq Pay face (avatars can be animals), with
+// LEGAL_UPDATED bumped to 2026-12-18.
+const LEGAL_HASH = 'bd60b1ab378a323b89621315f9b033f902f0eb9b85fcaeb18b427e14747b6d47'
 
 test('part 20: the legal section strings are unchanged (display only)', () => {
   for (const k of LEGAL_KEYS) {

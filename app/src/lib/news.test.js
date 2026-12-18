@@ -55,19 +55,43 @@ test('every What’s new block uses a checked news_N, versions newest first', ()
   for (const b of timeline) assert.ok(keys.includes(b.key), `${b.key} is in the timeline but not in i18n.js`)
   const versions = timeline.filter((b) => b.v).map((b) => b.v)
   for (let i = 1; i < versions.length; i++) assert.ok(vNum(versions[i - 1]) > vNum(versions[i]), `${versions[i - 1]} before ${versions[i]}`)
-  // The 2.0 block (news_99) ships its What's new ahead of the version bump (the release step sets package.json to
-  // 2.0.0), so it leads the list while the app is still 1.11.8. The newest block at or below the app version is the
-  // app version. Once the version bumps, both still hold ("2.0.0" -> "2.0" = versions[0]).
-  assert.equal(versions[0], '2.0', 'the 2.0 block leads, ahead of the release bump')
+  // The 2.0.1 block (news_100) leads the list, dated and released with the version bump. The newest block at or below
+  // the app version is the app version ("2.0.1" has no trailing ".0" to strip).
+  assert.equal(versions[0], '2.0.1', 'the 2.0.1 block leads')
   const released = versions.find((v) => vNum(v) <= vNum(pkg.version))
   assert.equal(released, pkg.version.replace(/\.0$/, ''), 'the newest released block is the app version')
 })
 
-test('v2.0 (news_99) is the newest block, dated 2026-12-15, a hero sheet with its own title and Dib line, three rows, one item naming the look, Dib and the monthly challenge', () => {
+test('v2.0.1 (news_100) is the newest block, dated 2026-12-18, a two-row sheet (avatars, small-screen fit), not big, one list item in en, fr and es', () => {
+  const b = entry('news_100')
+  assert.equal(b.v, '2.0.1')
+  assert.equal(b.date, '2026-12-18')
+  assert.equal(newer('2.0.1'), undefined) // nothing newer than the 2.0.1 block
+  assert.equal(older('2.0.1'), '2.0')
+  assert.ok(!b.big, 'not big: the one-time sheet shows it, no More dot of its own')
+  assert.ok(!b.sum)
+  assert.equal(b.sheet.length, 2)
+  assert.deepEqual(b.sheet.map((r) => r.icon), ['users', 'sparkle'])
+  assert.deepEqual(b.sheet.map((r) => r.go || null), ['profile', null])
+  for (const key of b.sheet.flatMap((r) => [r.title, r.line])) {
+    for (const l of ['en', 'fr', 'es']) {
+      const s = T[l](key)
+      assert.ok(s && s !== key, `${key} ${l} exists`)
+      assert.ok(!s.replace(/Dibs!/g, '').includes('!') && !s.includes('—'), `${key} ${l} no em dash / "!"`)
+    }
+  }
+  for (const l of ['en', 'fr', 'es']) {
+    const list = items(T[l]('news_100'))
+    assert.equal(list.length, 1, `news_100 ${l}`)
+    for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_100 ${l}`)
+  }
+})
+
+test('v2.0 (news_99) sits just below 2.0.1, dated 2026-12-15, a hero sheet with its own title and Dib line, three rows, one item naming the look, Dib and the monthly challenge', () => {
   const b = entry('news_99')
   assert.equal(b.v, '2.0')
   assert.equal(b.date, '2026-12-15')
-  assert.equal(newer('2.0'), undefined) // nothing newer than the 2.0 block
+  assert.equal(newer('2.0'), '2.0.1') // the 2.0.1 block now leads
   assert.equal(older('2.0'), '1.11.8')
   assert.ok(!b.big, 'not big: the one-time sheet shows it, no More dot of its own')
   assert.ok(!b.sum)
@@ -692,7 +716,7 @@ test('v1.2.11 (news_38) comes right after 1.3, then 1.2.10, dated 2026-11-15, no
 test('v1.10 (news_86) dated 2026-12-04, newer than 1.9.7, a three-row sheet, one item in en, fr and es', () => {
   const b = entry('news_86')
   assert.ok(vNum('1.10') > vNum('1.9.7'))
-  assert.equal(NEWS[13].key, 'news_86') // the fourteenth entry now (2.0, 1.11.8, 1.11.7, 1.11.6, 1.11.5, 1.11.4, 1.11.3, 1.11.2, 1.11.1, 1.11, 1.10.3, 1.10.2 and 1.10.1 sit above it)
+  assert.equal(NEWS[14].key, 'news_86') // the fifteenth entry now (2.0.1, 2.0, 1.11.8, 1.11.7, 1.11.6, 1.11.5, 1.11.4, 1.11.3, 1.11.2, 1.11.1, 1.11, 1.10.3, 1.10.2 and 1.10.1 sit above it)
   assert.equal(b.v, '1.10')
   assert.equal(b.date, '2026-12-04')
   assert.ok(Array.isArray(b.sheet) && b.sheet.length === 3, 'the 1.10 big-update sheet, three rows')
@@ -709,7 +733,7 @@ test('v1.10 (news_86) dated 2026-12-04, newer than 1.9.7, a three-row sheet, one
 test('v1.10.1 (news_87) dated 2026-12-05, newer than 1.10, not big, no sum, no sheet, one item in en, fr and es', () => {
   const b = entry('news_87')
   assert.ok(vNum('1.10.1') > vNum('1.10'))
-  assert.equal(NEWS[12].key, 'news_87') // the thirteenth entry now (2.0, 1.11.8, 1.11.7, 1.11.6, 1.11.5, 1.11.4, 1.11.3, 1.11.2, 1.11.1, 1.11, 1.10.3 and 1.10.2 sit above it)
+  assert.equal(NEWS[13].key, 'news_87') // the fourteenth entry now (2.0.1, 2.0, 1.11.8, 1.11.7, 1.11.6, 1.11.5, 1.11.4, 1.11.3, 1.11.2, 1.11.1, 1.11, 1.10.3 and 1.10.2 sit above it)
   assert.equal(b.v, '1.10.1')
   assert.equal(b.date, '2026-12-05')
   assert.ok(!b.big, 'a display-only patch lights no More dot of its own')
@@ -1485,9 +1509,14 @@ test('v1.3 (news_39) comes right after 1.3.1, then 1.2.11, dated 2026-11-20, big
 
 // The big-update sheet (components/WhatsNewSheet.jsx) is driven by a release's optional `sheet` field (lib/news.js).
 // This is the one place that counts them, so it is position-independent: it lists which releases carry a sheet, by version.
-test('exactly seventeen releases carry a sheet: 2.0, 1.11.1, 1.11, 1.10, 1.9.2, 1.9, 1.8.4, 1.8, 1.7.7, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7, 1.6, 1.4 and 1.3', () => {
+test('exactly eighteen releases carry a sheet: 2.0.1, 2.0, 1.11.1, 1.11, 1.10, 1.9.2, 1.9, 1.8.4, 1.8, 1.7.7, 1.7.4, 1.7.3, 1.7.2, 1.7.1, 1.7, 1.6, 1.4 and 1.3', () => {
   const withSheet = NEWS.filter((b) => 'sheet' in b)
-  assert.deepEqual(withSheet.map((b) => b.v), ['2.0', '1.11.1', '1.11', '1.10', '1.9.2', '1.9', '1.8.4', '1.8', '1.7.7', '1.7.4', '1.7.3', '1.7.2', '1.7.1', '1.7', '1.6', '1.4', '1.3'])
+  assert.deepEqual(withSheet.map((b) => b.v), ['2.0.1', '2.0', '1.11.1', '1.11', '1.10', '1.9.2', '1.9', '1.8.4', '1.8', '1.7.7', '1.7.4', '1.7.3', '1.7.2', '1.7.1', '1.7', '1.6', '1.4', '1.3'])
+  // 2.0.1 (news_100) is a two-row sheet: Pick your avatar to Profile, then the small-screen fit with no link.
+  const s201 = withSheet.find((b) => b.v === '2.0.1')
+  assert.equal(s201.sheet.length, 2)
+  assert.deepEqual(s201.sheet.map((r) => r.icon), ['users', 'sparkle'])
+  assert.deepEqual(s201.sheet.map((r) => r.go || null), ['profile', null])
   // 2.0 (news_99) is a hero sheet: three rows (a look row with no link, Meet Dib to Home, the monthly challenge to Profile).
   const s20 = withSheet.find((b) => b.v === '2.0')
   assert.equal(s20.hero, true)
@@ -1543,7 +1572,7 @@ test('exactly seventeen releases carry a sheet: 2.0, 1.11.1, 1.11, 1.10, 1.9.2, 
   assert.equal(s17.sheet.length, 1)
   assert.deepEqual(s17.sheet.map((r) => r.icon), ['chart'])
   assert.deepEqual(s17.sheet.map((r) => r.go || null), ['profile'])
-  for (const b of withSheet.filter((x) => x.v !== '1.11.1' && x.v !== '1.11' && x.v !== '1.9.2' && x.v !== '1.9' && x.v !== '1.8.4' && x.v !== '1.8' && x.v !== '1.7' && x.v !== '1.7.1' && x.v !== '1.7.2' && x.v !== '1.7.3' && x.v !== '1.7.4' && x.v !== '1.7.7')) assert.equal(b.sheet.length, 3)
+  for (const b of withSheet.filter((x) => x.v !== '2.0.1' && x.v !== '1.11.1' && x.v !== '1.11' && x.v !== '1.9.2' && x.v !== '1.9' && x.v !== '1.8.4' && x.v !== '1.8' && x.v !== '1.7' && x.v !== '1.7.1' && x.v !== '1.7.2' && x.v !== '1.7.3' && x.v !== '1.7.4' && x.v !== '1.7.7')) assert.equal(b.sheet.length, 3)
   const s16 = withSheet.find((b) => b.v === '1.6')
   assert.deepEqual(s16.sheet.map((r) => r.icon), ['bag', 'bulb', 'shield'])
   assert.deepEqual(s16.sheet.map((r) => r.go || null), ['catalog', 'stake', null])
