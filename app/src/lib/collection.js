@@ -129,10 +129,35 @@ export function markBrandStamped(key, store = local()) {
   try { const m = readStamped(store); m[key] = 1; store.setItem(STAMPED_KEY, JSON.stringify(m)) } catch { /* private mode */ }
 }
 
+// One-time migration on the first run of 2.0.2: every brand that already has a redeemed card is marked stamped, so an
+// existing user never gets a pop-up for a card they got before the update. Guarded by a stored flag, so it runs once;
+// their stamps still show as got on the page. Call it at launch, before any new card can be received.
+export const MIGRATED_KEY = 'dibs.collection.migrated'
+export function migrateStampedOnce(goals = [], store = local()) {
+  if (!store) return
+  try {
+    if (store.getItem(MIGRATED_KEY)) return
+    const m = readStamped(store)
+    for (const g of goals) if (isRedeemed(g) && g.brandKey) m[g.brandKey] = 1
+    store.setItem(STAMPED_KEY, JSON.stringify(m))
+    store.setItem(MIGRATED_KEY, '1')
+  } catch { /* private mode: nothing to migrate */ }
+}
+
 // At the moment a card is received: is this the first redeemed card from its brand? (The goal is already 'redeemed'.)
 export function isFirstBrandCard(goals, brandKey) {
   if (!brandKey) return false
   return goals.filter((g) => g.brandKey === brandKey && isRedeemed(g)).length === 1
+}
+
+// The one decision for the Done stamp moment: fire only when the card is received for the first time. Not in details
+// mode (opened from History), only when the first-show entrance actually ran for this goal (firstShow, the wasShown
+// gate, false on a reopen), only on the first card from its brand, and only if that brand was never stamped (a 2nd
+// card, an old card migrated at launch, or one already shown never fires).
+export function shouldFireStampMoment({ goals = [], brandKey, mode, firstShow } = {}, store = local()) {
+  if (mode === 'details' || !firstShow) return false
+  if (!brandKey || !isFirstBrandCard(goals, brandKey) || brandStamped(brandKey, store)) return false
+  return true
 }
 
 // The set badge this card earned, or null: the per-category badge, when this is the first redeemed card in its chip.

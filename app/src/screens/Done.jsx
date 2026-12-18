@@ -17,7 +17,7 @@ import { copyText } from '../lib/clipboard.js'
 import { fmtNim, fmtDate } from '../lib/format.js'
 import { brandGrad, catalogBrands } from '../lib/brands.js'
 import { getBadges } from '../lib/badges.js'
-import { buildCollection, isFirstBrandCard, setBadgeEarnedBy, brandStamped, markBrandStamped } from '../lib/collection.js'
+import { buildCollection, shouldFireStampMoment, setBadgeEarnedBy, markBrandStamped } from '../lib/collection.js'
 import { playPop, playGoalDone, playTing, playClink } from '../lib/sound.js'
 import { enqueueMoment, playMomentVoice } from '../lib/dibMoments.js'
 import StampMoment from '../components/StampMoment.jsx'
@@ -54,6 +54,10 @@ const prefersReduced = () => { try { return Boolean(window.matchMedia?.('(prefer
 const SHOWN_KEY = (id) => `dibs.done.shown.${id}`
 const wasShown = (id) => { try { return sessionStorage.getItem(SHOWN_KEY(id)) === '1' } catch { return false } }
 const markShown = (id) => { try { sessionStorage.setItem(SHOWN_KEY(id), '1') } catch { /* display only */ } }
+// Whether the first-show entrance ran for a goal this session, captured once before the entrance marks it (so a reopen
+// reads false). Kept in a module map so StrictMode's dev remount, which re-reads the now-marked flag, still sees it.
+const firstShowSeen = new Map()
+const didFirstShow = (id) => { if (!firstShowSeen.has(id)) firstShowSeen.set(id, !wasShown(id)); return firstShowSeen.get(id) }
 
 // Decorative confetti around the stamp: coral, mint, butter dots and squares. aria-hidden.
 const CONFETTI = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
@@ -163,6 +167,8 @@ export default function Done({ goalId, mode, lab = null }) {
   // Display-only entrance: first time the code (or the manual screen) is shown for this goal, this session.
   const reduced = prefersReduced()
   const final = config.redeemMode !== 'api' || Boolean(red)
+  // Capture, during render (before the entrance effect marks it), whether this is the first show for this goal.
+  const firstShow = goal ? didFirstShow(goalId) : false
   const [enter, setEnter] = useState(false)
   const [revealN, setRevealN] = useState(0)
   const [refOpen, setRefOpen] = useState(false)
@@ -200,7 +206,7 @@ export default function Done({ goalId, mode, lab = null }) {
     if (lab || !goal || !final || stampFiredRef.current) return undefined
     const brandKey = goal.brandKey
     const goalsNow = listGoals(address)
-    if (!brandKey || !isFirstBrandCard(goalsNow, brandKey) || brandStamped(brandKey)) return undefined
+    if (!shouldFireStampMoment({ goals: goalsNow, brandKey, mode, firstShow })) return undefined
     stampFiredRef.current = true
     const data = buildCollection({ goals: goalsNow, catalog: catalogBrands(), badges: getBadges() })
     const mine = data.stamps.find((s) => s.key === brandKey)

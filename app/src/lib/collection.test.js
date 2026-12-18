@@ -2,7 +2,14 @@
 // brand that left the catalogue, sort order, Full Set progress, and the first-card-from-a-brand detection.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildCollection, previewStamps, isFirstBrandCard, setBadgeEarnedBy, GOLD_AT } from './collection.js'
+import { buildCollection, previewStamps, isFirstBrandCard, setBadgeEarnedBy, GOLD_AT,
+  shouldFireStampMoment, migrateStampedOnce, brandStamped, markBrandStamped } from './collection.js'
+
+// A tiny in-memory store standing in for localStorage (the stamp/migration helpers take a store).
+function makeStore(init = {}) {
+  const m = new Map(Object.entries(init))
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }
+}
 
 // Minimal goal shapes: the fields collection.js reads (brandKey, status, deposits, targetNim, payment).
 const redeemed = (key, at = '2026-05-01T00:00:00.000Z') =>
@@ -111,6 +118,36 @@ test('set badge earned by a card: only the first card in its category', () => {
   assert.equal(setBadgeEarnedBy([redeemed('disney')], 'disney'), 'movie')
   // steam is a game card but xbox was already redeemed in games → no new set badge.
   assert.equal(setBadgeEarnedBy([redeemed('xbox'), redeemed('steam')], 'steam'), null)
+})
+
+test('stamp moment fires only on a brand-new card, received for the first time', () => {
+  // Details mode (opened from History) never fires.
+  assert.equal(shouldFireStampMoment({ goals: [redeemed('xbox')], brandKey: 'xbox', mode: 'details', firstShow: true }, makeStore()), false)
+  // A reopen (the first-show entrance did not run) never fires.
+  assert.equal(shouldFireStampMoment({ goals: [redeemed('xbox')], brandKey: 'xbox', mode: undefined, firstShow: false }, makeStore()), false)
+  // A first card received now fires, then never again once the brand is stamped.
+  const store = makeStore()
+  assert.equal(shouldFireStampMoment({ goals: [redeemed('xbox')], brandKey: 'xbox', mode: undefined, firstShow: true }, store), true)
+  markBrandStamped('xbox', store)
+  assert.equal(shouldFireStampMoment({ goals: [redeemed('xbox')], brandKey: 'xbox', mode: undefined, firstShow: true }, store), false)
+  // A 2nd card from the same brand never fires (not the first card from its brand).
+  assert.equal(shouldFireStampMoment({ goals: [redeemed('steam'), redeemed('steam')], brandKey: 'steam', mode: undefined, firstShow: true }, makeStore()), false)
+})
+
+test('migration: brands redeemed before the update are pre-stamped and never fire; runs once', () => {
+  const store = makeStore()
+  const goals = [redeemed('steam'), redeemed('xbox')]
+  migrateStampedOnce(goals, store)
+  assert.equal(brandStamped('steam', store), true)
+  assert.equal(brandStamped('xbox', store), true)
+  // An old (pre-update) card never pops.
+  assert.equal(shouldFireStampMoment({ goals, brandKey: 'steam', mode: undefined, firstShow: true }, store), false)
+  // A genuinely new card received after the migration still fires.
+  const after = [...goals, redeemed('netflix')]
+  assert.equal(shouldFireStampMoment({ goals: after, brandKey: 'netflix', mode: undefined, firstShow: true }, store), true)
+  // Runs once: a second call does not retro-stamp a brand got after the flag was set.
+  migrateStampedOnce(after, store)
+  assert.equal(brandStamped('netflix', store), false)
 })
 
 test('previewStamps: got first, then saving, then not yet, capped', () => {

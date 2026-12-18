@@ -19,6 +19,7 @@ import { markNewsSeen } from './lib/newsSeen.js'
 import { catalogFromServer, loadCatalog } from './lib/catalog.js'
 import { migratePrefs, prunePrefs } from './lib/prefs.js'
 import { catalogBrands } from './lib/brands.js'
+import { migrateStampedOnce } from './lib/collection.js'
 import { readSimulateParam } from './lib/errors.js'
 import { startThemeAuto } from './lib/theme.js'
 import { restoreY, withScroll } from './lib/scrollMemory.js'
@@ -336,6 +337,7 @@ export default function App() {
       const addr = (funded[0] || accounts[0]).address
       moveGoalsOnce(localStorage, addr, Date.now()) // v1.2.9: one-time move of the old per-address keys into dibs.goals
       initBurst(listGoals(addr), (g) => progress(g) >= 1) // first run of this version: no burst for goals already full
+      migrateStampedOnce(listGoals(addr)) // 2.0.2: brands already got are marked stamped, so no pop-up for old cards
       setAddress(addr)
       refreshBalance(addr)
       await loadCatalog()
