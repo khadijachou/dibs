@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { letterFor, isImageDataUrl } from '../lib/friendAvatar.js'
+import { isAvatarKey, avatarEntry, animalSrc } from '../lib/avatars.js'
 
 // A rank frame (lib/looks.js FRAMES) drawn as a ring around the avatar, never over it: the .lk-frame box is grown past
 // the avatar (CSS), and the hexagon/rect is drawn near that grown box's edge (small `base` inset), so it clears the
@@ -105,6 +106,36 @@ export function Avatar({ address, seed, size = 56, className = '', fallback = nu
     <span className={`avatar ${className}`} style={{ width: size, height: size }} aria-hidden="true">
       {url ? <img src={url} alt="" width={size} height={size} /> : <i className="avatar-ph" />}
       {frame && <FrameRing frame={frame} shape="hex" />}
+    </span>
+  )
+}
+
+// Dibs 2.0.1: the user's OWN avatar, used everywhere the user's own face shows (Profile, My look, the name step, the
+// view-as-a-friend preview). An animal sits on its round tint tile (the webp at 86 %, object-fit contain); 'nimiq' or
+// an unknown key falls through to the identicon Avatar draws today (so the wallet face is never redrawn). A frame
+// (FrameRing, hexagon) wraps either. `choice` is the stored key (lib/avatars.js getAvatar); `address` feeds the
+// identicon for 'nimiq'.
+export function AnimalAvatar({ choice, address, size = 56, className = '', frame = null, fallback = null }) {
+  const key = isAvatarKey(choice) ? choice : 'nimiq'
+  if (key === 'nimiq') return <Avatar address={address} size={size} className={className} frame={frame} fallback={fallback} />
+  return (
+    <span className={`avatar animal-av tile-${avatarEntry(key).tile} ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+      <img className="animal-av-img" src={animalSrc(key)} alt="" />
+      {frame && <FrameRing frame={frame} shape="hex" />}
+    </span>
+  )
+}
+
+// One avatar on its tile for the pickers (the name step row, the "Your avatar" sheet and My look): a chunky rounded
+// tile (shape 'round' for the sheet's top-block preview) showing the animal webp, or the Nimiq identicon at 82 % on the
+// track tile. Presentational only: the caller owns the button, the selection ring and the radio semantics.
+export function AvatarTile({ choice, address, size = 52, shape = 'chunky', className = '' }) {
+  const key = isAvatarKey(choice) ? choice : 'nimiq'
+  return (
+    <span className={`av-tile av-tile-${shape} tile-${avatarEntry(key).tile} ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+      {key === 'nimiq'
+        ? <Avatar address={address} size={Math.round(size * 0.82)} className="av-tile-idc" />
+        : <img className="av-tile-img" src={animalSrc(key)} alt="" />}
     </span>
   )
 }

@@ -73,7 +73,7 @@ function ReleaseRing({ share, due = false }) {
   return (
     <span className={`rel-ring${due ? ' due' : ''}`} aria-hidden="true">
       <svg width="40" height="40" viewBox="0 0 40 40">
-        <circle cx="20" cy="20" r={RING_R} fill="none" stroke="#35323f" strokeWidth="5" />
+        <circle className="ring-track" cx="20" cy="20" r={RING_R} fill="none" strokeWidth="5" />
         <circle className="rel-arc" cx="20" cy="20" r={RING_R} fill="none" stroke={due ? '#15896A' : '#E8482A'} strokeWidth="5" strokeLinecap="round"
           strokeDasharray={RING_C.toFixed(2)} strokeDashoffset={(RING_C * (1 - value)).toFixed(2)} transform="rotate(-90 20 20)" />
       </svg>

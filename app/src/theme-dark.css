@@ -93,7 +93,7 @@ input.email, textarea.invoice { background: var(--card); color: var(--cream); bo
 .ferr { color: var(--red); } .ferr::before { background: var(--red); }
 
 /* Rings: a darker track everywhere */
-svg circle:first-child[stroke="#e6dccf"], svg circle:first-child[stroke="#35323f"] { stroke: #2f2c38; }
+svg circle:first-child[stroke="#e6dccf"] { stroke: #2f2c38; }
 
 /* Motion: all transform and opacity, nothing animates on reduced motion */
 .screen { animation: screen-in .32s cubic-bezier(.2, .8, .2, 1); }
@@ -837,7 +837,7 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .m2-row:active { opacity: .6; }
 .m2-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .m2-tx b { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }
-.m2-tx small { margin-top: 1px; font-size: 12.5px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m2-tx small { margin-top: 1px; font-size: 12.5px; line-height: 1.3; color: var(--muted); }
 .m2-row > .chev { flex: 0 0 auto; display: grid; place-items: center; color: var(--muted); }
 
 /* The icon tile: 38 px, a solid 2 px bottom edge, per-tone colours. */
@@ -972,7 +972,7 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .gtile-pill { font: 700 11px var(--font-display); letter-spacing: .04em; padding: 4px 8px; border-radius: 999px; background: rgba(0, 0, 0, .35); color: #fff; white-space: nowrap; }
 .gtile-bot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gtile-bot b { font: 700 var(--fs-body)/1.25 var(--font-display); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gtile-bot span { font: 500 var(--fs-label) var(--font-body); color: rgba(255, 255, 255, .82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gtile-bot span { font: 500 var(--fs-label) var(--font-body); color: rgba(255, 255, 255, .82); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .gtile.big { flex: 0 0 236px; min-height: 148px; padding: 14px; scroll-snap-align: start; }
 .gtile.big .blogo { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
 .gtile.big .blogo.letter { font-size: 20px; }
@@ -1381,7 +1381,7 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .prof-id2-body { position: relative; z-index: 1; margin-top: 64px; padding: 0 18px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .prof-id2 .prof-id2-av { margin-top: -48px; border-radius: 50%; box-shadow: 0 0 0 4px var(--card); }
 .prof-id2-name { margin-top: 12px; font: 700 var(--fs-title)/1.1 var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
-.prof-id2-rank { margin-top: 10px; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 5px 8px 5px 12px;
+.prof-id2-rank { margin-top: 10px; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; padding: 5px 8px 5px 12px;
   border: 2px solid var(--chunk-edge); border-radius: 999px; background: var(--card); color: var(--cream); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
 .prof-id2-rank svg { color: var(--muted); }
 .prof-id2-since { margin-top: 8px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); overflow-wrap: anywhere; }
@@ -1476,8 +1476,8 @@ button.chunk-card.q3 { cursor: pointer; }
 .set2-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; text-align: left; color: var(--cream); font: inherit; cursor: pointer; }
 .set2-row + .set2-row { border-top: 2px solid var(--chunk-track); }
 .set2-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.set2-mid b { font: 600 var(--fs-strong) var(--font-display); color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.set2-mid small { font: 400 var(--fs-meta)/1.3 var(--font-body); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set2-mid b { font: 600 var(--fs-strong) var(--font-display); color: var(--cream); }
+.set2-mid small { font: 400 var(--fs-meta)/1.3 var(--font-body); color: var(--muted); }
 .set2-chev { color: var(--muted); display: flex; flex: 0 0 auto; }
 
 /* Year row, empty block and join-boards card, restyled as chunky cards (same places and conditions). */
@@ -2043,7 +2043,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 /* Dibs 2.0 part 22: the best-week tile is butter and the longest-run tile mint, each a solid card with a 3 px edge. */
 .best-tile { flex: 1 1 0; min-width: 0; border: 1px solid transparent; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
 .best-tile .best-ic { font-size: var(--fs-heading); line-height: 1; display: inline-flex; align-items: center; height: calc(var(--fs-heading) * 1.1); }
-.best-tile b { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.best-tile b { font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
 .best-tile span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--muted); }
 .best-tile.star { background: rgba(255, 201, 77, .1); border-color: rgba(255, 201, 77, .35); box-shadow: 0 3px 0 rgba(255, 201, 77, .25); }
 .best-tile.star .best-ic { color: var(--butter); }
@@ -2121,7 +2121,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .addn-sum { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .addn-sum-logo .blogo { width: 42px; height: 42px; border-radius: 12px; border: 2px solid var(--chunk-edge); }
 .addn-sum-tx { flex: 1; min-width: 0; }
-.addn-sum-title { font: 700 16px/1.25 var(--font-display); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.addn-sum-title { font: 700 16px/1.25 var(--font-display); color: var(--cream); min-width: 0; overflow-wrap: anywhere; }
 .addn-sum-sub { margin-top: 2px; font-size: var(--fs-meta); line-height: var(--lh-meta); color: var(--muted); }
 
 .addn-amt { padding: 16px; }
@@ -2171,7 +2171,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .pool-fallback.pf3 { background: #e8482a; } .pool-fallback.pf4 { background: #6b6676; }
 .pool-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pool-over { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); text-transform: uppercase; letter-spacing: .04em; }
-.pool-name { color: var(--cream); font: 700 16px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pool-name { color: var(--cream); font: 700 16px/1.2 var(--font-display); min-width: 0; overflow-wrap: anywhere; }
 .pool-sub { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
 .pool-fee { flex: none; align-self: center; padding: 3px 8px; border-radius: 10px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.4 var(--font-display); white-space: nowrap; }
 .chunk-btn.pool-change { width: auto; flex: none; padding: 0 12px; }
@@ -2592,6 +2592,8 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .lk-gb-row { margin-top: 14px; display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; color: var(--cream); font: inherit; cursor: pointer; }
 .lk-gb-row:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
 .lk-gb-row .frd-row-mid { flex: 1; min-width: 0; }
+/* My look "Gift banners" subtitle wraps to 2 lines instead of clipping (longest in fr/es). */
+.lk-gb-row .frd-row-mid small { white-space: normal; overflow: visible; text-overflow: clip; }
 .lk-gb-row .chev { color: var(--muted); flex: none; display: inline-flex; }
 @media (prefers-reduced-motion: reduce) { .lk-gb-row:active { transform: none; } }
 .lk-reset { margin-top: 14px; }
@@ -2696,7 +2698,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .ob2-progress { flex: 1; height: 14px; border-radius: 99px; background: #2b2934; overflow: hidden; }
 .ob2-fill { display: block; height: 100%; border-radius: 99px; background: var(--gold); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .28), inset 0 -4px 0 rgba(0, 0, 0, .22);
   transition: width .6s cubic-bezier(.2, 1, .4, 1); }
-.ob2-skip { flex: 0 0 auto; }
+.ob2-skip { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; }
 .ob2-back.ph { width: 36px; flex: 0 0 36px; }
 
 /* The screen slides in: next from the right, back from the left (reduced motion: a cross-fade). */
@@ -2763,7 +2765,7 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 /* Screen 1: language chooser (top right) and the winner line under the button. */
 .ob2-top1 { display: flex; justify-content: flex-end; }
 .ob2-lang { position: relative; }
-.ob2-lang-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+.ob2-lang-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; background: var(--card); border: 1px solid var(--line); border-radius: 999px;
   padding: 6px 10px; color: var(--cream); font: 600 var(--fs-strong)/1 var(--font-body); cursor: pointer; }
 .ob2-lang-btn .chev { color: var(--muted); }
 .ob2-lang-pop { position: absolute; right: 0; top: calc(100% + 6px); min-width: 164px; background: var(--card); border: 1px solid var(--line);
@@ -3155,3 +3157,71 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .rv-ticket .rv-copy-acts { margin-top: 2px; }
 /* Lab: the two milestone pops previewed inline, spaced for Dib's overhang. */
 .p27-mile { display: flex; flex-direction: column; gap: 30px; margin-top: 28px; }
+
+/* Dibs 2.0.1: animal avatars (lib/avatars.js, components/Avatar.jsx + AvatarParts.jsx). Display and local choice only.
+   The animal tint tiles are literal and identical in both themes (they hold up on the dark ground); only the Nimiq
+   track tile follows var(--chunk-track). Light mode overrides a couple of fills in theme-light.css. */
+.tile-mint { background: #DDF2EA; }
+.tile-coral { background: #FFE3D8; }
+.tile-butter { background: #FFF1CC; }
+.tile-track { background: var(--chunk-track); }
+
+/* The user's own avatar: an animal on its round tile (the identicon keeps Avatar's own look for 'nimiq'). */
+.animal-av { border-radius: 50%; }
+.animal-av .animal-av-img { width: 86%; height: 86%; object-fit: contain; filter: none; }
+
+/* One avatar on its tile in the pickers: a round swatch (sheet top-block) or a chunky one (grids and the name row). */
+.av-tile { position: relative; display: grid; place-items: center; overflow: hidden; }
+.av-tile-round { border-radius: 50%; }
+.av-tile-chunky { border-radius: 14px; }
+.av-tile .av-tile-img { display: block; width: 82%; height: 82%; object-fit: contain; filter: none; }
+
+/* The coral check badge on a selected picker tile (sheet grid and My look), like .lk-check. */
+.av-check { position: absolute; right: -8px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #E8482A; color: #fff; font-size: var(--fs-label); line-height: 1; display: grid; place-items: center; border: 2px solid var(--card); box-shadow: 0 2px 0 #B02A10; }
+
+/* Name step (onboarding screen 4): the label and a horizontal scroll row of the 16 tiles. */
+.av-row-wrap { align-self: stretch; display: flex; flex-direction: column; gap: 8px; margin: 0 0 2px; }
+.av-row-label { font: 700 var(--fs-meta)/1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 2px; }
+.av-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+.av-row::-webkit-scrollbar { display: none; }
+.av-rtile { position: relative; flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 15px; }
+.av-rtile .av-tile { box-shadow: 0 3px 0 var(--chunk-edge); }
+.av-rtile.on .av-tile { box-shadow: 0 0 0 3px #E8482A, 0 3px 0 #B02A10; }
+.av-rtile .av-check { display: none; } /* the row shows selection as a ring, not a badge */
+.av-rtile:focus-visible { outline: 2px solid #E8482A; outline-offset: 3px; }
+
+/* "Your avatar" sheet (from Profile). */
+.av-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.av-sheet-title { margin: 0; font: 800 var(--fs-heading)/1.1 var(--font-display); color: var(--cream); }
+.av-surprise { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 0; border-radius: 14px; background: #E8482A; color: #fff6ec; font: 700 var(--fs-body)/1 var(--font-display); box-shadow: 0 3px 0 #B02A10; cursor: pointer; }
+.av-surprise svg { stroke: currentColor; }
+.av-sheet-hero { display: flex; align-items: center; gap: 14px; }
+.av-sheet-hero-av { flex: 0 0 auto; }
+.av-sheet-hero-tx { flex: 1; min-width: 0; }
+.av-sheet-name { display: block; font: 800 22px/1.15 var(--font-display); color: var(--cream); }
+.av-sheet-story { margin: 3px 0 0; font: 500 var(--fs-meta)/1.45 var(--font-body); color: var(--muted); }
+.av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; overflow: visible; }
+.av-gtile { position: relative; display: grid; place-items: center; padding: 8px; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); cursor: pointer; color: inherit; }
+.av-gtile.on { background: rgba(232, 72, 42, .12); border-color: #E8482A; box-shadow: 0 4px 0 #E8482A; }
+.av-gtile:focus-visible { outline: 2px solid #E8482A; outline-offset: 2px; }
+.av-note { margin: 2px 0 0; font: 400 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); }
+.av-soon { display: flex; align-items: center; gap: 6px; margin: 0; font: 400 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); }
+.av-soon svg { flex: none; stroke: currentColor; color: #E8482A; }
+/* The Save bar is pinned to the bottom of the scrolling sheet; the grid scrolls behind it. The negative margins pull it
+   over the sheet's own side and bottom padding, which the bar then re-adds (safe area included). */
+.av-save-bar { position: sticky; bottom: 0; z-index: 2; margin: 6px -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background: #1c1a23; }
+
+/* My look > Avatar: the 16 tiles with names, one pick saved at once. */
+.av-section { margin-top: 14px; }
+.av-mygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; overflow: visible; }
+.av-mtile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 6px 10px; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); cursor: pointer; color: inherit; }
+.av-mtile.on { background: rgba(232, 72, 42, .12); border-color: #E8482A; box-shadow: 0 4px 0 #E8482A; }
+.av-mtile:focus-visible { outline: 2px solid #E8482A; outline-offset: 2px; }
+.av-pick-name { font: 700 var(--fs-body)/1.1 var(--font-display); text-align: center; color: var(--cream); overflow-wrap: anywhere; }
+
+/* Profile identity card: the avatar is a button that opens the sheet, with a coral pencil badge (card-colour ring). */
+.prof-id2-avbtn { position: relative; margin-top: -48px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; display: block; -webkit-tap-highlight-color: transparent; }
+.prof-id2 .prof-id2-avbtn .prof-id2-av { margin-top: 0; }
+.prof-id2-avbtn:focus-visible { outline: 2px solid #E8482A; outline-offset: 4px; }
+.prof-id2-pencil { position: absolute; right: 2px; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; background: #E8482A; color: #fff6ec; display: grid; place-items: center; border: 3px solid var(--card); box-shadow: 0 2px 0 #B02A10; }
+.prof-id2-pencil svg { stroke: currentColor; }

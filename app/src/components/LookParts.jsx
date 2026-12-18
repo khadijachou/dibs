@@ -49,7 +49,7 @@ function Swatch({ kind, id, size = 46 }) {
   }
   // ring
   return id === 'solid'
-    ? <Ring value={0.62} size={size} stroke={7} track="#35323f" color="#E8482A" />
+    ? <Ring value={0.62} size={size} stroke={7} track="var(--ring-track)" color="#E8482A" />
     : <StyleRing value={0.62} size={size} style={id} />
 }
 

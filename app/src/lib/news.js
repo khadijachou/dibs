@@ -14,6 +14,11 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.0.1: animal avatars and the small-screen fit. A one-time sheet, two rows; not big (the sheet shows it, no More dot).
+  { date: '2026-12-18', key: 'news_100', v: '2.0.1', sheet: [
+    { icon: 'users', title: 'avatar_news_1', line: 'avatar_news_1b', go: 'profile' },
+    { icon: 'sparkle', title: 'avatar_news_2', line: 'avatar_news_2b' },
+  ] },
   // v2.0: the sheet ships ahead of the version bump, so bigSheetFor keeps it hidden until the app reaches 2.0.0.
   { date: '2026-12-15', key: 'news_99', v: '2.0', hero: true, title: 'bigup_20_title', dib: 'bigup_20_dib', sheet: [
     { icon: 'sparkle', title: 'bigup_20_1', line: 'bigup_20_1b' },

@@ -4,8 +4,13 @@
 
 /* Edge (the solid bottom line) and track (the groove a fill runs in). Default = light; dark (the default look,
    :not light) overrides. Same pattern as the reference's --pvh-edge / --pvh-track. */
-:root { --chunk-edge: #e6dccf; --chunk-track: #efe6da; }
-:root:not([data-theme="light"]) { --chunk-edge: #34313f; --chunk-track: #2f2c38; }
+:root { --chunk-edge: #e6dccf; --chunk-track: #efe6da; --ring-track: #efe6da; }
+:root:not([data-theme="light"]) { --chunk-edge: #34313f; --chunk-track: #2f2c38; --ring-track: #34313f; }
+
+/* Every ring track circle (GoalRing: solid, Ready, StyleRing; My look preview; release ring) paints its groove
+   from --ring-track, so styled rings whose track is not svg > circle:first-child still match (replaces the old
+   theme-light :first-child[stroke="#35323f"] workaround). CSS class wins over the SVG stroke attribute. */
+.ring-track { stroke: var(--ring-track); }
 
 /* ---- Card: 2px border, a solid 4px bottom edge (no blur), radius 20. ---- */
 .chunk-card { border: 2px solid var(--chunk-edge); background: var(--card); border-radius: 20px; box-shadow: 0 4px 0 var(--chunk-edge); }
@@ -45,7 +50,7 @@
 .chunk-chip.on .chunk-chip-val { color: var(--gold); }
 
 /* ---- StatItem: icon tile, value, optional muted second value. No border (header). ---- */
-.chunk-stat { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 2px; border: 0; background: transparent; color: var(--cream); cursor: pointer; }
+.chunk-stat { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; min-width: 40px; padding: 0 2px; border: 0; background: transparent; color: var(--cream); cursor: pointer; }
 .chunk-stat-tile { display: grid; place-items: center; flex: 0 0 auto; }
 .chunk-stat-val { display: inline-flex; align-items: baseline; gap: 5px; }
 .chunk-stat-val b { font: 700 var(--fs-strong) var(--font-display); }
@@ -76,8 +81,13 @@
 .chunk-says-big { flex-direction: column-reverse; align-items: center; }
 .chunk-says-art { flex: 0 0 auto; display: grid; place-items: end center; }
 .chunk-says-m { height: 100%; width: auto; display: block; }
+/* Defensive (Issue 1 was not reproduced): the Dib art can never consume the row and push the bubble off-screen.
+   The five poses have different aspect ratios, so the art keeps each pose's own width (height-driven) but is hard-
+   capped in a row layout, and its child can never exceed the art box. The entrance (dib-pop) is scale-only. */
+.chunk-says-side .chunk-says-art { max-width: 50%; }
+.chunk-says-art > * { max-width: 100%; }
 .chunk-says-bubble, .ob2-bubble { background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 20px; color: var(--cream); }
-.chunk-says-bubble { position: relative; flex: 1; padding: 12px 14px; }
+.chunk-says-bubble { position: relative; flex: 1 1 auto; min-width: 0; padding: 12px 14px; }
 .chunk-says-line { margin: 0; font: 600 var(--fs-strong)/1.35 var(--font-display); }
 .chunk-says-line b { color: var(--gold); }
 /* The tail points at Dib: left (side) or down (big). */
@@ -215,7 +225,7 @@
 .he-pick:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
 .he-pick-logo { width: 44px; height: 44px; flex: 0 0 auto; }
 .he-pick-logo .blogo { width: 44px; height: 44px; border-radius: 12px; }
-.he-pick-name { font: 600 var(--fs-label)/var(--lh-label) var(--font-display); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.he-pick-name { font: 600 var(--fs-label)/var(--lh-label) var(--font-display); overflow-wrap: anywhere; }
 
 /* How Dibs works as a path: five round nodes down a zigzag, each with a title and a sub to the right. */
 .hp-list { list-style: none; margin: 0; padding: 14px 0 0; display: flex; flex-direction: column; gap: 14px; }
@@ -454,7 +464,7 @@ button.sv-fact-val:active { opacity: .6; }
 .sv-fact-val .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
 .sv-fact-val .dot.sw-off { background: var(--muted); }
 .sv-fact-val svg { color: var(--muted); flex: none; }
-.sv-facts .sw-change { padding: 6px 2px 0; min-height: 0; }
+.sv-facts .sw-change { padding: 10px 2px; min-height: 40px; }
 
 /* ---- NIM converter: section title outside, two input boxes with "=", chips, then the live-rate line. ---- */
 .sv-conv { display: flex; flex-direction: column; gap: 10px; }
@@ -821,7 +831,7 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .pay2-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .blogo.pay2-logo { width: 48px; height: 48px; border-radius: 13px; border: 2px solid var(--chunk-edge); }
 .pay2-brand-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pay2-brand-name { font: 700 16px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pay2-brand-name { font: 700 16px/1.2 var(--font-display); color: var(--cream); min-width: 0; overflow-wrap: anywhere; }
 .pay2-brand-sub { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
 .pay2-card-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; text-align: right; }
 .pay2-price { font: 700 16px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; }
@@ -907,7 +917,7 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .rd-seg { display: inline-flex; gap: 6px; flex: 0 0 auto; }
 /* The right-aligned Language seg holds 2-letter codes: keep its buttons compact so the row label fits at 320 px. */
 .rd-seg:not(.rd-seg-full) { gap: 5px; }
-.rd-seg:not(.rd-seg-full) .rd-choice { width: 36px; padding: 0; }
+.rd-seg:not(.rd-seg-full) .rd-choice { width: 40px; padding: 0; }
 .rd-seg.rd-seg-full { display: flex; width: 100%; }
 .rd-seg.rd-seg-full .rd-choice { flex: 1 1 0; min-width: 0; padding: 0 6px; }
 .rd-choice { height: 40px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 700 var(--fs-body) var(--font-display); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
@@ -945,7 +955,7 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .rd-region-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .rd-region-head h3 { margin: 0; font: 700 var(--fs-heading)/1.25 var(--font-display); color: var(--cream); }
 .rd-region > p { margin: 0 0 12px; font: 400 var(--fs-body)/1.5 var(--font-body); color: var(--muted); }
-.rd-region-email { display: inline-block; max-width: 100%; overflow-wrap: anywhere; text-align: left; border: 0; padding: 8px 12px; border-radius: 10px; background: var(--chunk-track); color: var(--cream); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-region-email { display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; text-align: left; border: 0; padding: 8px 12px; border-radius: 10px; background: var(--chunk-track); color: var(--cream); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
 .rd-region-email:active { opacity: .6; }
 
 /* ---- FAQ: each question a chunky row (native <details>/<summary> toggle, unchanged), the open one mint-bordered. ---- */
@@ -998,7 +1008,7 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .rd-legal-short-lab { display: block; margin-bottom: 6px; font: 800 var(--fs-meta) var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: #fff6ec; opacity: .85; }
 .rd-legal-short p { margin: 0; font: 600 16px/1.4 var(--font-display); color: #fff6ec; }
 .rd-legal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.rd-legal-chip { padding: 8px 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
+.rd-legal-chip { display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); font: 600 var(--fs-meta) var(--font-display); cursor: pointer; }
 .rd-legal-chip:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
 .chunk-card.rd-legal-sec { padding: 16px; scroll-margin-top: calc(var(--fs-inset, 0px) + 12px); }
 .rd-legal-sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }

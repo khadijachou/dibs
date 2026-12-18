@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Ring, Icon } from '../components/ui.jsx'
 import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
-import { Avatar } from '../components/Avatar.jsx'
+import { AnimalAvatar } from '../components/Avatar.jsx'
+import { AvatarSection } from '../components/AvatarParts.jsx'
+import { getAvatar } from '../lib/avatars.js'
 import { StyleRing } from '../components/GoalRing.jsx'
 import { LookGrid, accentClass, useLook, GiftBannerSheet } from '../components/LookParts.jsx'
 import { useXp } from '../lib/useXp.js'
@@ -28,7 +30,7 @@ export default function MyLook() {
         <h2 className="lk-h1">{t('look_title')}</h2>
 
         <ChunkyCard className="card lk-preview">
-          <Avatar address={walletAddress} size={88} className="lk-preview-av" frame={look.frame}
+          <AnimalAvatar choice={getAvatar()} address={walletAddress} size={88} className="lk-preview-av" frame={look.frame}
             fallback={name ? <span className="prof-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span> : null} />
           <div className="lk-preview-txt">
             {name && <span className={`lk-preview-name ${accentClass(accentChoice(level))}`}>{name}</span>}
@@ -44,6 +46,8 @@ export default function MyLook() {
             <small>{t('look_ring_prev')}</small>
           </span>
         </ChunkyCard>
+
+        <AvatarSection address={walletAddress} />
 
         {/* Accent: tick the tile the user actually chose (accentChoice), so nothing is ticked until one is picked. */}
         <LookGrid kind="accent" level={level} look={{ ...look, accent: accentChoice(level) }} t={t} onPick={pick} />

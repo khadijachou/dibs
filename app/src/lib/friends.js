@@ -10,6 +10,7 @@ import { config, OPEN_IN_NIMIQ_PAY } from './config.js'
 import { describeError, isDemo, signMessage, readStaker, listAccountsWithBalance } from './nimiq.js'
 import { xpSummary } from './xp.js'
 import { getLook, accentChoice } from './looks.js'
+import { getAvatar } from './avatars.js'
 import { BADGES, getBadges } from './badges.js'
 import { listGoals } from './goals.js'
 import { profileStats } from './profileStats.js'
@@ -225,10 +226,28 @@ async function gatherTotals(address) {
   return { saved, earned }
 }
 
-// My Nimiq avatar as a data URL: the identicon library draws it from walletAddress on the phone; the address is
-// never sent. Avatar.jsx keeps the SVG small, else a 64 px PNG. Loaded lazily (it is a .jsx with the identicon lib).
+// A chosen animal's share image as a data URL: a small 96 px PNG generated offline (tools/avatar-share.mjs) and served
+// from /avatars/share/<key>.png. Read it with FileReader (no canvas encoding at runtime); it already starts with
+// data:image/png;base64, so the server accepts it, and it measures a few KB, well under the 12,288-character cap.
+async function animalShareUrl(key) {
+  const res = await fetch(`/avatars/share/${key}.png`)
+  if (!res.ok) return undefined
+  const blob = await res.blob()
+  return await new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(typeof r.result === 'string' ? r.result : undefined)
+    r.onerror = reject
+    r.readAsDataURL(blob)
+  })
+}
+
+// The avatar to share: for an animal, its 96 px share PNG; for Nimiq Pay, exactly today's identicon data URL (the
+// identicon library draws it from walletAddress on the phone; the address is never sent, Avatar.jsx keeps the SVG
+// small, else a 64 px PNG). Loaded lazily (it is a .jsx with the identicon lib).
 async function gatherAvatar(walletAddress) {
   try {
+    const choice = getAvatar()
+    if (choice !== 'nimiq') return await animalShareUrl(choice)
     const wa = walletAddress || (await listAccountsWithBalance())[0]?.address
     if (!wa) return undefined
     const { myAvatarUrl } = await import('../components/Avatar.jsx')
