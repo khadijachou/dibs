@@ -151,7 +151,7 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 /* ===== v2.2 design (UI v2.2 PDF) ===== */
 .wordmark { height: 26px; width: auto; aspect-ratio: 2357 / 953; display: block; }
 .header .grow { flex: 1; display: flex; align-items: center; }
-.header .home-link { border: 0; background: none; padding: 0; cursor: pointer; display: flex; }
+.header .home-link { border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; min-height: 40px; }
 /* Dibs 2.0 part 6a: the header's wordmark (no mascot beside it now). A touch taller than the base wordmark so the
    brand still has presence on its own; it never shrinks, and the row stays within 320 px (no 44 px mascot anymore). */
 .header-wm.wordmark { height: 30px; }
@@ -553,9 +553,11 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
    page is hidden (.paused) and stop under reduced motion (.still, plus the media query). */
 .card.ut { position: relative; overflow: hidden; isolation: isolate; align-items: center; text-align: center; gap: 0; padding: 26px 18px 22px;
   color: #fff6ec; background: linear-gradient(160deg, #2c2535 0%, #1a1822 60%, #15141a 100%); border: 1px solid rgba(255, 255, 255, .08); }
-.ut-glow { position: absolute; z-index: -1; left: -15%; top: -40%; width: 130%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(232, 72, 42, .26), rgba(232, 72, 42, 0)); animation: ut-drift 20s ease-in-out infinite alternate; }
-@keyframes ut-drift { 0% { transform: translate(-12%, 0) scale(1); } 50% { transform: translate(10%, 8%) scale(1.08); } 100% { transform: translate(-4%, 18%) scale(.95); } }
+.ut-glow { position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(75% 85% at 50% 16%, rgba(232, 72, 42, .26), rgba(232, 72, 42, 0) 70%); animation: ut-drift 20s ease-in-out infinite alternate; }
+/* The glow fills the card (inset:0) and is clipped by .card.ut's overflow:hidden; scale never exceeds 1, so the
+   glow's own box never leaves the card or the viewport (same soft coral haze as before). */
+@keyframes ut-drift { 0% { transform: scale(.97); opacity: .85; } 50% { transform: scale(1); opacity: 1; } 100% { transform: scale(.96); opacity: .8; } }
 .ut-ring { position: relative; width: 176px; height: 176px; margin-bottom: 14px; }
 .ut-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ut-track { stroke: #2f2c38; }
@@ -765,7 +767,7 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
 .yr-segs { flex: 1; display: flex; gap: 6px; }
 .yr-segs i { flex: 1; height: 8px; border-radius: 4px; background: rgba(255, 246, 236, .18); }
 .yr-segs i.on { background: #fff6ec; }
-.yr-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 2px solid #34313f; border-radius: 12px; background: #23212b; box-shadow: 0 3px 0 #0f0e13; color: #fff6ec; font: 400 var(--fs-heading)/1 var(--font-body); cursor: pointer; }
+.yr-x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 2px solid #34313f; border-radius: 12px; background: #23212b; box-shadow: 0 3px 0 #0f0e13; color: #fff6ec; font: 400 var(--fs-heading)/1 var(--font-body); cursor: pointer; }
 .yr-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 10px 24px 20px; }
 .yr-bottom { padding: 12px 24px calc(18px + env(safe-area-inset-bottom)); }
 .yr-next { width: 100%; }

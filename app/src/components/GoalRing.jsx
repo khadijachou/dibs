@@ -49,7 +49,7 @@ function ReadyRing({ rs, size = 100, stroke = 12 }) {
   return (
     <div className={`ring-wrap ready ready-${rs.kind}`}>
       <svg role="img" aria-label={label} width={size} height={size} viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={R} fill="none" stroke="#35323f" strokeWidth={stroke} />
+        <circle className="ring-track" cx="60" cy="60" r={R} fill="none" strokeWidth={stroke} />
         {savedPart < 1 && (
           <circle cx="60" cy="60" r={R} fill="none" stroke="var(--rs)" strokeOpacity={0.3} strokeWidth={stroke}
             strokeDasharray={`${(C * (1 - savedPart)).toFixed(1)} ${C.toFixed(1)}`} strokeDashoffset={(-C * savedPart).toFixed(1)} transform="rotate(-90 60 60)" />
@@ -116,7 +116,7 @@ export function StyleRing({ value, size = 100, style = 'gold', stroke = 12 }) {
             style={{ transition: 'stroke-dasharray 600ms ease' }} />
         </mask>
       </defs>
-      <circle cx="60" cy="60" r={R} fill="none" stroke="#35323f" strokeWidth={stroke} />
+      <circle className="ring-track" cx="60" cy="60" r={R} fill="none" strokeWidth={stroke} />
       <g mask={`url(#${maskId})`} className={cfg.glow ? 'lk-ring-glow' : undefined}>
         <circle cx="60" cy="60" r={R} fill="none" stroke={paint} strokeWidth={stroke} pathLength={100}
           strokeDasharray={cfg.dash || undefined} strokeLinecap={cfg.cap} transform="rotate(-90 60 60)" />
@@ -138,7 +138,7 @@ function ProgressRing({ goal, pct, milestone, size = 100, stroke = 12 }) {
     <div className={`ring-wrap${milestone ? ' ms-pulse' : ''}${phase === 'go' ? ' burst' : ''}${styled ? ` lk-ring lk-ring-${ring}` : ''}`}>
       {styled
         ? <StyleRing value={pct} size={size} style={ring} stroke={stroke} />
-        : <Ring value={pct} size={size} stroke={stroke} label={`${Math.round(pct * 100)}%`} track="#35323f" color={mint ? MINT : CORAL} />}
+        : <Ring value={pct} size={size} stroke={stroke} label={`${Math.round(pct * 100)}%`} track="var(--ring-track)" color={mint ? MINT : CORAL} />}
       <div className="pct">{Math.round(pct * 100)}%</div>
       {phase === 'go' && (
         <div className="burst-dots" aria-hidden="true">

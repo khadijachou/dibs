@@ -59,7 +59,6 @@
 
 /* ---- SVG presentation attributes set in JSX (CSS wins over them): ring tracks and the onboarding ring ---- */
 :where(:root[data-theme="light"]) svg circle:first-child[stroke="#e6dccf"],
-:where(:root[data-theme="light"]) svg circle:first-child[stroke="#35323f"],
 :where(:root[data-theme="light"]) svg circle:first-child[stroke="#2b2834"] { stroke: #e9e1d6; }
 :where(:root[data-theme="light"]) svg circle[stroke="#2bc48f"] { stroke: #15896a; }
 
