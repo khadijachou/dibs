@@ -92,6 +92,13 @@ export function isDefaultLook(level = 1) {
   return l.accent === DEFAULTS.accent && l.frame === DEFAULTS.frame && l.ring === DEFAULTS.ring
 }
 
+// ---- the avatar choice (Dibs 2.0.1) -------------------------------------------------------------------------
+// The chosen avatar lives with the other look settings (dibs.look.avatar), but it is not rank-gated: any animal is
+// available at every level. Validation (a known animal key or 'nimiq') and the default rules live in lib/avatars.js;
+// here we only read and write the raw string. getAvatarId returns whatever is stored (a string or undefined).
+export const getAvatarId = () => { const v = read().avatar; return typeof v === 'string' ? v : undefined }
+export const setAvatarId = (key) => { write({ ...read(), avatar: key }); notify() }
+
 // ---- the rank-reached sheet (dibs.look.rankSeen) ------------------------------------------------------------
 export const getRankSeen = () => read().rankSeen || null
 export const markRankSeen = (rankId) => write({ ...read(), rankSeen: rankId })

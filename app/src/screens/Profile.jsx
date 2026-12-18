@@ -3,7 +3,9 @@ import { useApp } from '../App.jsx'
 import { Header, Icon, Sheet, useFiat } from '../components/ui.jsx'
 import { ChunkyCard, ChunkyButton, ProgressTrack } from '../components/chunky.jsx'
 import QuestCard from '../components/QuestCard.jsx'
-import { Avatar } from '../components/Avatar.jsx'
+import { AnimalAvatar } from '../components/Avatar.jsx'
+import { AvatarSheet } from '../components/AvatarParts.jsx'
+import { getAvatar } from '../lib/avatars.js'
 import { Medal } from '../components/Badge.jsx'
 import { MonthBadge } from '../components/MonthBadge.jsx'
 import BadgeSheet from '../components/BadgeSheet.jsx'
@@ -121,6 +123,7 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
   const friendsState = useFriends()
   const friendsOn = Boolean(friendsState?.on)
   const [turnOnOpen, setTurnOnOpen] = useState(false)
+  const [avatarOpen, setAvatarOpen] = useState(false) // the "Your avatar" sheet
   // Leaderboards (v1.7): the card (when Friends is on) and the quiet join card (Friends on, boards on, not joined, not hidden).
   const [, bumpBoards] = useState(0)
   const [joinOpen, setJoinOpen] = useState(false)
@@ -171,6 +174,7 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
       <Header />
       <main className="screen">
         <IdentityCard x={xp} name={name} walletAddress={walletAddress} look={look} accent={accentChoice(xp.level)}
+          avatar={getAvatar()} onEditAvatar={() => setAvatarOpen(true)}
           onRanks={() => setXpSheet('ranks')} friendsOn={friendsOn} onViewAs={() => setPreviewOpen(true)}
           since={s.savingSince} savingNow={s.activeGoals} lang={lang} />
 
@@ -272,6 +276,7 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
       {sheet && <BadgeSheet id={sheet} badges={badges} goals={goals} onClose={() => setSheet(null)} />}
       {previewOpen && <AsFriendPreview onClose={() => setPreviewOpen(false)} />}
       {turnOnOpen && <TurnOnSheet onClose={() => setTurnOnOpen(false)} />}
+      {avatarOpen && <AvatarSheet address={walletAddress} onClose={() => setAvatarOpen(false)} />}
       {joinOpen && <JoinBoardsSheet onClose={() => setJoinOpen(false)} />}
     </>
   )
@@ -416,7 +421,7 @@ function useLevelUp(x) {
 // Identity card (Dibs 2.0 part 6a): a chunky card with a soft top band (three decorative dots), the avatar in its rank
 // frame overlapping the band, the name in its accent, a rank chip that opens the Ranks sheet, the "saving since" line,
 // and the XP bar. The View as pill (Friends on) sits top right of the band. It keeps the level-up animation (useLevelUp).
-function IdentityCard({ x, name, walletAddress, look, accent, onRanks, friendsOn, onViewAs, since, savingNow, lang }) {
+function IdentityCard({ x, name, walletAddress, look, accent, avatar, onEditAvatar, onRanks, friendsOn, onViewAs, since, savingNow, lang }) {
   const { t } = useApp()
   const v = useLevelUp(x)
   const level = v ? v.level : x.level
@@ -435,8 +440,13 @@ function IdentityCard({ x, name, walletAddress, look, accent, onRanks, friendsOn
         </button>
       )}
       <div className="prof-id2-body">
-        <Avatar address={walletAddress} size={92} className="prof-id2-av" frame={look.frame}
-          fallback={name ? <span className="prof-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span> : null} />
+        <button type="button" className="prof-id2-avbtn" onClick={onEditAvatar} aria-label={t('look_avatar_title')}>
+          <AnimalAvatar choice={avatar} address={walletAddress} size={92} className="prof-id2-av" frame={look.frame}
+            fallback={name ? <span className="prof-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span> : null} />
+          <span className="prof-id2-pencil" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 5.5l4 4M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19z" /></svg>
+          </span>
+        </button>
         {name && <div className={`prof-id2-name ${accentClass(accent)}`}>{name}</div>}
         <button type="button" className="prof-id2-rank" onClick={onRanks}>
           <span>{t('level_n', { n: level })} · {t(`rank_${x.rank.id}`)}</span>

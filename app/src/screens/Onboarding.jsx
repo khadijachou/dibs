@@ -4,7 +4,9 @@ import { BrandLogo, Icon, Sheet } from '../components/ui.jsx'
 import { LegalText } from '../components/LegalText.jsx'
 import { NAME_MAX, getName, setName } from '../lib/name.js'
 import { fmtPct } from '../lib/format.js'
-import { Avatar } from '../components/Avatar.jsx'
+import { AnimalAvatar } from '../components/Avatar.jsx'
+import { AvatarRow } from '../components/AvatarParts.jsx'
+import { setAvatar, storedAvatar, defaultAvatarFor } from '../lib/avatars.js'
 import { numbersPageUrl, setConsent } from '../lib/stats.js'
 import { playTick } from '../lib/sound.js'
 import { BRANDS } from '../lib/brands.js'
@@ -261,21 +263,25 @@ function useKeyboardOpen() {
 }
 
 function NameStep({ onContinue }) {
-  const { t, walletAddress } = useApp()
+  const { t, address, walletAddress } = useApp()
   const [value, setValue] = useState(() => getName()) // seeded on a replay-style return; empty on first run
+  // The avatar choice: a stored one if the user already picked (replay return), else the default for this phone (a
+  // random animal for a brand-new user, Nimiq Pay for an existing one). Chosen once, saved when the name is confirmed.
+  const [avatar, setAv] = useState(() => storedAvatar() || defaultAvatarFor(address))
   const [doc, setDoc] = useState(null)
   const kb = useKeyboardOpen()
   const filled = Boolean(value.trim())
-  const save = () => { setName(value); onContinue() }
-  const skip = () => { setName(''); onContinue() } // Not now: no name, go on
+  const save = () => { setAvatar(avatar); setName(value); onContinue() }
+  const skip = () => { setAvatar(avatar); setName(''); onContinue() } // Not now: no name, keep the avatar, go on
   return (
     <>
       <DibBubble pose="mascot" size={kb ? 90 : 170} layout="big" screen={4} line={t('ob2_name')} next={5} className={kb ? 'ob2-kb' : ''} />
       <p className="ob2-name-sub">{t('name_sub')}</p>
+      {!kb && <AvatarRow value={avatar} onPick={setAv} address={walletAddress} />}
       <form className="ob2-name-form" onSubmit={(e) => { e.preventDefault(); if (filled) save() }}>
         <label htmlFor="ob2-name" className="sr-only">{t('name_label')}</label>
         <div className={`ob2-field${filled ? ' filled' : ''}`}>
-          <span className="ob2-field-av" aria-hidden="true"><Avatar address={walletAddress} size={34} /></span>
+          <span className="ob2-field-av" aria-hidden="true"><AnimalAvatar choice={avatar} address={walletAddress} size={34} /></span>
           <input id="ob2-name" type="text" autoComplete="given-name" autoCapitalize="words" maxLength={NAME_MAX}
             placeholder={t('name_placeholder')} value={value} onChange={(e) => setValue(e.target.value)} enterKeyHint="done" />
         </div>

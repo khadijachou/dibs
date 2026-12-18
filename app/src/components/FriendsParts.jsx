@@ -5,7 +5,8 @@ import { useApp, useBlockBack } from '../App.jsx'
 import { Sheet, Notice, Icon } from './ui.jsx'
 import { ChunkyCard, ChunkyButton, DibSays } from './chunky.jsx'
 import { Dib } from './Dib.jsx'
-import { Avatar, FriendAvatar } from './Avatar.jsx'
+import { AnimalAvatar, FriendAvatar } from './Avatar.jsx'
+import { getAvatar } from '../lib/avatars.js'
 import { accentClass } from './LookParts.jsx'
 import { getName } from '../lib/name.js'
 import { NAME_MAX } from '../lib/name.js'
@@ -325,7 +326,7 @@ export function ProfileBackSheet({ onClose }) {
   return (
     <Sheet label={t('frd_back_title')} onClose={onClose}>
       <ChunkyCard className="frd-back">
-        <Avatar address={walletAddress} size={72}
+        <AnimalAvatar choice={getAvatar()} address={walletAddress} size={72}
           fallback={st?.name ? <span className="prof-avatar" aria-hidden="true">{st.name.charAt(0).toUpperCase()}</span> : null} />
         <h3>{t('frd_back_title')}</h3>
         <p className="frd-back-line">{line}</p>

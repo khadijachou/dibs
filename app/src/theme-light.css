@@ -549,3 +549,9 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .frd-codebox2 { background: #FFF8E6; border-color: #F3D98E; }
 :where(:root[data-theme="light"]) .frd-codebox2 b { color: #23212b; }
 :where(:root[data-theme="light"]) .brd-row2.me { background: #FFF1EA; }
+
+/* Dibs 2.0.1 animal avatars: the coral-50 selected fill and the sticky Save bar follow the light theme. The animal
+   tint tiles and the Nimiq track tile (var(--chunk-track)) already resolve correctly, so no override is needed. */
+:where(:root[data-theme="light"]) .av-gtile.on,
+:where(:root[data-theme="light"]) .av-mtile.on { background: #FFF1EA; }
+:where(:root[data-theme="light"]) .av-save-bar { background: var(--card); }

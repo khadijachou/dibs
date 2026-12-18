@@ -3157,3 +3157,71 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .rv-ticket .rv-copy-acts { margin-top: 2px; }
 /* Lab: the two milestone pops previewed inline, spaced for Dib's overhang. */
 .p27-mile { display: flex; flex-direction: column; gap: 30px; margin-top: 28px; }
+
+/* Dibs 2.0.1: animal avatars (lib/avatars.js, components/Avatar.jsx + AvatarParts.jsx). Display and local choice only.
+   The animal tint tiles are literal and identical in both themes (they hold up on the dark ground); only the Nimiq
+   track tile follows var(--chunk-track). Light mode overrides a couple of fills in theme-light.css. */
+.tile-mint { background: #DDF2EA; }
+.tile-coral { background: #FFE3D8; }
+.tile-butter { background: #FFF1CC; }
+.tile-track { background: var(--chunk-track); }
+
+/* The user's own avatar: an animal on its round tile (the identicon keeps Avatar's own look for 'nimiq'). */
+.animal-av { border-radius: 50%; }
+.animal-av .animal-av-img { width: 86%; height: 86%; object-fit: contain; filter: none; }
+
+/* One avatar on its tile in the pickers: a round swatch (sheet top-block) or a chunky one (grids and the name row). */
+.av-tile { position: relative; display: grid; place-items: center; overflow: hidden; }
+.av-tile-round { border-radius: 50%; }
+.av-tile-chunky { border-radius: 14px; }
+.av-tile .av-tile-img { display: block; width: 82%; height: 82%; object-fit: contain; filter: none; }
+
+/* The coral check badge on a selected picker tile (sheet grid and My look), like .lk-check. */
+.av-check { position: absolute; right: -8px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #E8482A; color: #fff; font-size: var(--fs-label); line-height: 1; display: grid; place-items: center; border: 2px solid var(--card); box-shadow: 0 2px 0 #B02A10; }
+
+/* Name step (onboarding screen 4): the label and a horizontal scroll row of the 16 tiles. */
+.av-row-wrap { align-self: stretch; display: flex; flex-direction: column; gap: 8px; margin: 0 0 2px; }
+.av-row-label { font: 700 var(--fs-meta)/1 var(--font-display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 0 2px; }
+.av-row { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+.av-row::-webkit-scrollbar { display: none; }
+.av-rtile { position: relative; flex: 0 0 auto; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 15px; }
+.av-rtile .av-tile { box-shadow: 0 3px 0 var(--chunk-edge); }
+.av-rtile.on .av-tile { box-shadow: 0 0 0 3px #E8482A, 0 3px 0 #B02A10; }
+.av-rtile .av-check { display: none; } /* the row shows selection as a ring, not a badge */
+.av-rtile:focus-visible { outline: 2px solid #E8482A; outline-offset: 3px; }
+
+/* "Your avatar" sheet (from Profile). */
+.av-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.av-sheet-title { margin: 0; font: 800 var(--fs-heading)/1.1 var(--font-display); color: var(--cream); }
+.av-surprise { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 0; border-radius: 14px; background: #E8482A; color: #fff6ec; font: 700 var(--fs-body)/1 var(--font-display); box-shadow: 0 3px 0 #B02A10; cursor: pointer; }
+.av-surprise svg { stroke: currentColor; }
+.av-sheet-hero { display: flex; align-items: center; gap: 14px; }
+.av-sheet-hero-av { flex: 0 0 auto; }
+.av-sheet-hero-tx { flex: 1; min-width: 0; }
+.av-sheet-name { display: block; font: 800 22px/1.15 var(--font-display); color: var(--cream); }
+.av-sheet-story { margin: 3px 0 0; font: 500 var(--fs-meta)/1.45 var(--font-body); color: var(--muted); }
+.av-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; overflow: visible; }
+.av-gtile { position: relative; display: grid; place-items: center; padding: 8px; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); cursor: pointer; color: inherit; }
+.av-gtile.on { background: rgba(232, 72, 42, .12); border-color: #E8482A; box-shadow: 0 4px 0 #E8482A; }
+.av-gtile:focus-visible { outline: 2px solid #E8482A; outline-offset: 2px; }
+.av-note { margin: 2px 0 0; font: 400 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); }
+.av-soon { display: flex; align-items: center; gap: 6px; margin: 0; font: 400 var(--fs-meta)/1.4 var(--font-body); color: var(--muted); }
+.av-soon svg { flex: none; stroke: currentColor; color: #E8482A; }
+/* The Save bar is pinned to the bottom of the scrolling sheet; the grid scrolls behind it. The negative margins pull it
+   over the sheet's own side and bottom padding, which the bar then re-adds (safe area included). */
+.av-save-bar { position: sticky; bottom: 0; z-index: 2; margin: 6px -20px calc(-20px - env(safe-area-inset-bottom, 0px)); padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background: #1c1a23; }
+
+/* My look > Avatar: the 16 tiles with names, one pick saved at once. */
+.av-section { margin-top: 14px; }
+.av-mygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; overflow: visible; }
+.av-mtile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px 6px 10px; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); cursor: pointer; color: inherit; }
+.av-mtile.on { background: rgba(232, 72, 42, .12); border-color: #E8482A; box-shadow: 0 4px 0 #E8482A; }
+.av-mtile:focus-visible { outline: 2px solid #E8482A; outline-offset: 2px; }
+.av-pick-name { font: 700 var(--fs-body)/1.1 var(--font-display); text-align: center; color: var(--cream); overflow-wrap: anywhere; }
+
+/* Profile identity card: the avatar is a button that opens the sheet, with a coral pencil badge (card-colour ring). */
+.prof-id2-avbtn { position: relative; margin-top: -48px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; display: block; -webkit-tap-highlight-color: transparent; }
+.prof-id2 .prof-id2-avbtn .prof-id2-av { margin-top: 0; }
+.prof-id2-avbtn:focus-visible { outline: 2px solid #E8482A; outline-offset: 4px; }
+.prof-id2-pencil { position: absolute; right: 2px; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; background: #E8482A; color: #fff6ec; display: grid; place-items: center; border: 3px solid var(--card); box-shadow: 0 2px 0 #B02A10; }
+.prof-id2-pencil svg { stroke: currentColor; }
