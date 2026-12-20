@@ -4,7 +4,7 @@ import { detailText, itemLabel, itemName } from '../lib/itemName.js'
 import { BrandLogo, ErrorBox, FieldError, Header, Icon, Notice } from '../components/ui.jsx'
 import { ChunkyButton, ChunkyCard } from '../components/chunky.jsx'
 import { classify, lastLogText } from '../lib/errors.js'
-import { getGoal, savedNim, updateGoal, createInstant, dropInstant } from '../lib/goals.js'
+import { getGoal, savedNim, updateGoal, createInstant, dropInstant, payLockFor } from '../lib/goals.js'
 import { goalVersion } from '../lib/version.js'
 import { worksLine, catalogBrands } from '../lib/brands.js'
 import { findItem, refreshCatalog } from '../lib/catalog.js'
@@ -28,9 +28,9 @@ const EMAIL_KEY = 'dibs.email'
 // BUG-03: a payment whose outcome is unknown stays locked across reloads until the shop confirms it.
 const PENDING_KEY = 'dibs.pending'
 const POLL_MS = 10_000
-const readPayLock = (goalId) => {
-  try { const p = JSON.parse(localStorage.getItem(PENDING_KEY)); return p?.kind === 'pay' && p.goalId === goalId ? p : null } catch { return null }
-}
+// The pay-lock read now lives in goals.js (payLockFor) so Redeem and dropInstant judge an in-flight payment the same
+// way; the rule is unchanged. Redeem still writes and clears the lock below.
+const readPayLock = (goalId) => payLockFor(goalId)
 const clearPayLock = (goalId) => { try { if (readPayLock(goalId)) localStorage.removeItem(PENDING_KEY) } catch { /* ignore */ } }
 // Same rule as the server (server/src/index.js, POST /api/redeem).
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''))
@@ -79,6 +79,11 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
 
   // The lock goes away once the goal is redeemed (only on a confirmed outcome or a redeemed goal).
   useEffect(() => { if (goal?.status === 'redeemed') clearPayLock(goalId) }, [goal?.status, goalId])
+
+  // v2.1 "Get it now": once an order exists for an instant buy (an invoice was requested, or a pay lock restored one),
+  // mark the record orderRequested so leaving Redeem keeps it: dropInstant then sees a payment may be attached and will
+  // not delete it. Bookkeeping only; getInvoice and the payment path are unchanged.
+  useEffect(() => { if (instant && order && goalId) updateGoal(address, goalId, { orderRequested: true }) }, [instant, order, goalId, address])
 
   // Get my card resumes from the chain: if NIM is still inactive or retired, the goal goes back to its unlock step.
   // Never while a payment is locked or an invoice is open (the payment may already have spent the NIM).

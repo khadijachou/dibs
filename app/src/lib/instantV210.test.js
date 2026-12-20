@@ -3,7 +3,7 @@
 // pure Card-sheet checks (covers, countedInWallet, needsWarning). Pure: plain goal objects, no storage needed here.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isSavingGoal } from './goals.js'
+import { isSavingGoal, createInstant, dropInstant, tidyInstant, payLockFor, getGoal, updateGoal } from './goals.js'
 import { covers, countedInWallet, needsWarning } from './instant.js'
 import { rankGoals } from './goalOrder.js'
 import { profileStats, boughtGoals } from './profileStats.js'
@@ -136,4 +136,85 @@ test('the History label and the instant strings are present in en, fr and es (no
       assert.ok(!v.includes('!'), `${lang} ${key} "!"`)
     }
   }
+})
+
+// ---- Safety fix: keep instant records that may hold a payment (goals.js + the ledger) -----------------------------
+// A Map-backed localStorage stand-in for the ledger-writing helpers (same shape as goals.test.js).
+const store = new Map()
+globalThis.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+  clear: () => store.clear(),
+}
+const ADDR = 'NQ00 TEST'
+const ITEM = { id: 'steam-20', name: 'Steam gift card', detail: '20 USD', usd: 22.48, faceValue: '20', region: 'USA' }
+const setLock = (id) => store.set('dibs.pending', JSON.stringify({ kind: 'pay', goalId: id, orderId: 'O9', outcome: 'unknown', at: '2026-12-10T00:00:00Z' }))
+const reset = () => store.clear()
+
+test('leave before the invoice: the buying record is dropped', () => {
+  reset()
+  const rec = createInstant(ADDR, { item: ITEM })
+  dropInstant(ADDR, rec.id)
+  assert.equal(getGoal(ADDR, rec.id), null)
+})
+
+test('leave after the invoice (no payment): the record is kept', () => {
+  reset()
+  const rec = createInstant(ADDR, { item: ITEM })
+  updateGoal(ADDR, rec.id, { orderRequested: true }) // Redeem marks this once getInvoice succeeds
+  dropInstant(ADDR, rec.id)
+  const g = getGoal(ADDR, rec.id)
+  assert.ok(g, 'kept')
+  assert.equal(g.status, 'buying')
+})
+
+test('leave with a pay lock (unknown outcome): the record is kept and Redeem reopened reads the lock', () => {
+  reset()
+  const rec = createInstant(ADDR, { item: ITEM })
+  setLock(rec.id) // a TRANSACTION_OUTCOME_UNKNOWN payment is locked to this record
+  dropInstant(ADDR, rec.id)
+  assert.ok(getGoal(ADDR, rec.id), 'kept')
+  // Redeem's unknown = !!readPayLock(id), and readPayLock delegates to payLockFor: reopening reads unknown = true.
+  assert.ok(payLockFor(rec.id), 'the lock is still readable for the record')
+  assert.equal(payLockFor(rec.id).goalId, rec.id)
+  assert.equal(payLockFor('someone-else'), null)
+})
+
+test('paid: a redeemed record is kept', () => {
+  reset()
+  const rec = createInstant(ADDR, { item: ITEM })
+  updateGoal(ADDR, rec.id, { status: 'redeemed', payment: { orderId: 'O1', at: '2026-12-10T00:00:00Z' } })
+  dropInstant(ADDR, rec.id)
+  assert.equal(getGoal(ADDR, rec.id).status, 'redeemed')
+})
+
+test('startup tidy removes only stale empty buying records', () => {
+  reset()
+  const now = Date.parse('2026-12-10T12:00:00Z')
+  const old = new Date(now - 2 * 3_600_000).toISOString() // 2 h old
+  const fresh = new Date(now - 10 * 60_000).toISOString() // 10 min old
+  const mk = (patch) => { const r = createInstant(ADDR, { item: ITEM }); return updateGoal(ADDR, r.id, patch) }
+  const staleEmpty = mk({ createdAt: old })
+  const youngEmpty = mk({ createdAt: fresh })
+  const staleWithOrder = mk({ createdAt: old, orderRequested: true })
+  const stalePaid = mk({ createdAt: old, status: 'redeemed', payment: { at: old, orderId: 'O1' } })
+  const staleWithLock = mk({ createdAt: old }); setLock(staleWithLock.id)
+  tidyInstant(ADDR, now)
+  assert.equal(getGoal(ADDR, staleEmpty.id), null, 'stale empty buying removed')
+  assert.ok(getGoal(ADDR, youngEmpty.id), 'young empty kept (crash window)')
+  assert.ok(getGoal(ADDR, staleWithOrder.id), 'stale with an order kept')
+  assert.ok(getGoal(ADDR, stalePaid.id), 'paid kept')
+  assert.ok(getGoal(ADDR, staleWithLock.id), 'stale with a pay lock kept')
+})
+
+test('History lists a kept pending instant record as a pending "Bought now" row, never an empty one', () => {
+  const base = { kind: 'instant', brandKey: 'steam', itemName: 'Steam gift card', itemDetail: '20 USD', status: 'buying', deposits: [], unlockSteps: [], payment: null, createdAt: '2026-12-10T00:00:00Z' }
+  const pending = { ...base, id: 'p1', orderRequested: true }
+  const empty = { ...base, id: 'e1', orderRequested: false }
+  const rows = buildTimeline([pending, empty]).filter((r) => r.type === 'purchase')
+  assert.equal(rows.length, 1, 'only the record with an order is listed')
+  assert.equal(rows[0].goalId, 'p1')
+  assert.equal(rows[0].pending, true)
+  assert.equal(rows[0].instant, true)
 })

@@ -32,6 +32,14 @@ export function listGoals(address) {
 // "Bought now"), Done and Collection. A record with no kind is a saving goal, exactly as before.
 export const isSavingGoal = (g) => g?.kind !== 'instant'
 
+// v2.1 "Get it now": the pay lock (dibs.pending, BUG-03) read, shared by Redeem and dropInstant so both judge
+// "a payment for this record may be in flight" by the same rule: an unknown-outcome payment is locked to a record id
+// as { kind: 'pay', goalId }. Read only; Redeem still writes and clears the lock (that logic is unchanged).
+const PENDING_KEY = 'dibs.pending'
+export function payLockFor(id) {
+  try { const p = JSON.parse(localStorage.getItem(PENDING_KEY)); return p?.kind === 'pay' && p.goalId === id ? p : null } catch { return null }
+}
+
 export function getGoal(address, id) {
   return read(address).find((g) => g.id === id) || null
 }
@@ -202,12 +210,26 @@ export function removeGoal(address, id) {
   removeTag(id) // v1.11.1 part 2: drop the goal's occasion tag (lib/occasions.js) when the goal is gone
 }
 
-// v2.1 "Get it now": drop an instant-buy record the user left before paying, so History never shows an empty
-// "Bought now" row. Only ever removes a 'buying' instant record that holds no payment; a paid (redeemed) record stays.
+// v2.1 "Get it now": drop an instant-buy record the user left BEFORE anything could hold money, so History never shows
+// an empty "Bought now" row. Removes a 'buying' instant record ONLY when nothing may hold a payment: no payment saved,
+// no invoice/order ever requested (orderRequested, set by Redeem once getInvoice succeeds), and no pay lock for its id
+// (an unknown outcome, TRANSACTION_OUTCOME_UNKNOWN). If any of those hold, the record stays so the order and code can
+// still be recovered. A paid (redeemed) record always stays.
 export function dropInstant(address, id) {
   const g = getGoal(address, id)
   if (!g || g.kind !== 'instant' || g.status !== 'buying' || g.payment) return
+  if (g.orderRequested || payLockFor(id)) return
   forget([id])
+}
+
+// v2.1 "Get it now": at launch, remove instant records left 'buying' by a crashed session: no payment, no order ever
+// requested, no pay lock, and older than an hour. Never touches a record that may hold money (payment, order or lock),
+// nor a saving goal. Mirrors dropInstant's safety rule, with the age gate for the crash case.
+const STALE_INSTANT_MS = 3_600_000
+export function tidyInstant(address, now = Date.now()) {
+  const stale = read(address).filter((g) => g && g.kind === 'instant' && g.status === 'buying' && !g.payment
+    && !g.orderRequested && !payLockFor(g.id) && Date.parse(g.createdAt) < now - STALE_INSTANT_MS)
+  if (stale.length) forget(stale.map((g) => g.id))
 }
 
 // Which copy of the same goal to keep: true when copy a should replace copy b (on a tie, b stays).
