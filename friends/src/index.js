@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { serve } from '@hono/node-server'
 import { pathToFileURL } from 'node:url'
+import { timingSafeEqual } from 'node:crypto'
 import { createStore } from './store.js'
 import {
   verifyWalletSignature, verifyDeviceSignature, addressOf, walletKey, randomId, friendCode, sha256hex, isHex64, CODE_RE,
@@ -25,6 +26,7 @@ import {
   BOARDS, boardsChoice, boardMembers, setBoards, dropBoardsFor, countDeposit, makeFetchTx, walletKeys,
 } from './boards.js'
 import { sweepExpiredBoxes } from './giftBoxIndex.js'
+import { bump as bumpStats, read as readCounters } from './counters.js'
 
 // Bumped per app release that changes this service (gift box sweep + richer health in v1.9.5). Independent of app/package.json.
 export const VERSION = '1.9.5'
@@ -179,7 +181,8 @@ export function makeApp(store, env = process.env, opts = {}) {
   // Device signature on every route but health and register.
   app.use('/v1/*', async (c, next) => {
     const path = new URL(c.req.url).pathname
-    if (path === '/v1/health' || path === '/v1/register') return next()
+    // /v1/admin/* has its own FRIENDS_ADMIN_KEY gate (no wallet, no device signature), so it skips this check.
+    if (path === '/v1/health' || path === '/v1/register' || path.startsWith('/v1/admin/')) return next()
 
     const id = c.req.header('X-Dibs-Id') || ''
     if (!limitReq(id || 'anon', MINUTE, 120)) return c.json({ error: 'LIMIT' }, 429)
@@ -212,6 +215,7 @@ export function makeApp(store, env = process.env, opts = {}) {
   app.runSweep = async () => {
     const { checked, dropped } = await sweepExpiredBoxes(store)
     lastSweepAt = Date.now()
+    if (dropped) bumpStats({ gifts_expired: dropped }) // boxes dropped by the 30-day TTL sweep; a count, never which
     console.log(`gift box sweep: checked ${checked}, dropped ${dropped}`)
     return { checked, dropped }
   }
@@ -284,6 +288,7 @@ export function makeApp(store, env = process.env, opts = {}) {
     const code = await uniqueCode(id)
     const user = { id, wk, wks: [wk], code, name: cleanedName, devices: [devicePub], createdAt: new Date().toISOString(), visibility: fullVisibility({}), look: {} }
     await saveUser(user)
+    bumpStats({ registered: 1 }) // Friends turned on (a genuinely new account, never a restore); fire and forget
     return c.json({ restored: false, ...meObject(user) })
   })
 
@@ -420,6 +425,8 @@ export function makeApp(store, env = process.env, opts = {}) {
     if (Array.isArray(next.wishlist)) {
       const before = Array.isArray(current.wishlist) ? current.wishlist : []
       for (const brand of before) if (!next.wishlist.includes(brand)) await stripGiftExtra(store, u.id, brand)
+      const added = next.wishlist.filter((brand) => !before.includes(brand)).length // new wishlist entries only
+      if (added) bumpStats({ wishlist_adds: added }) // a count, never which brand
     }
     return c.json(next)
   })
@@ -453,9 +460,12 @@ export function makeApp(store, env = process.env, opts = {}) {
     const body = parseJson(c.get('rawBody'))
     if (!body || typeof body !== 'object') return c.json({ error: 'BAD_REQUEST' }, 400)
     const want = { friends: body.friends === true, global: body.global === true }
+    const before = boardsChoice(u)
     await setBoards(store, u, want)
     await saveUser(u)
     invalidateGlobal()
+    const joins = BOARDS.filter((b) => want[b] && !before[b]).length // first join of a board the user was not on
+    if (joins) bumpStats({ board_joins: joins }) // numbers only, never which board or who
     return c.json({ boards: boardsChoice(u) })
   })
 
@@ -763,8 +773,11 @@ export function makeApp(store, env = process.env, opts = {}) {
       value = cleanGiftValue(body.value)
       if (value === null) return c.json({ error: 'BAD_VALUE' }, 400)
     }
-    const r = await markSent(store, c.req.param('id'), c.req.param('brandKey'), me, { message, banner, value })
+    const owner = c.req.param('id'); const brand = c.req.param('brandKey')
+    const before = (await ownerClaims(store, owner))[brand] // state before: only a claimed->sent is a new send
+    const r = await markSent(store, owner, brand, me, { message, banner, value })
     if (r === 'not_found') return c.json({ error: 'NOT_FOUND' }, 404)
+    if (before?.state === 'claimed') bumpStats({ gifts_sent: 1 }) // first send of this wish; a repeat does not re-count
     return c.json({ ok: true, state: 'sent' })
   })
 
@@ -778,8 +791,11 @@ export function makeApp(store, env = process.env, opts = {}) {
   // The owner opened a gift in Dibs (v1.7.3): delete every box and mark it opened. Owner only, idempotent.
   app.post('/v1/me/gifts/:brandKey/opened', async (c) => {
     const me = c.get('me')
-    const r = await openGift(store, me, c.req.param('brandKey'))
+    const brand = c.req.param('brandKey')
+    const wasOpened = Boolean((await ownerClaims(store, me))[brand]?.openedAt) // count only the first open
+    const r = await openGift(store, me, brand)
     if (r === 'not_found') return c.json({ error: 'NOT_FOUND' }, 404)
+    if (!wasOpened) bumpStats({ gifts_opened: 1 })
     return c.json({ ok: true, opened: true })
   })
 
@@ -844,6 +860,7 @@ export function makeApp(store, env = process.env, opts = {}) {
     const r = await createDirectGift(store, { giftId, giver: me, receiver, brandKey: body.brandKey, message, banner, value })
     if (r === 'conflict') return c.json({ error: 'CONFLICT' }, 409)
     if (r === 'limit') return c.json({ error: 'LIMIT' }, 429)
+    if (r === 'created') bumpStats({ gifts_sent: 1 }) // first create only; an idempotent 'again' does not re-count
     return c.json({ ok: true }) // 'created' and 'again' (idempotent) both answer ok
   })
 
@@ -875,9 +892,30 @@ export function makeApp(store, env = process.env, opts = {}) {
     return c.json({ ok: true, thanked: true })
   })
   app.post('/v1/me/gifts/direct/:giftId/opened', async (c) => {
-    const r = await openDirectGift(store, c.req.param('giftId'), c.get('me'))
+    const me = c.get('me'); const giftId = c.req.param('giftId')
+    const before = await getDirectGift(store, giftId) // count only the first open, by the real receiver
+    const r = await openDirectGift(store, giftId, me)
     if (r === 'not_found') return c.json({ error: 'NOT_FOUND' }, 404)
+    if (before && before.receiver === me && !before.openedAt) bumpStats({ gifts_opened: 1 })
     return c.json({ ok: true, opened: true })
+  })
+
+  // ---- admin: exact daily Friends counters ------------------------------------------------------------------
+  // Gated by FRIENDS_ADMIN_KEY (set by Aziz in Render, never generated or printed here). If the env var is missing the
+  // route does not exist: 404. Wrong or missing key: 401, no body, constant-time compare. ?from=YYYY-MM-DD&to=YYYY-MM-DD,
+  // at most 400 days; a bad or too-wide range: 400. Returns { days: { day: {...} } }, numbers only.
+  const adminKeyOk = (given) => {
+    const key = env.FRIENDS_ADMIN_KEY || ''
+    if (!key || typeof given !== 'string') return false
+    const a = Buffer.from(given); const b = Buffer.from(key)
+    return a.length === b.length && timingSafeEqual(a, b)
+  }
+  app.get('/v1/admin/counters', async (c) => {
+    if (!env.FRIENDS_ADMIN_KEY) return c.json({ error: 'NOT_FOUND' }, 404)
+    if (!adminKeyOk(c.req.header('x-admin-key'))) return c.body(null, 401)
+    const days = await readCounters(c.req.query('from'), c.req.query('to'))
+    if (!days) return c.json({ error: 'BAD_RANGE' }, 400)
+    return c.json({ days })
   })
 
   app.notFound((c) => c.json({ error: 'NOT_FOUND' }, 404))

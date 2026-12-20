@@ -1,5 +1,6 @@
 // Minimal client for Bitrefill's MCP server (JSON-RPC over HTTPS).
 // Gets its own access token with the OAuth client credentials from .env and renews it before expiry.
+import { bump as bumpOrders } from './counters.js'
 const MCP_URL = process.env.BITREFILL_MCP_URL || 'https://api.bitrefill.com/mcp'
 const TOKEN_URL = process.env.BITREFILL_TOKEN_URL || 'https://api.bitrefill.com/oauth/mcp/token'
 const CLIENT_ID = process.env.BITREFILL_CLIENT_ID || ''
@@ -48,6 +49,7 @@ export async function callTool(name, args) {
     body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
   })
   const raw = await r.text()
+  if (r.status === 429) bumpOrders({ bitrefill_429: 1 }) // exact daily counter; any Bitrefill call that is rate limited
   if (r.status === 401) { token = null; throw new Error('Bitrefill rejected the token') }
   if (!r.ok) throw new Error(`Bitrefill MCP HTTP ${r.status}: ${raw.slice(0, 200)}`)
   const msg = parseRpc(raw)

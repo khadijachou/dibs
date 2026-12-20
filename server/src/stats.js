@@ -164,13 +164,16 @@ const KINDS = {
   move: { nim },
   goal_deleted: { goalId: id },
   unlock_step: { goalId: id, step: oneOf(['deactivate', 'retire', 'remove']), mode: oneOf(['card', 'withdraw']) },
-  purchase: { goalId: id, itemId: id, usd, tx: hex64 },
+  // instant (v2.1): true on an instant buy, absent on a saved one. Optional, so older purchase events stay valid.
+  purchase: { goalId: id, itemId: id, usd, tx: hex64, instant: oneOf([true]) },
   error: { key: (v) => (typeof v === 'string' && /^[A-Z][A-Z0-9_]{1,39}$/.test(v) ? v : null) },
+  // pool_switch is sent by the app but intentionally NOT accepted here: it is not a stat we keep, and clean() drops any
+  // kind without a spec silently (no error log). The app stops sending it in the next release.
 }
 // Fields that may be missing (the event is kept without them).
-const OPTIONAL = { snapshot: ['earnedNim', 'inGoalsNim', 'earnedDays', 'earnedRule'], goal_created: ['brand', 'itemId', 'usd', 'weeks'], deposit: ['tx'], purchase: ['itemId', 'usd', 'tx'], app_open: ['lang'] }
+const OPTIONAL = { snapshot: ['earnedNim', 'inGoalsNim', 'earnedDays', 'earnedRule'], goal_created: ['brand', 'itemId', 'usd', 'weeks'], deposit: ['tx'], purchase: ['itemId', 'usd', 'tx', 'instant'], app_open: ['lang'] }
 
-function clean(ev, now) {
+export function clean(ev, now) {
   if (!ev || typeof ev !== 'object') return null
   const spec = KINDS[ev.kind]
   if (!spec) return null
@@ -306,14 +309,19 @@ setInterval(async () => {
 
 // ---- catalogue fallback counter ---------------------------------------------------------------------------
 
+const FALLBACK_TTL_SECONDS = 400 * 24 * 60 * 60 // every counter key is kept 400 days, no longer
 export function countCatalogFallback() {
   const day = new Date().toISOString().slice(0, 10)
   fallbackDays[day] = (fallbackDays[day] || 0) + 1
   const write = durable
-    ? redis([['HINCRBY', FALLBACK_KEY, day, 1]])
+    ? redis([['HINCRBY', FALLBACK_KEY, day, 1], ['EXPIRE', FALLBACK_KEY, String(FALLBACK_TTL_SECONDS)]])
     : mkdir(DATA_DIR, { recursive: true }).then(() => writeFile(FALLBACK_FILE, JSON.stringify(fallbackDays)))
   write.catch((e) => console.error('catalog counter write failed:', e.message))
 }
+
+// The catalogue-fallback counts by UTC day ({ 'YYYY-MM-DD': count }), kept in memory in both storage modes. Read-only
+// copy for the admin counters route, so dibs:orders and dibs:catalog_fallback are reported together per day.
+export function catalogFallbackByDay() { return { ...fallbackDays } }
 
 // ---- numbers ----------------------------------------------------------------------------------------------
 

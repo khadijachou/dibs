@@ -7,7 +7,8 @@ import { pathToFileURL } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { bitrefillEnabled, createLightningInvoice, getInvoice, getProduct } from './bitrefill.js'
-import { adminStats, countCatalogFallback, forget, intake, publicStats, statsEnabled } from './stats.js'
+import { adminStats, catalogFallbackByDay, countCatalogFallback, forget, intake, publicStats, statsEnabled } from './stats.js'
+import { bump as bumpOrders, read as readCounters } from './counters.js'
 import { adminPage, statsPage } from './pages.js'
 import { createPriceBook, priceOf } from './prices.js'
 import { listed, sellable } from './catalogRules.js'
@@ -106,6 +107,7 @@ app.post('/api/redeem', async (c) => {
     const orderToken = randomBytes(16).toString('hex')
     invoices[inv.invoiceId] = { token: inv.accessToken, orderToken, itemId, createdAt: new Date().toISOString() }
     await saveInvoices()
+    bumpOrders({ created: 1 }) // exact daily counter; fire and forget, never on the response path
     // The amount paid is the shop's invoice (sats). The USD shown next to it is the shop's price asked again now,
     // never the catalogue's cache: null when the shop cannot be read, and the app then shows the invoice in USD.
     const p = await priceFor(item, { fresh: true })
@@ -113,6 +115,7 @@ app.post('/api/redeem', async (c) => {
     return c.json({ orderId: inv.invoiceId, orderToken, invoice: inv.invoice, sats: inv.sats, usd: fresh ? p.usd : null, expiresAt: inv.expiresAt })
   } catch (e) {
     console.error('redeem failed:', e.message)
+    bumpOrders({ failed: 1 }) // the order could not be created
     return c.json({ error: 'Could not create the order' }, 502)
   }
 })
@@ -125,6 +128,33 @@ function tokenOk(rec, given) {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+// Exact daily order counters, driven by the status the app polls (the server gets no push from the shop). Each order is
+// counted once: dedupe flags live on the in-memory order record, which dies with the record on restart, so a delivered
+// order that 404s after a restart is never re-counted. Timestamps are server poll times (when we observed the status),
+// so `slow` measures observed delivery latency, bounded by how often the app polls; an order already complete on the
+// first poll has no paidAt and is not counted as slow. Numbers only: no id, no code, no brand leaves this function.
+const SLOW_MS = 10 * 60 * 1000
+function countOrderStatus(rec, status) {
+  try {
+    const paidSeen = status === 'payment_detected' || status === 'payment_confirmed' || status === 'complete'
+    if (paidSeen && !rec.paidAt) { rec.paidAt = Date.now(); saveInvoices().catch(() => {}) }
+    if (status === 'complete' && !rec.deliveredCounted) {
+      rec.deliveredCounted = true
+      const item = catalog().find((i) => i.id === rec.itemId)
+      const cents = item ? Math.round(Number(item.packageValue) * 100) : 0
+      const slow = rec.paidAt && Date.now() - rec.paidAt > SLOW_MS ? 1 : 0
+      bumpOrders({ delivered: 1, ...(cents > 0 ? { usd_cents_delivered: cents } : {}), ...(slow ? { slow: 1 } : {}) })
+      saveInvoices().catch(() => {})
+    } else if (status === 'blocked' && !rec.failedCounted) {
+      rec.failedCounted = true
+      bumpOrders({ failed: 1 })
+      saveInvoices().catch(() => {})
+    }
+  } catch (e) {
+    console.error('order status counter error:', e.message)
+  }
+}
+
 // Status of an invoice created here. The code is passed through once and never stored.
 // Needs the order's x-order-token: missing, wrong or unknown id all get the same 404.
 app.get('/api/orders/:id', async (c) => {
@@ -133,6 +163,7 @@ app.get('/api/orders/:id', async (c) => {
   if (!rec || !tokenOk(rec, c.req.header('x-order-token'))) return c.json({ error: 'Unknown order' }, 404)
   try {
     const { status, code, pin, link, raw } = await getInvoice(id, rec.token)
+    countOrderStatus(rec, status) // exact daily counters; mutates in-memory flags, never on the response path
     // ?raw=1 shows Bitrefill's full answer, only when called from this PC (debugging the code field).
     const host = (c.req.header('host') || '').split(':')[0]
     if (c.req.query('raw') === '1' && (host === 'localhost' || host === '127.0.0.1')) return c.text(raw)
@@ -188,6 +219,17 @@ app.get('/api/admin/stats', async (c) => {
   if (!adminOk(c.req.header('x-admin-key'))) return c.json({ error: 'Not found' }, 404)
   c.header('cache-control', 'no-store')
   return c.json(await adminStats())
+})
+
+// Exact daily order counters for a date range (admin only, same x-admin-key gate). ?from=YYYY-MM-DD&to=YYYY-MM-DD,
+// at most 400 days. Wrong or missing key: 401, no body. Bad or too-wide range: 400. Returns { days: { day: {...} } }
+// with every field present (0 when nothing happened). catalog_fallback is merged in from stats.js.
+app.get('/api/admin/counters', async (c) => {
+  if (!adminOk(c.req.header('x-admin-key'))) return c.body(null, 401)
+  const days = await readCounters(c.req.query('from'), c.req.query('to'), catalogFallbackByDay())
+  if (!days) return c.json({ error: 'Bad range' }, 400)
+  c.header('cache-control', 'no-store')
+  return c.json({ days })
 })
 
 app.get('/stats', (c) => c.html(statsPage))

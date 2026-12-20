@@ -1,6 +1,25 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EARNED_RULE, maxEarned, reliableEarned } from './stats.js'
+import { EARNED_RULE, clean, maxEarned, reliableEarned } from './stats.js'
+
+const NOW = Date.parse('2026-12-20T00:00:00Z')
+const purchase = (extra) => ({ kind: 'purchase', at: '2026-12-19T12:00:00Z', data: { goalId: 'g1', itemId: 'steam-50', usd: 50, ...extra } })
+
+test('clean keeps the instant flag on a purchase (v2.1)', () => {
+  const e = clean(purchase({ instant: true }), NOW)
+  assert.equal(e.kind, 'purchase')
+  assert.equal(e.data.instant, true)
+  assert.equal(e.data.usd, 50)
+})
+
+test('clean still accepts an older purchase with no instant flag, and drops instant:false', () => {
+  const old = clean(purchase(), NOW)
+  assert.ok(old) // older events stay valid
+  assert.equal('instant' in old.data, false)
+  const saved = clean(purchase({ instant: false }), NOW)
+  assert.ok(saved) // a saved buy sends no instant; false is simply dropped, the event is kept
+  assert.equal('instant' in saved.data, false)
+})
 
 const rep = (earnedNim, inGoalsNim, earnedDays) => ({ earnedRule: EARNED_RULE, earnedNim, inGoalsNim, earnedDays })
 
