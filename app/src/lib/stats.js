@@ -106,14 +106,17 @@ export function backfillEvents(goals, now = Date.now()) {
   const add = (kind, at, data) => { if (at && Date.parse(at) > now - 60 * DAY_MS) out.push({ kind, at: new Date(at).toISOString(), data, backfill: true }) }
   for (const g of goals || []) {
     if (!g?.id) continue
-    add('goal_created', g.createdAt, { goalId: g.id, brand: g.brandKey || undefined, itemId: g.itemId, usd: g.usd, weeks: weeksOf(g) })
+    // v2.1: an instant buy (kind 'instant') is no goal and has no deposits or unlock steps; it only backfills a
+    // purchase event, marked instant, exactly as the live Done screen records it.
+    const instant = g.kind === 'instant'
+    if (!instant) add('goal_created', g.createdAt, { goalId: g.id, brand: g.brandKey || undefined, itemId: g.itemId, usd: g.usd, weeks: weeksOf(g) })
     for (const d of g.deposits || []) {
       if (d.kind || !d.id || !(d.nim > 0)) continue // moves and returns are not deposits
       add('deposit', d.at, { goalId: g.id, depositId: d.id, nim: d.nim, tx: txHash(d.tx) || undefined })
     }
     const mode = g.unlockMode === 'withdraw' ? 'withdraw' : 'card'
     for (const s of g.unlockSteps || []) add('unlock_step', s.at, { goalId: g.id, step: s.step, mode })
-    if (g.status === 'redeemed' && g.payment) add('purchase', g.payment.at, { goalId: g.id, itemId: g.itemId, usd: g.usd, tx: txHash(g.payment.hash) || undefined })
+    if (g.status === 'redeemed' && g.payment) add('purchase', g.payment.at, { goalId: g.id, itemId: g.itemId, usd: g.usd, tx: txHash(g.payment.hash) || undefined, ...(instant ? { instant: true } : {}) })
   }
   return out.sort((a, b) => a.at.localeCompare(b.at))
 }

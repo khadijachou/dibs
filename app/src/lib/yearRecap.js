@@ -2,7 +2,7 @@
 // talks to the chain or the shop, nothing new leaves the phone: no rank or comparison with others, no fiat, no address,
 // no code, no XP. `now` is always passed in (no Date.now here), so every window runs the same under node --test with a
 // fixed clock and a chosen TZ. The only storage is which year's recap has already been seen (getYearSeen/setYearSeen).
-import { savedNim } from './goals.js'
+import { savedNim, isSavingGoal } from './goals.js'
 import { longestRunWeeks } from './insights.js'
 
 // The recap window: open from 26 December to 15 January, in the phone's local time. `year` is the year the recap is
@@ -41,6 +41,7 @@ const reachedCard = (g) =>
 export function yearRecap({ goals = [], gifts = {}, earned = null, badges = [], now } = {}) {
   const { year } = recapWindow(now)
   const giftMap = gifts || {}
+  goals = (goals || []).filter(isSavingGoal) // the recap is a saving story: instant-buy records never count
 
   // Saved this year, and the per-month breakdown.
   let saved = 0

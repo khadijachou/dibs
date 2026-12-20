@@ -46,7 +46,8 @@ export function buildTimeline(goals, nameOf = label, rawName = (s) => s, cardNam
     }
     if (g.status === 'redeemed' && g.payment) {
       const at = g.payment.at || g.createdAt
-      out.push({ id: `p-${g.id}`, type: 'purchase', at, nim: held, goal: nameAt(at), goalId: g.id, tx: txHash(g.payment.hash) })
+      // v2.1: an instant buy is a purchase row like any other, flagged so History titles it "Bought now".
+      out.push({ id: `p-${g.id}`, type: 'purchase', at, nim: held, goal: nameAt(at), goalId: g.id, tx: txHash(g.payment.hash), instant: g.kind === 'instant' })
     }
     const changes = (g.cardChanges || []).filter((c) => c?.at).sort((a, b) => String(a.at).localeCompare(String(b.at)))
     changes.forEach((c, i) => {

@@ -87,7 +87,7 @@ export default function History({ focus, brand = null }) {
     if (e.type === 'withdraw') return t('hist_withdraw')
     if (e.type === 'kept') return t('row_kept')
     if (e.type === 'change') return t('hist_card_changed')
-    return t('hist_purchase')
+    return t(e.instant ? 'hist_bought_now' : 'hist_purchase')
   }
   const copy = (h) => { navigator.clipboard?.writeText(h); toast(t('err_copied')) }
   const keep = (ev) => ev.stopPropagation()

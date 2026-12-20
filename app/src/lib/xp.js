@@ -61,7 +61,7 @@ export function addSharedId(id, now = Date.now()) {
   fireXp()
 }
 
-export const XP = { open: 5, deposit: 10, thousand: 5, milestone: 25, badge: 50, share: 30, quest: 40, card: 200, daily: 5 }
+export const XP = { open: 5, deposit: 10, thousand: 5, milestone: 25, badge: 50, share: 30, quest: 40, card: 200, instantCard: 50, daily: 5 }
 const DEPOSITS_PER_DAY = 3
 const realDeposit = (d) => d.nim > 0 && d.kind !== 'move' && d.kind !== 'withdraw'
 const ms = (v) => { const n = typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(n) ? n : null }
@@ -103,7 +103,11 @@ export function xpEvents({ goals = [], badges = {}, sharedIds = [], visits = [],
   for (const s of sharedIds) add(ms(s.at), XP.share, 'share')
   for (const q of questsDone) add(ms(q.at), q.id === 'days5' ? 30 : XP.quest, 'quest')
   for (const [day, rec] of Object.entries(dailyDays || {})) if (rec && rec.xp > 0) add(dayStart(day), rec.xp, 'daily')
-  for (const g of goals) if (g.status === 'redeemed') add(ms(g.payment?.at) ?? ms(g.createdAt), XP.card, 'card')
+  // A saved card is 200 XP; a v2.1 instant buy (kind 'instant') is its own 50 XP event, never quest or saving XP.
+  for (const g of goals) if (g.status === 'redeemed') {
+    const instant = g.kind === 'instant'
+    add(ms(g.payment?.at) ?? ms(g.createdAt), instant ? XP.instantCard : XP.card, instant ? 'instantCard' : 'card')
+  }
   return out.sort((a, b) => a.at - b.at)
 }
 

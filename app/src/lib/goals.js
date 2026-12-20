@@ -26,6 +26,12 @@ export function listGoals(address) {
   return read(address)
 }
 
+// v2.1 "Get it now": an instant buy is stored in this same ledger as a record with kind: 'instant' (no deposits, no
+// unlock steps, no target). isSavingGoal tells the two apart so instant records never count in a saving list or total
+// (Home, Savings, progress, Insights, Year recap, rankGoals, Friends/boards totals). They show only in History (as
+// "Bought now"), Done and Collection. A record with no kind is a saving goal, exactly as before.
+export const isSavingGoal = (g) => g?.kind !== 'instant'
+
 export function getGoal(address, id) {
   return read(address).find((g) => g.id === id) || null
 }
@@ -55,6 +61,38 @@ export function createGoal(address, { item, targetNim, deadline, brand = null, n
   write(address, [goal, ...read(address)])
   savePref(brand, goal.region) // Your accounts: the version just used, for brands with 2+ versions (last one wins)
   return goal
+}
+
+// v2.1 "Get it now": create the instant-buy record, status 'buying' (Redeem flips it to 'redeemed' on payment, exactly
+// as a goal, and saves the order on it the same way). Same card fields as a goal so Redeem, Done, History and Collection
+// read it unchanged; no deposits, no unlock steps, targetNim 0 so it never counts as a saving goal. priceUsd / nim keep
+// the card's price and NIM at purchase. Never calls savePref: a one-tap buy is not a version choice to remember.
+export function createInstant(address, { item, brand = null, nimUsd = null, nim = null }) {
+  const rec = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    kind: 'instant',
+    itemId: item.id,
+    itemName: item.name,
+    itemDetail: item.detail,
+    usd: item.usd,
+    faceValue: item.faceValue || null,
+    ...versionOf(item), // region, currency, worksWith
+    targetNim: 0,
+    brandKey: brand?.key || null,
+    brandName: brand?.name || null,
+    logo: brand?.logo || null,
+    priceUsd: item.usd,
+    nimAtPurchase: nim,
+    nimUsdAtCreate: nimUsd,
+    deposits: [],
+    unlockSteps: [],
+    status: 'buying', // buying -> redeemed, or dropped if the user leaves before paying
+    payment: null,
+    createdAt: new Date().toISOString(),
+  }
+  rec.updatedAt = rec.createdAt
+  write(address, [rec, ...read(address)])
+  return rec
 }
 
 // Every change to a goal goes through here (addDeposit and settleGoal too) and stamps updatedAt.
@@ -132,7 +170,7 @@ export const unlockRunning = (address, exceptId = null) =>
 
 // The open goal (not bought, not withdrawn) for this card, if any. Recovery links to it, never adds a second one.
 export const openGoalFor = (goals, itemId) =>
-  goals.filter((g) => g.itemId === itemId && g.status !== 'redeemed' && g.status !== 'withdrawn')
+  goals.filter((g) => isSavingGoal(g) && g.itemId === itemId && g.status !== 'redeemed' && g.status !== 'withdrawn')
     .sort((a, b) => savedNim(b) - savedNim(a) || String(a.createdAt).localeCompare(String(b.createdAt)))[0] || null
 
 // The open goal for this card other than `exceptId` (Change card: the goal being changed does not count).
@@ -162,6 +200,14 @@ export function removeGoal(address, id) {
   if (!deletable(g)) throw new Error('Goal still holds NIM')
   forget([id])
   removeTag(id) // v1.11.1 part 2: drop the goal's occasion tag (lib/occasions.js) when the goal is gone
+}
+
+// v2.1 "Get it now": drop an instant-buy record the user left before paying, so History never shows an empty
+// "Bought now" row. Only ever removes a 'buying' instant record that holds no payment; a paid (redeemed) record stays.
+export function dropInstant(address, id) {
+  const g = getGoal(address, id)
+  if (!g || g.kind !== 'instant' || g.status !== 'buying' || g.payment) return
+  forget([id])
 }
 
 // Which copy of the same goal to keep: true when copy a should replace copy b (on a tie, b stays).

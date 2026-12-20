@@ -3225,3 +3225,44 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .prof-id2-avbtn:focus-visible { outline: 2px solid #E8482A; outline-offset: 4px; }
 .prof-id2-pencil { position: absolute; right: 2px; bottom: 2px; width: 30px; height: 30px; border-radius: 50%; background: #E8482A; color: #fff6ec; display: grid; place-items: center; border: 3px solid var(--card); box-shadow: 0 2px 0 #B02A10; }
 .prof-id2-pencil svg { stroke: currentColor; }
+
+/* ===== v2.1 "Get it now" (instant buy) ===== base and dark; light overrides in theme-light.css ===== */
+/* The Card sheet, covered: the mint Get it now button (option B), the wallet note, the quiet Close link, the occasion
+   "When is it?" card, the warning sheet, and the Done screen's instant strip and saving nudge. Display only. */
+.bs-acts-gin { gap: 8px; }
+.gin-note { display: flex; align-items: center; gap: 10px; margin: 0; font: 400 var(--fs-meta)/var(--lh-meta) var(--font-body); color: var(--muted); }
+.gin-note-ic { flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: #2a2733; color: var(--muted); }
+.chunk-btn.gin-cta { position: relative; flex-direction: column; gap: 2px; line-height: 1.15; margin-top: 8px; border-radius: 16px; font-weight: 700; background: rgba(43, 196, 143, .16); color: var(--teal); border: 2px solid #2bc48f; box-shadow: 0 5px 0 #2bc48f; }
+.chunk-btn.gin-cta:active:not(:disabled) { transform: translateY(5px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+.gin-cta-1 { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.gin-cta-2 { display: block; font: 500 var(--fs-label)/1.2 var(--font-body); color: var(--teal); opacity: .9; }
+.gin-bolt { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2bc48f; color: #fff; }
+.gin-instant { position: absolute; top: -11px; right: 14px; padding: 2px 8px; border-radius: 999px; background: #FFC94D; color: #23212B; font: 700 11px/1.5 var(--font-display); text-transform: uppercase; letter-spacing: .04em; border: 2px solid #C99A1E; }
+/* "Today" on an occasion: Get it now is the coral primary (white bolt on translucent cream, no pill); Call dibs is the
+   quiet secondary under it, its small line kept readable (inherit, dimmed). */
+.chunk-btn.gin-cta-today { margin-top: 0; background: var(--gold); color: #fff6ec; border: 0; box-shadow: 0 5px 0 #b02a10; }
+.chunk-btn.gin-cta-today .gin-cta-2 { color: #fff6ec; opacity: .85; }
+.chunk-btn.gin-cta-today .gin-bolt { background: rgba(255, 246, 236, .22); color: #fff; }
+.bs2-cta-sec small { color: inherit; opacity: .7; }
+.gin-close { align-self: center; margin-top: 2px; padding: 8px 12px; background: none; border: 0; color: var(--muted); font: 600 var(--fs-strong)/1 var(--font-display); cursor: pointer; }
+/* The "When is it?" card: a label and a Today / Later segmented toggle (mint when on). */
+.gin-when { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+.gin-when-lab { font: 600 var(--fs-strong)/1.2 var(--font-display); color: var(--cream); }
+.gin-when-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 12px; background: #2a2733; border: 1px solid #36323f; }
+.gin-seg { padding: 7px 14px; border: 0; border-radius: 9px; background: none; color: var(--muted); font: 600 var(--fs-strong)/1 var(--font-display); cursor: pointer; }
+.gin-seg.on { background: var(--teal-deep); color: #fff6ec; }
+/* The "counts toward a goal" warning sheet. */
+.gin-warn { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 4px 4px 8px; }
+.gin-warn-ic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #FFC94D; color: #23212B; border: 2px solid #C99A1E; font: 800 var(--fs-title)/1 var(--font-display); }
+.gin-warn-title { margin: 0; font: 700 var(--fs-heading)/var(--lh-heading) var(--font-display); color: var(--cream); }
+.gin-warn-body { margin: 0; font: 400 var(--fs-body)/var(--lh-body) var(--font-body); color: var(--muted); }
+.gin-warn-acts { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 6px; }
+/* Done, instant buy: the bolt cell in the strip, and the once-ever saving nudge. */
+.gin-strip-now b { color: var(--teal); display: inline-flex; }
+.gin-nudge { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
+.gin-nudge-art { flex: none; }
+.gin-nudge-tx { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.gin-nudge-tx p { margin: 0; font: 400 var(--fs-body)/var(--lh-body) var(--font-body); color: var(--cream); }
+.gin-nudge-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.chunk-btn.gin-nudge-cta { flex: none; width: auto; padding: 0 16px; }
+.gin-nudge-x { background: none; border: 0; padding: 4px 2px; color: var(--muted); font: 600 var(--fs-meta)/1 var(--font-display); cursor: pointer; }

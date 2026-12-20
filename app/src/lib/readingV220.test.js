@@ -61,9 +61,10 @@ const LEGAL_KEYS = [
   'legal_updated', 'legal_questions',
 ]
 // The hash of every Privacy/Terms string (en, fr, es). Any wording change breaks this. Updated in Dibs 2.0.1:
-// privacy_8b1_c now says the shared avatar is an animal or your Nimiq Pay face (avatars can be animals), with
-// LEGAL_UPDATED bumped to 2026-12-18.
-const LEGAL_HASH = 'bd60b1ab378a323b89621315f9b033f902f0eb9b85fcaeb18b427e14747b6d47'
+// privacy_8b1_c now says the shared avatar is an animal or your Nimiq Pay face (avatars can be animals). Updated in
+// Dibs 2.1 "Get it now": terms_1b adds that, with enough NIM in the wallet, a card can be bought now with no saving,
+// with LEGAL_UPDATED bumped to 2026-12-20.
+const LEGAL_HASH = '5fe21860b854c24f0486122ddf828e1a7dfe26322bcc1054c61a6f87aef5d53e'
 
 test('part 20: the legal section strings are unchanged (display only)', () => {
   for (const k of LEGAL_KEYS) {
