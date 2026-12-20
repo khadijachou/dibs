@@ -1,13 +1,15 @@
 // Profile numbers, derived only from the goal ledger already on this device. Pure: no storage, no network.
-import { progress, savedNim } from './goals.js'
+import { progress, savedNim, isSavingGoal } from './goals.js'
 import { toNim } from './config.js'
 
-// The source of More > Purchased cards: goals whose card was bought.
-export const boughtGoals = (goals) => goals.filter((g) => g.status === 'redeemed')
+// The source of More > Purchased cards: saving goals whose card was bought (instant-buy records are a History/Collection
+// thing, never a Profile saving total).
+export const boughtGoals = (goals) => goals.filter((g) => isSavingGoal(g) && g.status === 'redeemed')
 
 const realDeposits = (g) => g.deposits.filter((d) => !d.kind) // not moves between goals, not returns
 
-export function profileStats(goals) {
+export function profileStats(allGoals) {
+  const goals = (allGoals || []).filter(isSavingGoal) // instant-buy records never count in a Profile saving total
   const kept = goals.filter((g) => g.status !== 'withdrawn') // active and done goals
   const firstAt = goals.flatMap(realDeposits).map((d) => Date.parse(d.at)).filter(Number.isFinite).sort((a, b) => a - b)[0]
   return {

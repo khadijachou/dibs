@@ -17,6 +17,7 @@
 //   7 saving, ahead of plan   (Add NIM)   closest to 100% first
 // Ties inside a rank: nearest deadline first, then the oldest goal (createdAt).
 import { planOf } from './pace.js'
+import { isSavingGoal } from './goals.js'
 import { FALLBACK_MS } from './release.js' // import only; release.js itself does not change
 
 const PAST = 99 // redeemed or withdrawn: filtered out by rankGoals, never shown
@@ -95,7 +96,7 @@ function compare(a, b, ctx) {
 export function rankGoals(goals, ctx = {}) {
   const c = { now: ctx.now ?? Date.now(), due: ctx.due || {} }
   return (goals || [])
-    .filter((g) => g && g.status !== 'redeemed' && g.status !== 'withdrawn')
+    .filter((g) => g && isSavingGoal(g) && g.status !== 'redeemed' && g.status !== 'withdrawn')
     .map((g, i) => ({ g, i }))
     .sort((a, b) => compare(a, b, c))
     .map((x) => x.g)

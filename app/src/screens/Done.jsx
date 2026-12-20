@@ -62,6 +62,11 @@ const didFirstShow = (id) => { if (!firstShowSeen.has(id)) firstShowSeen.set(id,
 // Decorative confetti around the stamp: coral, mint, butter dots and squares. aria-hidden.
 const CONFETTI = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 
+// v2.1 "Get it now": the saving nudge under an instant buy shows once ever on this device (its own key).
+const NUDGE_KEY = 'dibs.gin.nudgeSeen'
+const nudgeSeen = () => { try { return localStorage.getItem(NUDGE_KEY) === '1' } catch { return false } }
+const markNudgeSeen = () => { try { localStorage.setItem(NUDGE_KEY, '1') } catch { /* private mode */ } }
+
 // A revealed value, one span per character so each can rise in left to right (display only).
 function RevealChars({ text }) {
   return [...String(text)].map((ch, i) => (
@@ -75,6 +80,11 @@ const EyeIcon = ({ off }) => (
     <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" />
     {off && <path d="M4 4l16 16" />}
   </svg>
+)
+
+// A lightning bolt for the instant-buy strip (decorative; the cell label carries the words).
+const BoltGlyph = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13z" /></svg>
 )
 
 // A gift box glyph for the "Gift this card" offer row (decorative; the row text carries the words).
@@ -126,6 +136,8 @@ export default function Done({ goalId, mode, lab = null }) {
   const [recipientKeys, setRecipientKeys] = useState(null)
   const [delivered, setDelivered] = useState(giftTag?.delivered || false)
   const [openedAt, setOpenedAt] = useState(null)
+  const [nudgeDismissed, setNudgeDismissed] = useState(false) // v2.1: the instant-buy saving nudge, closed this session
+  const [nudgeWasSeen] = useState(() => nudgeSeen()) // captured at mount, before the effect below marks it: once ever
 
   // Polls our server until the shop delivers, then saves the redemption on the goal. A read, never a send: the
   // interval opens at 5 s and relaxes to 30 s two minutes after payment (lib/orderWait.js); it never ends while
@@ -136,7 +148,7 @@ export default function Done({ goalId, mode, lab = null }) {
     const save = (r) => {
       const g = getGoal(address, goalId)
       if (g) updateGoal(address, goalId, { payment: { ...g.payment, redemption: r } })
-      if (g) track('purchase', { goalId, itemId: g.itemId, usd: g.usd, tx: txHash(g.payment?.hash) || undefined }) // the order is complete
+      if (g) track('purchase', { goalId, itemId: g.itemId, usd: g.usd, tx: txHash(g.payment?.hash) || undefined, ...(g.kind === 'instant' ? { instant: true } : {}) }) // the order is complete
       setRed(r)
     }
     if (isDemo()) { const id = setTimeout(() => { setStatus('complete'); save(redemptionOf({ code: 'DEMO-CODE-0000' })) }, 3000); return () => clearTimeout(id) }
@@ -243,6 +255,11 @@ export default function Done({ goalId, mode, lab = null }) {
     return () => { live = false }
   }, [final]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // v2.1: mark the instant-buy saving nudge seen the first time it is shown, so it never returns on a later card.
+  useEffect(() => {
+    if (goal?.kind === 'instant' && (config.redeemMode !== 'api' || red) && !nudgeSeen()) markNudgeSeen()
+  }, [goal?.kind, red])
+
   if (!goal) return null
   const stepIdx = Math.max(0, STEPS.indexOf(status))
   const code = red?.code || null
@@ -253,6 +270,7 @@ export default function Done({ goalId, mode, lab = null }) {
   const copyValue = code ? (pin ? `${code} · ${pinLabel}${lang === 'fr' ? ' : ' : ': '}${pin}` : code) : pin || link
   const hasCode = Boolean(code || pin)
 
+  const instant = goal.kind === 'instant' // v2.1 "Get it now": no saving story, a 50 XP card, its own strip and nudge
   const brand = goalBrand(goal)
   const brandName = (goal.brandName || brand.name || '').replace(/ gift card$/i, '')
   const version = goalVersion(goal)
@@ -346,7 +364,7 @@ export default function Done({ goalId, mode, lab = null }) {
               <b className="done-stamp">Dibs!</b>
             </div>
             <h1 className="done-title">{titleText}</h1>
-            {red && <p className="done-story">{t(days === 1 ? 'done_story_one' : 'done_story_other', { item: itemLabel(t, goal), count: days })}</p>}
+            {red && <p className="done-story">{instant ? t('gin_story', { item: itemLabel(t, goal) }) : t(days === 1 ? 'done_story_one' : 'done_story_other', { item: itemLabel(t, goal), count: days })}</p>}
           </div>
         </div>
 
@@ -427,10 +445,18 @@ export default function Done({ goalId, mode, lab = null }) {
         </ChunkyCard>
 
         {/* Already bought, not a gift yet (v1.7.4): offer to gift the card, from History details, when Friends is on. */}
-        {!giftTag && final && red && mode === 'details' && friendsState()?.on && (
+        {!giftTag && final && red && mode === 'details' && !instant && friendsState()?.on && (
           <button type="button" className="card chunk-card og-offer" onClick={() => setPickerOpen(true)}>
             <span className="si gift og-offer-ic" aria-hidden="true"><GiftGlyph /></span>
             <span className="og-offer-mid"><b>{t('og_entry')}</b><small>{t('og_entry_sub')}</small></span>
+            <span className="chev" aria-hidden="true">›</span>
+          </button>
+        )}
+        {/* v2.1: an instant buy can be sent to a friend in Dibs too (the same sealed Send flow), when Friends is on. */}
+        {!giftTag && final && red && instant && friendsState()?.on && (
+          <button type="button" className="card chunk-card og-offer" onClick={() => setPickerOpen(true)}>
+            <span className="si gift og-offer-ic" aria-hidden="true"><GiftGlyph /></span>
+            <span className="og-offer-mid"><b>{t('gin_send')}</b><small>{t('gin_send_sub')}</small></span>
             <span className="chev" aria-hidden="true">›</span>
           </button>
         )}
@@ -522,11 +548,33 @@ export default function Done({ goalId, mode, lab = null }) {
         )}
 
         {/* STEP 3: one slim strip. days | deposits | NIM; the fiat value stays in History and the receipt. */}
-        {red && (
+        {red && !instant && (
           <ChunkyCard className="done-strip">
             <div className="done-strip-cell"><b>{days}</b><span>{t(days === 1 ? 'done_strip_days_one' : 'done_strip_days')}</span></div>
             <div className="done-strip-cell"><b>{deposits}</b><span>{t(deposits === 1 ? 'done_stat_deposits_one' : 'done_stat_deposits')}</span></div>
             <div className="done-strip-cell"><b>{fmtNim(saved, lang)}</b><span>NIM</span></div>
+          </ChunkyCard>
+        )}
+        {/* v2.1 "Get it now": the instant-buy strip. bought now | +50 XP | NIM paid. */}
+        {red && instant && (
+          <ChunkyCard className="done-strip">
+            <div className="done-strip-cell gin-strip-now"><b aria-hidden="true"><BoltGlyph /></b><span>{t('gin_strip_now')}</span></div>
+            <div className="done-strip-cell"><b>+50</b><span>XP</span></div>
+            <div className="done-strip-cell"><b>{fmtNim(goal.nimAtPurchase ?? saved, lang)}</b><span>NIM</span></div>
+          </ChunkyCard>
+        )}
+        {/* v2.1: a once-ever nudge to save next time, so the instant buyer meets the pool. Start a goal opens Plan on
+            the same card; Not now closes it. The button keeps its width so the row wraps cleanly under 340 px. */}
+        {red && instant && !nudgeWasSeen && !nudgeDismissed && (
+          <ChunkyCard className="gin-nudge">
+            <span className="gin-nudge-art" aria-hidden="true"><Dib pose="stash" size={64} /></span>
+            <div className="gin-nudge-tx">
+              <p>{t('gin_nudge')}</p>
+              <div className="gin-nudge-acts">
+                <ChunkyButton variant="secondary" size={52} className="gin-nudge-cta" onClick={() => { markNudgeSeen(); reset('plan', { brandKey: goal.brandKey, region: version.region, itemId: goal.itemId }) }}>{t('gin_nudge_cta')}</ChunkyButton>
+                <button type="button" className="gin-nudge-x" onClick={() => { markNudgeSeen(); setNudgeDismissed(true) }}>{t('gin_nudge_x')}</button>
+              </div>
+            </div>
           </ChunkyCard>
         )}
 

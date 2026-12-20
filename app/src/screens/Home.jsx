@@ -9,7 +9,7 @@ import { popularPicks, launchSeed } from '../lib/popularPicks.js'
 import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
-import { listGoals, progress, savedNim } from '../lib/goals.js'
+import { listGoals, progress, savedNim, isSavingGoal } from '../lib/goals.js'
 import { giftOf } from '../lib/gifts.js'
 import { OccasionPill } from '../components/OccasionArt.jsx'
 import { BRANDS, catalogBrands, brandOf } from '../lib/brands.js'
@@ -226,7 +226,7 @@ function Welcome() {
           ))}
         </div>
       </main>
-      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} />}
+      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} onInstant={(region, itemId) => { setSheet(null); go('redeem', { instant: true, brandKey: sheetBrand.key, region, itemId }) }} />}
     </>
   )
 }
@@ -278,7 +278,7 @@ function Hub({ goals }) {
     writeSnap({ balance, fiatRate: fiat.rate, earned: e, weeks: insights(listGoals(address), Date.now()).weeksSaved, at: Date.now() })
   }, [balance, fiat?.rate, earned?.earned, address])
   const isPast = (g) => g.status === 'redeemed' || g.status === 'withdrawn'
-  const live = goals.filter((g) => !isPast(g))
+  const live = goals.filter((g) => isSavingGoal(g) && !isPast(g)) // instant-buy records never show as a Home goal
   const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
   const sheetBrand = sheet ? catalogBrands().find((b) => b.key === sheet) : null
   return (
@@ -307,7 +307,7 @@ function Hub({ goals }) {
         {/* New goal: a full-width dashed chunky button (replaces the gradient New goal / Browse card). */}
         <ChunkyButton variant="dashed" size={56} className="home-newgoal" onClick={() => go('catalog')}>+ {t('home_new2')}</ChunkyButton>
       </main>
-      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} />}
+      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setSheet(null)} onPick={(region, itemId) => { setSheet(null); go('plan', { brandKey: sheetBrand.key, region, itemId }) }} onInstant={(region, itemId) => { setSheet(null); go('redeem', { instant: true, brandKey: sheetBrand.key, region, itemId }) }} />}
     </>
   )
 }

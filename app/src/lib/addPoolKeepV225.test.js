@@ -59,7 +59,14 @@ test('pool logos are shown as sent and fall back to a letter tile', () => {
 // helpers in looks.js and the avatar branch of gatherAvatar in friends.js are allowed too. Test files are ignored.
 const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // Dibs 2.0.2 adds the Collection (display only, derived from data already on the phone): the new collection.js is allowed.
-const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js']
+// Dibs 2.1 "Get it now" (instant buy) adds instant.js and threads kind: 'instant' through the ledger so instant records
+// never count as savings and earn their own 50 XP: goals.js (isSavingGoal / createInstant / dropInstant), goalOrder.js,
+// profileStats.js, yearRecap.js, boards.js (the isSavingGoal filters), xp.js (the 50 XP event), history.js (the "Bought
+// now" row flag) and stats.js (the instant purchase mark). All derived from data already on the phone; no deposit,
+// stake, unlock, price or earned maths changed (see getItNowV210.test.js for the byte-for-byte freeze). insights.js is
+// left untouched: a redeemed instant record is already out of the Insights count by its status.
+const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js',
+  '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

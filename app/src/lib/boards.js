@@ -3,7 +3,7 @@
 // longer reports deposits: no transaction hash ever leaves the phone for leaderboards.
 import { config } from './config.js'
 import { request, requestSeq, isOn } from './friends.js'
-import { progress } from './goals.js'
+import { progress, isSavingGoal } from './goals.js'
 import { burstSeen } from './seen.js'
 
 const K = {
@@ -90,7 +90,7 @@ export const setBoardsAskNever = () => writeAsk({ ...getBoardsAsk(), never: true
 export function armBoardsGoalOffer(goalId, goals) {
   const ask = getBoardsAsk()
   if (ask.never || ask.goal) return
-  const reachedBefore = (g) => g.id !== goalId
+  const reachedBefore = (g) => g.id !== goalId && isSavingGoal(g)
     && (progress(g) >= 1 || g.status === 'ready' || g.status === 'redeemed' || g.status === 'withdrawn' || burstSeen(g.id))
   if (Array.isArray(goals) && goals.some(reachedBefore)) return
   writeAsk({ ...ask, goal: 'armed' })

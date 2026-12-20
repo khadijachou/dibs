@@ -46,7 +46,14 @@ export function buildTimeline(goals, nameOf = label, rawName = (s) => s, cardNam
     }
     if (g.status === 'redeemed' && g.payment) {
       const at = g.payment.at || g.createdAt
-      out.push({ id: `p-${g.id}`, type: 'purchase', at, nim: held, goal: nameAt(at), goalId: g.id, tx: txHash(g.payment.hash) })
+      // v2.1: an instant buy is a purchase row like any other, flagged so History titles it "Bought now".
+      out.push({ id: `p-${g.id}`, type: 'purchase', at, nim: held, goal: nameAt(at), goalId: g.id, tx: txHash(g.payment.hash), instant: g.kind === 'instant' })
+    } else if (g.kind === 'instant' && g.status === 'buying' && g.orderRequested) {
+      // v2.1: an instant buy the user left mid-payment (an invoice was requested, or a payment is locked). It shows as
+      // a pending "Bought now" row so they can tap back into Redeem and resolve it. A 'buying' record with no order and
+      // no lock is never listed (dropInstant removes it; this guard keeps it out meanwhile).
+      const at = g.createdAt
+      out.push({ id: `p-${g.id}`, type: 'purchase', at, nim: held, goal: nameAt(at), goalId: g.id, instant: true, pending: true })
     }
     const changes = (g.cardChanges || []).filter((c) => c?.at).sort((a, b) => String(a.at).localeCompare(String(b.at)))
     changes.forEach((c, i) => {

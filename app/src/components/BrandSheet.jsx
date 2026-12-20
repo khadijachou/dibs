@@ -8,9 +8,35 @@ import { getCurrency } from '../lib/currency.js'
 import { startVersion } from '../lib/version.js'
 import { copyText } from '../lib/clipboard.js'
 import { HELP_EMAIL } from './LegalText.jsx'
-import { detailText } from '../lib/itemName.js'
+import { detailText, itemLabel } from '../lib/itemName.js'
 import { fmtNim } from '../lib/format.js'
 import { valueNim } from '../screens/planView.js'
+import { listGoals } from '../lib/goals.js'
+import { covers, countedInWallet, needsWarning } from '../lib/instant.js'
+import { OCCASIONS } from '../lib/occasions.js'
+
+// A white lightning bolt for the Get it now button (decorative; the button text carries the words).
+const BoltGlyph = ({ size = 14 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true"><path d="M13 2L4.5 13.5H11l-1 8.5L19.5 10H13z" /></svg>
+)
+
+// v2.1 "Get it now": the "this NIM counts toward a goal" sheet (spec section 3). Opens after the Card sheet, so its
+// portal stacks on top. Keep it for {goal} closes and buys nothing; Use it anyway continues to Redeem in instant mode.
+function GetItNowWarning({ goalName, nim, lang, t, onKeep, onUse }) {
+  return (
+    <Sheet label={t('gin_warn_title', { goal: goalName })} onClose={onKeep}>
+      <div className="gin-warn">
+        <span className="gin-warn-ic" aria-hidden="true">!</span>
+        <h3 className="gin-warn-title">{t('gin_warn_title', { goal: goalName })}</h3>
+        <p className="gin-warn-body">{t('gin_warn_body', { goal: goalName, nim: fmtNim(nim, lang) })}</p>
+        <div className="gin-warn-acts">
+          <ChunkyButton size={56} onClick={onKeep}>{t('gin_warn_keep', { goal: goalName })}</ChunkyButton>
+          <ChunkyButton variant="secondary" size={56} onClick={onUse}>{t('gin_warn_use')}</ChunkyButton>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
 
 // Brand sheet (catalogue tiles, Home "Call dibs on something else"): the card as a big gift card, what it is, the
 // Region card and the Card values card, then how the shop delivers it.
@@ -26,8 +52,8 @@ import { valueNim } from '../screens/planView.js'
 // show the code.
 // pref: Your accounts' version step (card face, Region card; no values, no delivery line, as before). onSave(versionKey)
 // saves it; onRemove (a brand already saved) removes it.
-export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove, changeGoal = null }) {
-  const { t, lang, toast, prices } = useApp()
+export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove, changeGoal = null, occasion = null, onInstant = null }) {
+  const { t, lang, toast, prices, balance, address } = useApp()
   const regions = brand.regions || []
   // The version the sheet opens on: today's logic (saved account, then currency, then USA), except in a Change card
   // flow (changeGoal set), where it opens on the goal's own card version so, say, an Amazon UK goal never opens on
@@ -35,6 +61,10 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
   const [regionKey, setRegionKey] = useState(() => startVersion({ brand, versions: regions, goal: changeGoal, accounts: readPrefs(), currency: getCurrency() }))
   const [valueId, setValueId] = useState(null) // null = the first value of the region
   const [missing, setMissing] = useState(false)
+  // v2.1 "Get it now": for a gift/birthday occasion, "When is it?" is asked here (the date picker starts tomorrow).
+  // Today (default) swaps the bar to lead with the instant buy. The warning sheet, when a buy would use goal NIM.
+  const [when, setWhen] = useState('today')
+  const [warn, setWarn] = useState(null) // { goalName, nim } while the "counts toward a goal" sheet is open
   const saved = getPref(brand.key)
   const version = brandRegion(brand, regionKey)
   const items = version?.items || brand.items || []
@@ -52,6 +82,39 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
   // The Region row value: the chosen version (multi-region brands update it live as a chip is tapped); a single-country
   // card reads "X only"; no version at all shows a dash.
   const regionLabel = !version ? '-' : single ? t('region_only', { region: t(`region_${version.key}`) }) : t(`region_${version.key}`)
+  // v2.1 "Get it now": the picked value in NIM, whether the wallet covers it now, and the "today" swap for occasions.
+  // Re-evaluated every render, so a value or region chip updates it. Never in preferences mode or without an instant
+  // route (onInstant). The occasion row shows only for a gift or birthday, and only when covered.
+  const pickedNim = picked && prices ? valueNim(picked, prices.nimUsd) : null
+  const canInstant = !pref && Boolean(onInstant) && covers(balance, pickedNim)
+  const occInstant = canInstant && (occasion === 'gift' || occasion === 'birthday') && OCCASIONS.includes(occasion)
+  const today = occInstant && when === 'today'
+  const valueLabel = picked ? detailText(t, picked, { short: true }) : ''
+  const startInstant = () => {
+    if (!picked) return
+    const warnOn = needsWarning(listGoals(address), balance, pickedNim)
+    if (warnOn) {
+      const { goal, nim } = countedInWallet(listGoals(address), balance)
+      setWarn({ goalName: itemLabel(t, goal), nim })
+      return
+    }
+    onInstant(version?.key || null, picked.id)
+  }
+  const goInstant = () => { setWarn(null); onInstant(version?.key || null, picked.id) }
+  // "Call dibs on {brand}" (coral by default; the quiet secondary under Get it now when "Today" is on).
+  const CallDibs = ({ secondary = false }) => (
+    <ChunkyButton size={64} variant={secondary ? 'secondary' : 'primary'} className={`bs2-cta${secondary ? ' bs2-cta-sec' : ''}`} onClick={() => onPick(version?.key || null, picked?.id || null)}>
+      {t('cat_cta', { brand: brand.name })}{picked && <small>{t('bs_cta_sub', { value: detailText(t, picked, { short: true }) })}</small>}
+    </ChunkyButton>
+  )
+  // The Get it now button, option B (mint card, bolt circle, Instant pill); as the coral primary when "Today" is on.
+  const GetItNow = ({ primary = false }) => (
+    <ChunkyButton size={64} variant={primary ? 'primary' : 'secondary'} className={`gin-cta${primary ? ' gin-cta-today' : ''}`} onClick={startInstant}>
+      <span className="gin-cta-1"><span className="gin-bolt" aria-hidden="true"><BoltGlyph /></span>{t('gin_cta', { value: valueLabel })}</span>
+      <small className="gin-cta-2">{t('gin_cta_sub', { nim: fmtNim(pickedNim, lang) })}</small>
+      {!primary && <span className="gin-instant" aria-hidden="true">{t('gin_instant')}</span>}
+    </ChunkyButton>
+  )
   return (
     <Sheet label={brand.name} onClose={onClose}>
       <div className="bs-card" style={{ background: brandGrad(brand.key) }}>
@@ -119,6 +182,23 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
           <span>{instore ? t('instore_how', { store: brand.store || brand.name }) : t(brand.delivers === 'link' ? 'bs_how_link2' : `bs_how_${brand.delivers}`)}</span>
         </p>
       )}
+      {/* v2.1: with the wallet covering the card, a muted "only wallet NIM" note (kept in the body so the bar stays
+          short on 320 px), and for a gift/birthday the "When is it?" card that swaps the bar to lead with Get it now. */}
+      {canInstant && (
+        <p className="gin-note">
+          <i className="gin-note-ic" aria-hidden="true"><Icon name="wallet" size={16} stroke={2} /></i>
+          <span>{t('gin_note')}</span>
+        </p>
+      )}
+      {occInstant && (
+        <ChunkyCard className="gin-when">
+          <span className="gin-when-lab">{t('gin_when')}</span>
+          <div className="gin-when-seg" role="group" aria-label={t('gin_when')}>
+            <button type="button" className={`gin-seg${when === 'today' ? ' on' : ''}`} aria-pressed={when === 'today'} onClick={() => setWhen('today')}>{t('gin_today')}</button>
+            <button type="button" className={`gin-seg${when === 'later' ? ' on' : ''}`} aria-pressed={when === 'later'} onClick={() => setWhen('later')}>{t('gin_later')}</button>
+          </div>
+        </ChunkyCard>
+      )}
       {pref ? (
         <div className="bs-acts">
           <ChunkyButton size={64} className="bs2-cta" disabled={!version} onClick={() => onSave?.(version.key)}>
@@ -126,6 +206,21 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
           </ChunkyButton>
           <ChunkyButton variant="secondary" onClick={onClose}>{t('manage_cancel')}</ChunkyButton>
           {saved && onRemove && <button type="button" className="btn-text-danger" onClick={onRemove}>{t('pref_remove')}</button>}
+        </div>
+      ) : canInstant ? (
+        <div className="bs-acts bs-acts-gin">
+          {today ? (
+            <>
+              <GetItNow primary />
+              {onPick && <CallDibs secondary />}
+            </>
+          ) : (
+            <>
+              {onPick && <CallDibs />}
+              <GetItNow />
+            </>
+          )}
+          <button type="button" className="gin-close" onClick={onClose}>{t('ob_close')}</button>
         </div>
       ) : (
       <div className="bs-acts">
@@ -138,6 +233,7 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
       </div>
       )}
       {missing && <RegionMissingSheet onClose={() => setMissing(false)} />}
+      {warn && <GetItNowWarning goalName={warn.goalName} nim={warn.nim} lang={lang} t={t} onKeep={() => setWarn(null)} onUse={goInstant} />}
     </Sheet>
   )
 }

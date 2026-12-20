@@ -159,6 +159,7 @@ const EXCEPTIONS = {
   '.sm-poster-amt': 'the month poster amount: 40 px Poppins 800, shrinks to 28 so long amounts fit at 320 px (Dibs 2.0 part 27a, the poster headline figure, above the 32 display token)',
   '.sm-poster-letter': LOGO, // a brand initial inside a month poster logo tile: 11 px Poppins 700
   '.av-sheet-name': 'the Your-avatar sheet name: 22 px Poppins 800 (Dibs 2.0.1, between heading 18 and title 26, one line beside the story)',
+  '.gin-instant': 'the Get it now "Instant" pill: 11 px Poppins 700 uppercase (Dibs 2.1, under the 12 label token, like the other small pills)',
 }
 
 const ALL = CSS.flatMap(rules)

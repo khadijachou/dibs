@@ -87,7 +87,7 @@ export default function History({ focus, brand = null }) {
     if (e.type === 'withdraw') return t('hist_withdraw')
     if (e.type === 'kept') return t('row_kept')
     if (e.type === 'change') return t('hist_card_changed')
-    return t('hist_purchase')
+    return t(e.instant ? 'hist_bought_now' : 'hist_purchase')
   }
   const copy = (h) => { navigator.clipboard?.writeText(h); toast(t('err_copied')) }
   const keep = (ev) => ev.stopPropagation()
@@ -111,7 +111,8 @@ export default function History({ focus, brand = null }) {
             : e.type !== 'move' && <span className="tl-goal">{e.goal}</span>}
         </span>
         <span className="tl-end">
-          {e.type !== 'change' && <span className="tl-amt">{e.type === 'deposit' ? '+' : e.type === 'kept' ? '−' : ''}{fmtNim(e.nim, lang)} NIM</span>}
+          {e.pending ? <span className="tl-amt tl-pending">{t('redeem_continue')} ›</span>
+            : e.type !== 'change' && <span className="tl-amt">{e.type === 'deposit' ? '+' : e.type === 'kept' ? '−' : ''}{fmtNim(e.nim, lang)} NIM</span>}
           <span className="tl-time">{fmtTime(e.at, lang)}</span>
         </span>
       </>
@@ -148,6 +149,15 @@ export default function History({ focus, brand = null }) {
   )
 
   const actionRow = (e) => {
+    // v2.1: a pending "Bought now" row (an instant buy left mid-payment) taps back into Redeem for that record, where
+    // the existing lock / polling / confirm logic resolves it, exactly as Get my card does for a saving goal.
+    if (e.pending) {
+      return (
+        <li key={e.id} className="tl-row purchase pending">
+          <button type="button" className="tl-btn" onClick={() => go('redeem', { goalId: e.goalId })}>{rowBody(e)}</button>
+        </li>
+      )
+    }
     const openable = e.type === 'change' || !!e.tx
     const open = openable && openId === e.id
     return (

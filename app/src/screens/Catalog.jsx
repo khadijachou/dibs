@@ -222,6 +222,12 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
     setOpen(null)
     go('plan', { brandKey, region, itemId, moveFrom, changeFor, occasion: occ || undefined })
   }
+  // v2.1 "Get it now": buy the picked card now (no goal), reusing Redeem in instant mode. Never in Change or Move.
+  const instant = (region, itemId) => {
+    const brandKey = sheetBrand.key
+    setOpen(null)
+    go('redeem', { instant: true, brandKey, region, itemId })
+  }
   // The server could not be reached: only the three-value fallback is showing. One quiet notice with a retry, above the
   // tiles. A successful retry fills the catalogue, catalogFromServer() turns true and the notice goes.
   const [retrying, setRetrying] = useState(false)
@@ -286,7 +292,7 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
           </p>
         </ChunkyCard>
       </main>
-      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} changeGoal={changeGoal} />}
+      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} changeGoal={changeGoal} occasion={!changeFor && !moveFrom ? occ : null} onInstant={!changeFor && !moveFrom ? instant : null} />}
     </>
   )
 }

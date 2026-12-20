@@ -555,3 +555,14 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .av-gtile.on,
 :where(:root[data-theme="light"]) .av-mtile.on { background: #FFF1EA; }
 :where(:root[data-theme="light"]) .av-save-bar { background: var(--card); }
+
+/* ===== v2.1 "Get it now": light theme overrides (the mint button, the toggle, the note tile) ===== */
+:where(:root[data-theme="light"]) .gin-note-ic { background: #eef0f4; color: #6b6775; }
+:where(:root[data-theme="light"]) .chunk-btn.gin-cta { background: #E3F4EE; color: #15896A; border-color: #15896A; box-shadow: 0 5px 0 #15896A; }
+:where(:root[data-theme="light"]) .gin-cta-2 { color: #15896A; }
+:where(:root[data-theme="light"]) .gin-bolt { background: #15896A; color: #fff; }
+:where(:root[data-theme="light"]) .chunk-btn.gin-cta-today { background: #E8482A; color: #fff6ec; border: 0; box-shadow: 0 5px 0 #b02a10; }
+:where(:root[data-theme="light"]) .chunk-btn.gin-cta-today .gin-bolt { background: rgba(255, 246, 236, .22); color: #fff; }
+:where(:root[data-theme="light"]) .gin-when-seg { background: #eef0f4; border-color: #e0e2e8; }
+:where(:root[data-theme="light"]) .gin-seg.on { background: #15896A; color: #fff6ec; }
+:where(:root[data-theme="light"]) .gin-strip-now b { color: #15896A; }
