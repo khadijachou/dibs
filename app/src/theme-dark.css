@@ -865,7 +865,9 @@ button.tl-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .m2-help-body { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--muted); }
 .m2-email { align-self: stretch; text-align: left; overflow-wrap: anywhere; background: var(--chunk-track); color: var(--cream); border: 0; border-radius: 12px; padding: 10px 14px; font: 600 var(--fs-body)/var(--lh-body) var(--font-display); cursor: pointer; }
 .m2-email:active { filter: brightness(.94); }
-.m2-diag.chunk-btn { height: auto; min-height: 56px; padding: 11px 14px; justify-content: flex-start; gap: 10px; }
+/* 2.1.2: the button grows with its text. `button` raises specificity over .chunk-btn.s52 (height: 52px, chunky.css,
+   loaded later), which otherwise locked it at 52px and made the two-line label (longer in fr/es) spill top and bottom. */
+button.chunk-btn.m2-diag { height: auto; min-height: 56px; padding: 11px 14px; justify-content: flex-start; gap: 10px; }
 .m2-diag-ic { flex: 0 0 auto; color: var(--muted); display: grid; place-items: center; }
 .m2-diag-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
 .m2-diag-tx b { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); }

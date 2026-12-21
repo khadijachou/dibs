@@ -275,7 +275,7 @@
 
 /* Logo tile 44 px (2 px border, radius 12) and the ⋯ as a 42 px chunky square button (radius 14, 3 px edge). */
 .gd-logo { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; display: block; }
-.gd-logo .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.gd-logo .blogo { width: 44px; height: 44px; border-radius: 0; } /* 2.1.2: keep the base .blogo grid so the glyph stays centred (no display: block) */
 .gd-more { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 14px; border: 2px solid var(--chunk-edge); background: var(--card); color: var(--cream); box-shadow: 0 3px 0 var(--chunk-edge); display: grid; place-items: center; padding: 0; cursor: pointer; }
 .gd-more:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
 
@@ -546,7 +546,7 @@ button.sv-fact-val:active { opacity: .6; }
 .chunk-card.hist-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 16px; text-align: left; cursor: pointer; color: var(--cream); }
 .chunk-card.hist-card:active { transform: translateY(4px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
 .hist-card-logo { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; }
-.hist-card-logo .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.hist-card-logo .blogo { width: 44px; height: 44px; border-radius: 0; } /* 2.1.2: keep the base .blogo grid so a simple-icons glyph stays centred, not shoved to the top left */
 .hist-card-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .hist-card-tx b { font: 700 var(--fs-strong)/var(--lh-strong) var(--font-display); color: var(--cream); overflow-wrap: anywhere; }
 .hist-card-tx .s { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
@@ -569,7 +569,7 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 /* ---- Row: a 44 px logo (2 px border, radius 12) with a 22 px kind badge at its bottom right. ---- */
 .tl-logo { position: relative; width: 44px; height: 44px; flex: 0 0 44px; }
 .tl-logo-img { display: block; width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--chunk-edge); overflow: hidden; }
-.tl-logo-img .blogo { width: 44px; height: 44px; border-radius: 0; display: block; }
+.tl-logo-img .blogo { width: 44px; height: 44px; border-radius: 0; } /* 2.1.2: keep the base .blogo grid so a simple-icons glyph stays centred, not shoved to the top left */
 .tl-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--chunk-track); color: var(--muted); }
 .tl-badge { right: -5px; bottom: -5px; width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--card); background: var(--chunk-track); color: var(--muted); }
 .tl-badge svg { display: block; }

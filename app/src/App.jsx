@@ -188,8 +188,10 @@ export default function App() {
 
   // Landing: splash at least 800 ms, onboarding on first run without waiting for the wallet.
   const [onboarded, setOnboarded] = useState(() => { try { return localStorage.getItem('dibs.onboarded') === '1' } catch { return false } })
-  // Instant Home (Dibs 2.0 part 13b): a same-day snapshot (lib/homeSnap.js) lets Home paint at once, no splash, while
-  // start() refreshes in the background. The snapshot is read once at launch; `instant` holds for the whole session.
+  // Instant Home (Dibs 2.0 part 13b): a same-day snapshot (lib/homeSnap.js) lets Home paint behind the splash, so the
+  // splash can leave at the 800 ms minimum while start() refreshes in the background. The snapshot is read once at
+  // launch; `instant` holds for the whole session. v2.1.2: the splash shows on EVERY open (the same-day skip is gone);
+  // the snapshot no longer hides the splash, it only lets it leave early (splashDone below) and feeds the faded Home.
   const [homeSnap] = useState(() => {
     let onb = false
     try { onb = localStorage.getItem('dibs.onboarded') === '1' } catch { /* private mode */ }
@@ -197,7 +199,7 @@ export default function App() {
   })
   const instant = homeSnap != null
   const [splashMin, setSplashMin] = useState(false)
-  const [splashGone, setSplashGone] = useState(instant) // instant Home shows no splash
+  const [splashGone, setSplashGone] = useState(false) // v2.1.2: the splash shows on every launch (no same-day skip)
   const hideSplash = useCallback(() => setSplashGone(true), [])
   // Reward moment (v1.10.3, lib/rewardMoment.js, components/RewardMoment.jsx): shown on a returning launch where the
   // staking total grew. `moment` is { growth, pool, badge } once it should render; `launchSnap` is the launch's facts
@@ -717,8 +719,10 @@ export default function App() {
   const refreshing = instant && !ready
   const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth, shareRewards, refreshing, snap: homeSnap }
 
-  // The launch splash leaves (ring completes, then fades) once the next screen is ready to show.
-  const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab))
+  // The launch splash leaves (ring completes, then fades) once the next screen is ready to show: the app is ready, a
+  // cold error screen is up, it is a first run (onboarding), or a same-day snapshot can paint Home faded behind it
+  // (v2.1.2: `instant` lets the splash leave at the 800 ms minimum instead of waiting for fresh data).
+  const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab) || instant)
   if (!splashGone) return <AppCtx.Provider value={ctx}><Splash done={splashDone} onGone={hideSplash} /></AppCtx.Provider>
   if (!onboarded && !isLab) return <AppCtx.Provider value={ctx}><Onboarding onDone={finishOnboarding} /></AppCtx.Provider>
   // A cold start shows the full error screen; an instant-Home launch keeps the faded snapshot and shows a notice (below).
