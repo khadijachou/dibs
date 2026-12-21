@@ -14,6 +14,8 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.1: small fixes (logos and icons line up). No sheet, so no pop-up; a line in What's new only.
+  { date: '2026-12-21', key: 'news_103', v: '2.1.1' },
   // v2.1: Get it now (instant buy). A one-time sheet, one row (no bolt icon in the set, so sparkle); not big.
   { date: '2026-12-20', key: 'news_102', v: '2.1', sheet: [
     { icon: 'sparkle', title: 'gin_news_1', line: 'gin_news_1b', go: 'catalog' },

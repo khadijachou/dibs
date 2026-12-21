@@ -194,11 +194,15 @@ export function Wordmark({ cream = true, color, className = '' }) {
 // enough that a container rule such as `.ut-ring svg { position: absolute; width: 100% }` can never reach it.
 export function BrandLogo({ brand, className = '' }) {
   const icon = brandIcon(brand?.key)
+  // nudge (lib/brands.js): a tiny optical shift of the glyph inside the plate, in % of the glyph, same for a glyph or a
+  // picture. translate % is of the element itself, so it scales with the tile and one value fixes every screen at once.
+  const n = brand?.nudge
+  const nudge = n ? { transform: `translate(${n.x || 0}%, ${n.y || 0}%)` } : undefined
   if (icon) {
     const dark = DARK_TILES[brand.key] // black-logo brands drawn like their app icons (Steam: white on #171A21)
     return (
       <div className={`blogo si${dark ? ' dark' : ''} ${className}`} style={dark ? { background: dark.bg } : undefined} aria-hidden="true">
-        <svg className="blogo-glyph" viewBox="0 0 24 24" fill={dark ? dark.fg : `#${icon.hex}`}><path d={icon.path} /></svg>
+        <svg className="blogo-glyph" viewBox="0 0 24 24" fill={dark ? dark.fg : `#${icon.hex}`} style={nudge}><path d={icon.path} /></svg>
       </div>
     )
   }
@@ -208,7 +212,7 @@ export function BrandLogo({ brand, className = '' }) {
     const wide = brand.logoFit === 'wide'
     return (
       <div className={`blogo img${plate === 'fill' ? ' fill' : ''} ${className}`} style={plate && plate !== 'fill' ? { background: plate } : undefined} aria-hidden="true">
-        <img className={`blogo-glyph${wide ? ' wide' : ''}`} src={brand.logo} alt="" />
+        <img className={`blogo-glyph${wide ? ' wide' : ''}`} src={brand.logo} alt="" style={nudge} />
       </div>
     )
   }
