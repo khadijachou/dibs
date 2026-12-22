@@ -918,6 +918,47 @@ export function makeApp(store, env = process.env, opts = {}) {
     return c.json({ days })
   })
 
+  // ---- admin: the Christmas giveaway eligibility list (2026) --------------------------------------------------
+  // Same FRIENDS_ADMIN_KEY gate as counters (404 when unset, 401 on a wrong key, constant-time compare, never printed).
+  // The full list of Global-board members eligible for the draw: only what the Global board already shows a member
+  // (name, level, rank) plus the friend code, needed to send the prize in Dibs. Never a wallet, key, device, email,
+  // avatar, XP, wishlist or anything else. A member counts only when they are on the Global board, their level is
+  // visible to others (the same levelVisible rule as globalRow, relation 'other' = shares level with everyone), and that
+  // level is at least minLevel (integer 1..100, default 3, else 400). Friend codes listed in GIVEAWAY_EXCLUDE (env,
+  // comma-separated; Aziz types it in Render; missing = no exclusions) are dropped: the response reports how many were
+  // excluded, never which. Sorted by name (case-insensitive) then id; n is 1..count in that order. No store beyond the
+  // reads the board already does, nothing logged, no caching.
+  const giveawayExcludes = () =>
+    new Set((env.GIVEAWAY_EXCLUDE || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean))
+  app.get('/v1/admin/giveaway', async (c) => {
+    if (!env.FRIENDS_ADMIN_KEY) return c.json({ error: 'NOT_FOUND' }, 404)
+    if (!adminKeyOk(c.req.header('x-admin-key'))) return c.body(null, 401)
+    c.header('Cache-Control', 'no-store')
+    const rawLevel = c.req.query('minLevel')
+    let minLevel = 3
+    if (rawLevel !== undefined) {
+      if (!/^\d+$/.test(rawLevel)) return c.json({ error: 'BAD_LEVEL' }, 400)
+      minLevel = Number(rawLevel)
+      if (minLevel < 1 || minLevel > 100) return c.json({ error: 'BAD_LEVEL' }, 400)
+    }
+    const exclude = giveawayExcludes()
+    let excluded = 0
+    const rows = []
+    for (const id of await boardMembers(store, 'global')) {
+      const u = await loadUser(id)
+      if (!u) continue
+      const sh = await loadShared(id)
+      // The level must be stored and visible to another member (shared with everyone), exactly as the Global board shows it.
+      if (!(sh.level && typeof sh.level.level === 'number' && levelVisible(u, 'other'))) continue
+      if (sh.level.level < minLevel) continue
+      if (exclude.has(u.code)) { excluded += 1; continue }
+      rows.push({ id: u.id, name: u.name, level: sh.level.level, rank: sh.level.rank, code: u.code })
+    }
+    rows.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    const entries = rows.map((r, i) => ({ n: i + 1, name: r.name, level: r.level, rank: r.rank, code: r.code }))
+    return c.json({ at: new Date().toISOString(), minLevel, count: entries.length, excluded, entries, sha256: sha256hex(json(entries)) })
+  })
+
   app.notFound((c) => c.json({ error: 'NOT_FOUND' }, 404))
   app.onError((err, c) => { console.log(`ERROR ${c.req.routePath || '/v1/*'} ${err?.name || 'Error'}`); return c.json({ error: 'SERVER_ERROR' }, 500) })
 
