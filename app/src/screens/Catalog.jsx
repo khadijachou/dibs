@@ -5,6 +5,7 @@ import { ChunkyCard, DibSays } from '../components/chunky.jsx'
 import { Dib } from '../components/Dib.jsx'
 import { CHIP_ICONS, CHIPS, brandEdge, brandGrad, catalogBrands, filterBrands } from '../lib/brands.js'
 import { catalogFromServer, catalogLoaded, refreshCatalog } from '../lib/catalog.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { getGoal, listGoals } from '../lib/goals.js'
 import { markDailyOpen } from '../lib/quests.js'
 import { fromText } from '../lib/itemName.js'
@@ -179,6 +180,7 @@ function catDibText(sub, lang) {
 export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null, occasion = null, openBrand = null }) {
   const { t, go, back, canGoBack, address } = useApp()
   const reduced = useReducedMotion()
+  const { loaded } = useCatalogReady() // 2.1.3: the catalogue loads after Home; show a loading state, not the fallback
   const brands = catalogBrands()
   const [chip, setChip] = useState(() => (CHIPS.includes(initialChip) ? initialChip : 'all')) // initial category (Quest of the week)
   const [q, setQ] = useState('')
@@ -250,32 +252,44 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
           <DibSays className="cat-dib" layout="side" size={70} art={<Dib pose="plan" size={70} />}
             text={catDibText(t(changeFor ? 'change_sub' : 'cat_sub'), t.lang)} />
         </div>
-        {!changeFor && !moveFrom && chip === 'all' && !query && (
-          <OccasionRow occ={occ} onPick={pickOccasion} onClear={() => setOcc(null)} />
-        )}
-        <BrandSearch brands={brands} q={q} onQ={setQ} />
-        {!query && chip === 'all' && popular.length > 0 && (
-          <section className="cat-pop">
-            <div className="sec-head cat-pop-head"><h3>{t('cat_popular')}</h3><span>{t('cat_pop_region')}</span></div>
-            <div className="pop-row">
-              {popular.map((b) => <GiftTile key={b.key} brand={b} big onOpen={openSheet} hearted={wished.includes(b.key)} onHeart={onHeart} />)}
-            </div>
-          </section>
-        )}
-        <BrandChips brands={brands} chip={chip} onChip={setChip} />
-        {offline && (
-          <Notice tone="info" title={t('cat_offline')}
-            actions={[{ label: retrying ? t('loading_short') : t('retry'), onClick: onRetry }]} />
-        )}
-        {shown.length === 0 ? (
-          <p className="small center cat-none">{t('cat_none', { q: query })}</p>
-        ) : (
-          // key: a new grid per category, so the entrance plays on first load and on each switch, never on scroll.
-          <div className={`grid gift-grid${reduced ? '' : ' enter'}`} key={chip}>
-            {shown.map((b, i) => (
-              <GiftTile key={b.key} brand={b} onOpen={openSheet} hearted={wished.includes(b.key)} onHeart={onHeart} style={{ '--delay': `${Math.min(i * STAGGER_MS, STAGGER_MAX_MS)}ms` }} />
-            ))}
+        {!loaded ? (
+          // 2.1.3: the catalogue loads after Home is fresh. While it loads, a light spinner instead of the three-value
+          // fallback list; the real tiles (or, if the load finished and failed, the fallback and its offline notice) show
+          // the moment loadCatalog resolves (useCatalogReady re-renders this screen).
+          <div className="cat-loading" role="status">
+            <span className="cat-loading-sp" aria-hidden="true" />
+            <p className="small center">{t('cat_loading')}</p>
           </div>
+        ) : (
+          <>
+            {!changeFor && !moveFrom && chip === 'all' && !query && (
+              <OccasionRow occ={occ} onPick={pickOccasion} onClear={() => setOcc(null)} />
+            )}
+            <BrandSearch brands={brands} q={q} onQ={setQ} />
+            {!query && chip === 'all' && popular.length > 0 && (
+              <section className="cat-pop">
+                <div className="sec-head cat-pop-head"><h3>{t('cat_popular')}</h3><span>{t('cat_pop_region')}</span></div>
+                <div className="pop-row">
+                  {popular.map((b) => <GiftTile key={b.key} brand={b} big onOpen={openSheet} hearted={wished.includes(b.key)} onHeart={onHeart} />)}
+                </div>
+              </section>
+            )}
+            <BrandChips brands={brands} chip={chip} onChip={setChip} />
+            {offline && (
+              <Notice tone="info" title={t('cat_offline')}
+                actions={[{ label: retrying ? t('loading_short') : t('retry'), onClick: onRetry }]} />
+            )}
+            {shown.length === 0 ? (
+              <p className="small center cat-none">{t('cat_none', { q: query })}</p>
+            ) : (
+              // key: a new grid per category, so the entrance plays on first load and on each switch, never on scroll.
+              <div className={`grid gift-grid${reduced ? '' : ' enter'}`} key={chip}>
+                {shown.map((b, i) => (
+                  <GiftTile key={b.key} brand={b} onOpen={openSheet} hearted={wished.includes(b.key)} onHeart={onHeart} style={{ '--delay': `${Math.min(i * STAGGER_MS, STAGGER_MAX_MS)}ms` }} />
+                ))}
+              </div>
+            )}
+          </>
         )}
         {/* Dibs 2.0 part 15: the "where the cards come from" footer is one ChunkyCard. */}
         <ChunkyCard as="section" className="cat-source">

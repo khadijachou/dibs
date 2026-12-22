@@ -71,9 +71,11 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // light /api/health, no money call), fiatValue.js a pure chooseFiat() (the $ line falls back to the last saved rate),
 // diagnostics.js a numbers-only Startup block, and the new startup.js (timing marks) and freshStart.js (the pure
 // chainReady gate) are display/support only. No deposit, stake, unlock, price or earned maths changed.
+// The catalogue now loads after Home is fresh (2.1.3): catalog.js adds a subscribe/notify signal (no change to what
+// loadCatalog fetches or how availability is judged) and the new useCatalog.js is a render hook (useCatalogReady).
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
-  '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js']
+  '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

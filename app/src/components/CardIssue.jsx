@@ -2,6 +2,7 @@ import { useApp } from '../App.jsx'
 import { Notice } from './ui.jsx'
 import { getGoal, savedNim, updateGoal } from '../lib/goals.js'
 import { goalCardIssue, payLockedFor, readyReturnPatch } from '../lib/availability.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { fmtNim } from '../lib/format.js'
 
 // "This card isn't available right now." on the goal card, the goal screen and at checkout, with two ways out:
@@ -11,6 +12,7 @@ import { fmtNim } from '../lib/format.js'
 // Never blocks or changes the saved NIM. force: show even when the catalogue check says ok (the shop refused at checkout).
 export function CardIssue({ goal, force = false }) {
   const { t, lang, address, go, reset, toast } = useApp()
+  useCatalogReady() // availability is judged only from the server catalogue; re-check when it lands (2.1.3)
   if (!goal || (!force && !goalCardIssue(goal))) return null
   const saved = savedNim(goal)
   const locked = payLockedFor(goal.id) // a payment with an unknown outcome must settle first

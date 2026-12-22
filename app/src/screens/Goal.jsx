@@ -29,6 +29,7 @@ import Num from '../components/Num.jsx'
 import { fmtDate, fmtEarned, fmtNim, fmtPct, fmtUsd, weeksUntil } from '../lib/format.js'
 import { addPreview, caretAfterDigits, cleanDigits, digitsBefore, formatAmount } from '../lib/addPreview.js'
 import { findItem } from '../lib/catalog.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { depositFieldFlags } from '../lib/depositField.js'
 import { DeleteSheet, GiftPickerSheet, ManageSheet, MoveSheet } from './GoalManage.jsx'
 import { useCountUp } from '../lib/useCountUp.js'
@@ -634,6 +635,7 @@ function AmountFiat({ nim }) {
 // checkout" when the shop gave none). Never the brand's list of versions: a USA card says USA.
 function AboutCard({ goal, brand }) {
   const { t, lang, toast } = useApp()
+  useCatalogReady() // re-render when the catalogue lands (2.1.3) so the price chip fills in
   const item = findItem(goal.itemId)
   const version = goalVersion(goal)
   const region = t(`region_${version.region}`)

@@ -6,6 +6,7 @@ import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
 import { Dib } from '../components/Dib.jsx'
 import { brandOf, brandRegion, catalogBrands } from '../lib/brands.js'
 import { findItem } from '../lib/catalog.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { cardTakenBy, createGoal, getGoal, listGoals, openGoalFor, savedNim, updateGoal } from '../lib/goals.js'
 import { cardChangePatch, payLockedFor } from '../lib/availability.js'
 import { usdToNim } from '../lib/price.js'
@@ -113,6 +114,7 @@ function OccasionDateRow({ occ, date, weekly, bday, draft, onDraft, onCommit, on
 export default function Plan({ brandKey, region = null, itemId, moveFrom = null, changeFor = null, giftFor = null, occasion = null }) {
   const { t, lang, address, balance, prices, back, reset, toast, go } = useApp()
   const fiat = useFiat()
+  const { loaded } = useCatalogReady() // 2.1.3: the catalogue loads after Home; wait for it before pricing a new goal
   const [claiming, setClaiming] = useState(false) // waiting on the gift claim before the goal is made
   const [giftErr, setGiftErr] = useState(null) // 'taken' | 'fail'
   const [giftNotice, setGiftNotice] = useState(null) // the gift notice element, scrolled into view when it appears
@@ -157,6 +159,12 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const takenText = useDuplicateText('change', taken)
   // Display only: null until prices load, so the first real target appears without counting from 0.
   const targetShown = useCountUp(item && prices ? usdToNim(targetUsdOf(item), prices.nimUsd) : null)
+  // The catalogue loads after Home is fresh (2.1.3): until it is in, findItem has no item to price the card from, so a
+  // card restored on Plan after a reload would read as gone. Show a short loading state and re-render when it lands,
+  // instead of the blank "card gone" path. A card that is genuinely no longer sold still falls through to Change card.
+  if (!loaded) {
+    return <><Header onBack={back} /><main className="screen"><p className="sub">{t('loading_short')}</p></main></>
+  }
   if (!item) return null
   if (!prices) {
     return <><Header onBack={back} /><main className="screen"><p className="sub">{t('loading')}</p></main></>

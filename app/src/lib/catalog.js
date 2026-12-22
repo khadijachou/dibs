@@ -27,6 +27,20 @@ let catalog = FALLBACK_CATALOG
 let loaded = false
 let fromServer = false
 
+// 2.1.3: the catalogue now loads AFTER Home is fresh (App.jsx), so screens that read findItem / getCatalog /
+// catalogBrands during render must be told when it lands and re-render. Subscribers (components/useCatalog.js
+// useCatalogReady) are notified whenever loadCatalog / refreshCatalog resolve, success OR failure. `state` is a cached
+// object so useSyncExternalStore sees a stable reference until loaded / fromServer actually change.
+const listeners = new Set()
+let state = { loaded, fromServer }
+function notify() {
+  if (loaded === state.loaded && fromServer === state.fromServer) return
+  state = { loaded, fromServer }
+  for (const cb of listeners) cb()
+}
+export function subscribeCatalog(cb) { listeners.add(cb); return () => { listeners.delete(cb) } }
+export function catalogState() { return state }
+
 export async function loadCatalog() {
   if (loaded) return catalog
   try {
@@ -34,13 +48,21 @@ export async function loadCatalog() {
     if (Array.isArray(items) && items.length) { catalog = items; fromServer = true }
   } catch { /* server down: keep the fallback (or the last good list) */ }
   loaded = true
+  notify()
   return catalog
 }
 
-// Reads the catalogue again (checkout: was the card withdrawn or sold out since launch?).
+// Reads the catalogue again (checkout: was the card withdrawn or sold out since launch?). It does not flip `loaded`
+// back to false, so a screen already showing the catalogue never drops to a loading state mid-view; it re-fetches and
+// notifies on resolve, success or failure.
 export async function refreshCatalog() {
-  loaded = false
-  return loadCatalog()
+  try {
+    const items = await api.catalog(catalogPreview())
+    if (Array.isArray(items) && items.length) { catalog = items; fromServer = true }
+  } catch { /* still down: keep the current list */ }
+  loaded = true
+  notify()
+  return catalog
 }
 
 // True once the list comes from the server. The fallback list holds three Steam values only, so card availability
@@ -55,4 +77,4 @@ export const getCatalog = () => catalog
 export const findItem = (id) => catalog.find((i) => i.id === id) || FALLBACK_CATALOG.find((i) => i.id === id)
 
 // Tests only: back to the state before any load.
-export function _resetCatalog() { catalog = FALLBACK_CATALOG; loaded = false; fromServer = false }
+export function _resetCatalog() { catalog = FALLBACK_CATALOG; loaded = false; fromServer = false; state = { loaded, fromServer } }

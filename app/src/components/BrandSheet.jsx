@@ -13,6 +13,7 @@ import { fmtNim } from '../lib/format.js'
 import { valueNim } from '../screens/planView.js'
 import { listGoals } from '../lib/goals.js'
 import { covers, countedInWallet, needsWarning } from '../lib/instant.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { OCCASIONS } from '../lib/occasions.js'
 
 // A white lightning bolt for the Get it now button (decorative; the button text carries the words).
@@ -54,6 +55,7 @@ function GetItNowWarning({ goalName, nim, lang, t, onKeep, onUse }) {
 // saves it; onRemove (a brand already saved) removes it.
 export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove, changeGoal = null, occasion = null, onInstant = null }) {
   const { t, lang, toast, prices, balance, address } = useApp()
+  const { loaded } = useCatalogReady() // Get it now needs the real catalogue item; hide it until the catalogue lands
   const regions = brand.regions || []
   // The version the sheet opens on: today's logic (saved account, then currency, then USA), except in a Change card
   // flow (changeGoal set), where it opens on the goal's own card version so, say, an Amazon UK goal never opens on
@@ -86,7 +88,7 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
   // Re-evaluated every render, so a value or region chip updates it. Never in preferences mode or without an instant
   // route (onInstant). The occasion row shows only for a gift or birthday, and only when covered.
   const pickedNim = picked && prices ? valueNim(picked, prices.nimUsd) : null
-  const canInstant = !pref && Boolean(onInstant) && covers(balance, pickedNim)
+  const canInstant = loaded && !pref && Boolean(onInstant) && covers(balance, pickedNim)
   const occInstant = canInstant && (occasion === 'gift' || occasion === 'birthday') && OCCASIONS.includes(occasion)
   const today = occInstant && when === 'today'
   const valueLabel = picked ? detailText(t, picked, { short: true }) : ''

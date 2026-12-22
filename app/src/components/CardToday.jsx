@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { listGoals, savedNim } from '../lib/goals.js'
 import { findItem } from '../lib/catalog.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { freeNimOf } from '../lib/readyState.js'
 import { cardToday, changeTone, fmtPctChange } from '../lib/cardToday.js'
 import { getRate7d } from '../lib/rate7d.js'
@@ -14,6 +15,7 @@ import { readWallet } from './ReadyState.jsx'
 // balance standing in); the rate 7 days ago only for a saving goal on screen (lib/rate7d.js, once a day). Read only.
 export function useCardToday(goal) {
   const { address, balance, prices } = useApp()
+  const { loaded } = useCatalogReady() // re-render when the catalogue lands (2.1.3: it loads after Home is fresh)
   const [wallet, setWallet] = useState(null)
   const [rate7d, setRate7d] = useState(null)
   const has = Boolean(goal)
@@ -30,7 +32,9 @@ export function useCardToday(goal) {
     getRate7d().then((r) => { if (live) setRate7d(r) })
     return () => { live = false }
   }, [saving])
-  if (!goal) return null
+  // Until the catalogue is loaded there is no item to price the card from: no "card today" block (the goal keeps its
+  // normal saving display). It fills in the moment the catalogue lands.
+  if (!goal || !loaded) return null
   const free = freeNimOf(wallet ?? balance, listGoals(address))
   return cardToday(goal, findItem(goal.itemId), prices, { free, rate7d })
 }

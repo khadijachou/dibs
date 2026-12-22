@@ -515,8 +515,13 @@ input.email { width: 100%; height: 48px; border-radius: 12px; border: 1.5px soli
   .done-enter .done-dib2, .done-enter .done-stamp, .done-enter .done-stamp-wrap::before, .done-enter .done-confetti .cf,
   .done-enter .done-title, .done-enter .done-story, .done-enter .ticket, .done-enter .done-strip,
   .done-enter .done-note2, .done-enter .done-ref2,
-  .tkt-code .tk-ch, .tkt-code.on, .tk-spin { animation: none; }
+  .tkt-code .tk-ch, .tkt-code.on, .tk-spin, .cat-loading-sp { animation: none; }
 }
+
+/* Catalogue loading (2.1.3): the catalogue loads after Home is fresh, so the Catalog screen shows a light spinner
+   while it loads instead of the three-value fallback. */
+.cat-loading { display: grid; place-items: center; gap: 12px; padding: 56px 0 48px; color: var(--muted); }
+.cat-loading-sp { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--coral); animation: spin .9s linear infinite; }
 
 /* Main action stays reachable on long screens (Plan, Goal). */
 .screen > .bottom { position: sticky; bottom: 0; padding-top: 14px; padding-bottom: 4px; background: linear-gradient(rgba(255,246,236,0), var(--ground) 14px); z-index: 2; }

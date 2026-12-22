@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { listGoals } from '../lib/goals.js'
-import { findItem } from '../lib/catalog.js'
+import { findItem, catalogLoaded } from '../lib/catalog.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { walletNim } from '../lib/nimiq.js'
 import { fmtNim } from '../lib/format.js'
 import { freeNimOf, hasReadyState, readyState } from '../lib/readyState.js'
@@ -19,6 +20,7 @@ export function readWallet() {
 // is read (or when it cannot be), the header balance stands in for it. Welcome back uses readyFor below.
 export function useReady(goal) {
   const { address, balance, prices } = useApp()
+  const { loaded } = useCatalogReady() // re-render when the catalogue lands (2.1.3: it loads after Home is fresh)
   const isReady = hasReadyState(goal)
   const [wallet, setWallet] = useState(null)
   useEffect(() => {
@@ -27,7 +29,9 @@ export function useReady(goal) {
     readWallet().then((n) => { if (live && n != null) setWallet(n) })
     return () => { live = false }
   }, [isReady, balance])
-  if (!isReady) return null
+  // Before the catalogue is loaded, findItem cannot give today's price: show no ready state (the goal keeps its normal
+  // saving-style display from its own stored data), never a guess. The ready box fills in the moment the catalogue lands.
+  if (!isReady || !loaded) return null
   const free = freeNimOf(wallet ?? balance ?? 0, listGoals(address))
   return readyState(goal, findItem(goal.itemId), prices, free)
 }
@@ -35,7 +39,7 @@ export function useReady(goal) {
 // Outside a hook (Welcome back): the same ready state from a wallet already read. wallet null: the header balance;
 // both unknown: null for a goal that needs more NIM (never a guess), the state for a covered one.
 export function readyFor(goal, { goals, prices, wallet, balance }) {
-  if (!hasReadyState(goal)) return null
+  if (!hasReadyState(goal) || !catalogLoaded()) return null // no ready state from a missing item while the catalogue loads
   const known = wallet ?? balance
   const rs = readyState(goal, findItem(goal.itemId), prices, freeNimOf(known ?? 0, goals))
   return known == null && rs.kind !== 'covered' ? null : rs

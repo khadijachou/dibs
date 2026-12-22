@@ -8,6 +8,7 @@ import { getGoal, savedNim, updateGoal, createInstant, dropInstant, payLockFor }
 import { goalVersion } from '../lib/version.js'
 import { worksLine, catalogBrands } from '../lib/brands.js'
 import { findItem, refreshCatalog } from '../lib/catalog.js'
+import { useCatalogReady } from '../lib/useCatalog.js'
 import { goalCardIssue } from '../lib/availability.js'
 import { CardIssue } from '../components/CardIssue.jsx'
 import { host, isDemo, payInvoice } from '../lib/nimiq.js'
@@ -38,13 +39,16 @@ const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || ''))
 export default function Redeem({ goalId: goalIdProp, instant = false, brandKey = null, itemId = null }) {
   const { t, lang, address, prices, refreshBalance, back, go, reset, toast, refreshing } = useApp()
   const gate = useSwitchGate(address) // Switch pool (v1.9): the purchase's first step is paused while a switch is on
+  const { loaded } = useCatalogReady() // 2.1.3: the catalogue loads after Home; wait for it before the redeem request
   // v2.1 "Get it now": in instant mode there is no saving goal. On entry we create the instant-buy record (kind
   // 'instant', status 'buying'), use its id as the goalId, and reuse the whole screen unchanged. Leaving before paying
   // drops the still-'buying' record so History never shows an empty "Bought now" (StrictMode's remount drops its twin
   // the same way). Everything below reads `goal` exactly as for a saving goal.
   const [instantId, setInstantId] = useState(null)
+  // The instant-buy record needs the real catalogue item (the catalogue loads after Home, 2.1.3), so it is created once
+  // the catalogue is in, not before. Until then the screen shows a loading state (below) and no order can be requested.
   useEffect(() => {
-    if (!instant) return undefined
+    if (!instant || !loaded || instantId) return undefined
     const item = itemId ? findItem(itemId) : null
     if (!item) return undefined
     const brand = catalogBrands().find((b) => b.key === brandKey) || null
@@ -52,7 +56,7 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
     const rec = createInstant(address, { item, brand, nimUsd: prices?.nimUsd ?? null, nim })
     setInstantId(rec.id)
     return () => dropInstant(address, rec.id)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded]) // eslint-disable-line react-hooks/exhaustive-deps
   const goalId = instant ? instantId : goalIdProp
   const goal = getGoal(address, goalId)
   const item = goal && findItem(goal.itemId)
@@ -135,6 +139,14 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
   }, [order?.invoice])
 
   useBlockBack(busy) // Android back waits while Nimiq Pay has the payment open
+
+  // The catalogue loads after Home is fresh (2.1.3). Until it is in, findItem has no item: a restored Redeem would read
+  // "card not available" and Continue would have nothing to order. Show a short loading state and keep Continue / Pay
+  // out of reach; the instant record is created and the screen continues the moment the catalogue lands. A genuinely
+  // withdrawn card (loaded, no item) still falls through to the existing "not available" and SRV_DOWN handling below.
+  if (!loaded || (instant && !goal)) {
+    return <><Header onBack={back} /><main className="screen"><p className="sub">{t('loading_short')}</p></main></>
+  }
 
   if (!goal) return null // a card gone from the catalogue still renders: it shows the "not available" choices
   const apiMode = config.redeemMode === 'api'
