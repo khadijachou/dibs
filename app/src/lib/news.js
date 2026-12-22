@@ -14,6 +14,8 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.4: the opening screen stays a moment longer so Dib can be seen. No sheet, so no pop-up; a line in What's new only.
+  { date: '2026-12-22', key: 'news_106', v: '2.1.4' },
   // v2.1.3: Home gets ready faster after the app opens (the catalogue and other servers no longer hold it up). No sheet, so no pop-up; a line in What's new only.
   { date: '2026-12-22', key: 'news_105', v: '2.1.3' },
   // v2.1.2: small fixes (History logos, the opening screen on every open, the help button). No sheet, so no pop-up; a line in What's new only.

@@ -34,7 +34,7 @@ import Redeem from './screens/Redeem.jsx'
 import Done from './screens/Done.jsx'
 import Lab from './screens/Lab.jsx'
 import Splash from './screens/Splash.jsx'
-import { MIN_SPLASH_MS } from './lib/splashTiming.js'
+import { splashMinMs } from './lib/splashTiming.js'
 import { saveSplashBrands } from './lib/splashBrands.js'
 import Onboarding from './screens/Onboarding.jsx'
 import Stake from './screens/Stake.jsx'
@@ -129,6 +129,10 @@ function parentOf(route) {
   return HOME
 }
 
+// Reduced motion: the splash then uses the 800 ms floor (leaves as soon as ready) instead of the full 2 s hold. Read
+// once per launch, the same query Splash.jsx reads for its static look.
+const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
+
 // Back keeps your place: scroll the restored screen back to where the user was, once it has painted. Two rAF so the
 // page has laid out before we measure its height, then one retry for content that loads a moment later. Always an
 // instant jump (behavior: 'auto'), so reduced motion is honoured. y <= 0 means the top (handled by the caller).
@@ -213,7 +217,9 @@ export default function App() {
   const launchFactsRef = useRef(null)
   const splashGoneAt = useRef(null)
   useEffect(() => { if (splashGone && splashGoneAt.current == null) { splashGoneAt.current = performance.now(); startupMark('splashGone') } }, [splashGone])
-  useEffect(() => { const id = setTimeout(() => setSplashMin(true), MIN_SPLASH_MS); return () => clearTimeout(id) }, [])
+  // The minimum counts from launch (mount), not from Connect: a slow Connect tap never adds 2 more seconds. 2 s with
+  // normal motion (one Dib hop and the cards bob are visible), the 800 ms floor with reduced motion.
+  useEffect(() => { const id = setTimeout(() => setSplashMin(true), splashMinMs(reducedMotion())); return () => clearTimeout(id) }, [])
   // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
   // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
   // appears later. HowItWorks stays mounted on the (now unreachable) 'steps' branch and is still used by Home.
@@ -736,10 +742,11 @@ export default function App() {
   const refreshing = instant && !ready
   const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth, shareRewards, refreshing, snap: homeSnap }
 
-  // The launch splash leaves (ring completes, then fades) once the next screen is ready to show: the app is ready, a
-  // cold error screen is up, it is a first run (onboarding), or a same-day snapshot can paint Home faded behind it
-  // (v2.1.2: `instant` lets the splash leave at the 800 ms minimum instead of waiting for fresh data).
-  const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab) || instant)
+  // The launch splash leaves (blends, then fades) once the next screen is ready to show: the app is ready, a cold
+  // error screen is up, or it is a first run (onboarding). v2.1.4: it waits for `ready` even when a snapshot exists, so
+  // it stays over Nimiq Pay's Connect sheet (no drop to the faded Home while the sheet is up) and Home is fresh behind
+  // it when it leaves. The 2 s minimum counts from launch, so once ready lands the splash leaves at once, never later.
+  const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab))
   if (!splashGone) return <AppCtx.Provider value={ctx}><Splash done={splashDone} onGone={hideSplash} /></AppCtx.Provider>
   if (!onboarded && !isLab) return <AppCtx.Provider value={ctx}><Onboarding onDone={finishOnboarding} /></AppCtx.Provider>
   // A cold start shows the full error screen; an instant-Home launch keeps the faded snapshot and shows a notice (below).

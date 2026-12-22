@@ -1,20 +1,32 @@
 // Splash timing and mode (lib/splashTiming.js): the minimum-time exit rule and the night/holiday look decision.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MIN_SPLASH_MS, splashExitAt, splashMode } from './splashTiming.js'
+import { MIN_SPLASH_MS, MIN_SPLASH_FULL_MS, splashMinMs, splashExitAt, splashMode } from './splashTiming.js'
 
-test('the minimum is 800 ms, never a flash', () => {
+test('the reduced-motion floor is 800 ms, the full minimum is 2000 ms, never a flash', () => {
   assert.equal(MIN_SPLASH_MS, 800)
+  assert.equal(MIN_SPLASH_FULL_MS, 2000)
 })
 
-test('splashExitAt: ready before the minimum waits for the minimum', () => {
-  // Shown at 1000, ready almost at once: the splash still holds to shown + 800.
-  assert.equal(splashExitAt(1000, 1200), 1800)
-  assert.equal(splashExitAt(1000, 1000), 1800)
+test('splashMinMs: 2 s with normal motion, the 800 ms floor with reduced motion', () => {
+  assert.equal(splashMinMs(false), 2000)
+  assert.equal(splashMinMs(true), 800)
 })
 
-test('splashExitAt: a slow ready exits as soon as ready, past the minimum', () => {
-  assert.equal(splashExitAt(1000, 5000), 5000)
+test('splashExitAt: normal motion never exits before 2000 ms, even when ready at once', () => {
+  // Shown at 1000, ready almost at once: the splash still holds to shown + 2000.
+  assert.equal(splashExitAt(1000, 1200, splashMinMs(false)), 3000)
+  assert.equal(splashExitAt(1000, 1000, splashMinMs(false)), 3000)
+})
+
+test('splashExitAt: reduced motion never exits before 800 ms, but leaves as soon as ready past it', () => {
+  assert.equal(splashExitAt(1000, 1200, splashMinMs(true)), 1800) // ready before the floor: hold to shown + 800
+  assert.equal(splashExitAt(1000, 2500, splashMinMs(true)), 2500) // ready past the floor: leave as soon as ready
+})
+
+test('splashExitAt: a slow ready exits as soon as ready, past the minimum (no extra wait)', () => {
+  assert.equal(splashExitAt(1000, 5000, splashMinMs(false)), 5000)
+  assert.equal(splashExitAt(1000, 5000, splashMinMs(true)), 5000)
 })
 
 test('splashMode: 10 Dec 22:59 is neither night nor holiday', () => {
