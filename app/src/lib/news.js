@@ -14,6 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.6: sharing a badge gives XP only when the share really goes through. No sheet, so no pop-up; a line in What's new only.
+  // (v2.1.5 is reserved for the Global board release, not merged here, so this change ships as 2.1.6.)
+  { date: '2026-12-22', key: 'news_107', v: '2.1.6' },
   // v2.1.4: the opening screen stays a moment longer so Dib can be seen. No sheet, so no pop-up; a line in What's new only.
   { date: '2026-12-22', key: 'news_106', v: '2.1.4' },
   // v2.1.3: Home gets ready faster after the app opens (the catalogue and other servers no longer hold it up). No sheet, so no pop-up; a line in What's new only.

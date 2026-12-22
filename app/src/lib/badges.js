@@ -138,8 +138,9 @@ function readRaw() {
 }
 export const getBadges = () => readRaw() || {}
 export const isShared = () => { try { return localStorage.getItem(SHARED) === '1' } catch { return false } }
-// Spread the word counts a real share only: the share sheet went through, or the copy + save + X page path ran.
-export const shareEarns = (result) => result === 'shared' || result === 'fallback'
+// Spread the word and share XP count a completed share only: navigator.share (the system share sheet) resolved without
+// AbortError ('shared'). The copy + save + X page path ('fallback') has no completion signal, so it earns nothing.
+export const shareEarns = (result) => result === 'shared'
 export const setShared = () => { try { localStorage.setItem(SHARED, '1') } catch { /* storage blocked */ } }
 
 // Records the badges met now that are not recorded yet, and returns their ids (to announce). The very first check on

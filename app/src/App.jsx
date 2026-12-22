@@ -69,7 +69,6 @@ import RewardMoment from './components/RewardMoment.jsx'
 import { enqueueMoment } from './lib/dibMoments.js'
 import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
-import ShareConfirmSheet from './components/ShareConfirmSheet.jsx'
 import { check as checkBadges, getBadges, setShared, shareEarns } from './lib/badges.js'
 import { addSharedId, getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
@@ -519,17 +518,14 @@ export default function App() {
   const canGoBack = history.length > 0 || Boolean(parentOf(route))
   const isBlocked = useCallback(() => blocks.current > 0, [])
   const endStamp = useCallback(() => setStamps((q) => q.slice(1)), [])
-  // Share on X (lib/poster.js). After a share that ran (shared or fallback) the confirm sheet asks whether the post is up;
-  // only its Yes records Spread the word and the +30 XP. Cancelled, failed, Not yet or a closed sheet: nothing is recorded.
-  // Badges already earned stay. Then the badge check runs.
-  const [shareAsk, setShareAsk] = useState(null) // { id, xp } waiting for the user's confirmation, or null
-  const confirmShare = useCallback(() => {
-    // Yes always counts toward Spread the word (setShared). Its +30 XP (addSharedId) only when the share earns XP: a
-    // badge or a month. The Rewards-page image counts toward the badge but grants no XP of its own ({ xp: false }).
-    if (shareAsk) { setShared(); if (shareAsk.xp) addSharedId(shareAsk.id) }
-    setShareAsk(null)
+  // Share on X (lib/poster.js). Spread the word and the +30 XP are recorded only when the share really completed:
+  // navigator.share resolved without AbortError (shareEarns, 'shared'). A cancelled share, a failure, or the copy + save
+  // + X page fallback (no completion signal) records nothing and says nothing about XP. Badges already earned stay.
+  // recordShare does the recording, then the badge check runs (which awards the Spread the word badge once setShared).
+  const recordShare = useCallback((result, { id, xp }) => {
+    if (shareEarns(result)) { setShared(); if (xp) addSharedId(id) }
     runBadgeCheck()
-  }, [shareAsk, runBadgeCheck])
+  }, [runBadgeCheck])
   const shareBadge = useCallback(async (badgeId) => {
     let result = 'failed'
     // The poster's chips: the current level and rank (lib/xp.js).
@@ -539,32 +535,29 @@ export default function App() {
       chips = [t('level_n', { n: level }), t(`rank_${rankOf(level).id}`)]
     } catch { /* poster without chips */ }
     try { result = await sharePoster(badgeId, { t, name: getName(), toast, chips }) } finally {
-      if (shareEarns(result)) setShareAsk({ id: badgeId, xp: true })
-      runBadgeCheck()
+      recordShare(result, { id: badgeId, xp: true })
     }
     return result
-  }, [t, toast, runBadgeCheck, address])
-  // Share your month (components/ShareMonth.jsx builds the stats, label and logos): the same share path and the same
-  // confirm step as a badge. On a real share the confirm grants +30 XP once a month (dibs.badges.sharedIds, keyed
-  // month:YYYY-MM, so sharing the same month again adds nothing).
+  }, [t, toast, recordShare, address])
+  // Share your month (components/ShareMonth.jsx builds the stats, label and logos): the same share path as a badge. A
+  // completed share grants +30 XP once a month (dibs.badges.sharedIds, keyed month:YYYY-MM, so sharing the same month
+  // again adds nothing).
   const shareMonth = useCallback(async ({ stats, monthLabel, logos }) => {
     let result = 'failed'
     try { result = await sharePosterMonth({ stats, monthLabel, logos, t, lang, toast }) } finally {
-      if (shareEarns(result)) setShareAsk({ id: `month:${stats.monthKey}`, xp: true })
-      runBadgeCheck()
+      recordShare(result, { id: `month:${stats.monthKey}`, xp: true })
     }
     return result
-  }, [t, lang, toast, runBadgeCheck])
-  // Share your rewards (components/ShareRewards.jsx): the same share path and the same confirm step. A confirmed share
-  // counts toward Spread the word (setShared) like any other share, but grants no XP of its own ({ xp: false }).
+  }, [t, lang, toast, recordShare])
+  // Share your rewards (components/ShareRewards.jsx): the same share path. A completed share counts toward Spread the
+  // word (setShared) like any other share, but grants no XP of its own ({ xp: false }).
   const shareRewards = useCallback(async ({ earned, since, pool, points }) => {
     let result = 'failed'
     try { result = await sharePosterRewards({ earned, since, pool, points, t, lang, toast }) } finally {
-      if (shareEarns(result)) setShareAsk({ id: 'rewards', xp: false })
-      runBadgeCheck()
+      recordShare(result, { id: 'rewards', xp: false })
     }
     return result
-  }, [t, lang, toast, runBadgeCheck])
+  }, [t, lang, toast, recordShare])
 
   // Big-update sheet (components/WhatsNewSheet.jsx, lib/bigUpdate.js): once per launch, the moment Welcome back has
   // closed and Home is showing. Closing it (any way) saves dibs.bigSeen so it never comes back for that release.
@@ -620,7 +613,7 @@ export default function App() {
     if (isLab || intro || howTo || route.name !== 'home') return
     if (!revealReady || revealGift) return
     bigTried.current = true // decided once this launch; a blocker now means it waits for the next launch
-    if (shareAsk || stamps.length || payPending() || overlayOpen()) return
+    if (stamps.length || payPending() || overlayOpen()) return
     let stored = null
     try { stored = localStorage.getItem('dibs.bigSeen') } catch { /* private mode */ }
     const info = bigSheetFor({ version: appVersion, stored, onboarded, news: NEWS })
@@ -634,7 +627,7 @@ export default function App() {
     try { seen14b = localStorage.getItem('dibs.bigSeen14b') } catch { /* private mode */ }
     const catchUp = catchUp14({ stored, seen14b, friendsEnabled: friendsEnabled(), friendsState: friendsGetState(), onboarded, news: NEWS })
     if (catchUp) setBigSheet(catchUp)
-  }, [ready, splashGone, isLab, intro, howTo, route.name, shareAsk, stamps, onboarded, revealReady, revealGift])
+  }, [ready, splashGone, isLab, intro, howTo, route.name, stamps, onboarded, revealReady, revealGift])
 
   // Rank reached sheet (lib/looks.js, components/LookParts.jsx): once when the user's rank goes up, AFTER any badge
   // stamp and level-up band, never over a Nimiq Pay request, the intro, Welcome back or the big-update sheet, and only
@@ -642,14 +635,14 @@ export default function App() {
   // rank silently (rankToAnnounce), so nobody gets a sheet for ranks already reached. Closing it marks the rank seen.
   useEffect(() => {
     if (!ready || !splashGone || !address || isLab) return
-    if (intro || howTo || moment || bigSheet || backSheet || shareAsk || rankSheet || revealGift || !revealReady) return
+    if (intro || howTo || moment || bigSheet || backSheet || rankSheet || revealGift || !revealReady) return
     if (stamps.length || payPending() || overlayOpen() || blocks.current > 0) return
     if (!TAB_ROUTES.includes(route.name)) return
     let summ
     try { summ = xpSummary({ goals: listGoals(address), badges: getBadges() }) } catch { return }
     const rk = rankToAnnounce(summ.rank.id) // first run stores silently and returns null
     if (rk) setRankSheet({ rank: rk, level: summ.level })
-  }, [ready, splashGone, address, isLab, intro, howTo, moment, bigSheet, backSheet, shareAsk, rankSheet, stamps, route, revealGift, revealReady])
+  }, [ready, splashGone, address, isLab, intro, howTo, moment, bigSheet, backSheet, rankSheet, stamps, route, revealGift, revealReady])
   // New gift banner at a between-rank level (lib/giftBanners.js): the two banners that are not ranks (love 3, gamer 15)
   // have no rank sheet, so a one-time toast announces them on the next launch after the level is reached. First run of
   // this build seeds dibs.gbSeen silently, so nothing is announced retroactively. Waits for the same clear state as the
@@ -657,7 +650,7 @@ export default function App() {
   const gbTried = useRef(false)
   useEffect(() => {
     if (gbTried.current || !ready || !splashGone || !address || isLab) return
-    if (intro || howTo || moment || bigSheet || backSheet || shareAsk || rankSheet || revealGift || !revealReady) return
+    if (intro || howTo || moment || bigSheet || backSheet || rankSheet || revealGift || !revealReady) return
     if (stamps.length || payPending() || overlayOpen() || blocks.current > 0) return
     if (!TAB_ROUTES.includes(route.name)) return
     gbTried.current = true
@@ -665,7 +658,7 @@ export default function App() {
     try { lvl = xpSummary({ goals: listGoals(address), badges: getBadges() }).level } catch { return }
     const b = gbToAnnounce(lvl)
     if (b) { toast(t('gb_new', { line: t(lineKey(b.id)) })); playTing() }
-  }, [ready, splashGone, address, isLab, intro, howTo, moment, bigSheet, backSheet, shareAsk, rankSheet, stamps, route, revealGift, revealReady]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, splashGone, address, isLab, intro, howTo, moment, bigSheet, backSheet, rankSheet, stamps, route, revealGift, revealReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const closeRank = useCallback(() => setRankSheet((s) => { if (s) markRankSeen(s.rank); return null }), [])
 
   // v1.10.3 "Reward moment": decide the launch landing once. The old Welcome back pop-up is gone (13b); the reward
@@ -793,7 +786,6 @@ export default function App() {
         <div className={`app${tabs ? ' with-tabs' : ''}${refreshing ? ' refreshing' : ''}`}><Screen {...route.params} />{tabs && <TabBar current={route.name} />}<BadgeStamp id={stamps[0] || null} isBlocked={isBlocked} onDone={endStamp} />{toastText && <div className="toast" role="status" onClick={closeToast}><i aria-hidden="true">i</i><span className="toast-tx">{toastText}</span><button type="button" className="toast-x" aria-label={t('ob_close')} onClick={closeToast}><Icon name="close" size={20} stroke={2} /></button></div>}</div>
       )}
       <RestakeWatcher />
-      {shareAsk && !isLab && <ShareConfirmSheet onYes={confirmShare} onClose={() => setShareAsk(null)} />}
       {backSheet && !isLab && <ProfileBackSheet onClose={() => setBackSheet(false)} />}
       {revealGift && !isLab && <GiftReveal gift={revealGift} onClose={closeReveal} />}
       {rankSheet && !isLab && <RankSheet level={rankSheet.level} rank={rankSheet.rank} onChoose={() => { closeRank(); go('myLook') }} onClose={closeRank} />}

@@ -187,11 +187,11 @@ test('cycle3 is not recorded after 1 Dec on a new phone', async () => {
   assert.ok(getBadges().cycle3)
 })
 
-test('Spread the word counts a real share only', async () => {
+test('Spread the word counts a completed share only (real-shares)', async () => {
   const { shareEarns } = await import('./badges.js')
-  assert.equal(shareEarns('shared'), true)
-  assert.equal(shareEarns('fallback'), true)
-  assert.equal(shareEarns('cancelled'), false)
+  assert.equal(shareEarns('shared'), true) // navigator.share resolved: the only completion signal
+  assert.equal(shareEarns('fallback'), false) // copy + save + X page: no completion signal, earns nothing
+  assert.equal(shareEarns('cancelled'), false) // AbortError
   assert.equal(shareEarns('failed'), false)
   assert.equal(shareEarns(undefined), false)
 })

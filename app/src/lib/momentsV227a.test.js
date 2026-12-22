@@ -72,11 +72,22 @@ test('the month poster drawing references no address, code, email or typed name'
 // milestones, gift reveal). sha256 of the working file must equal sha256 of the file at ef8bfa0.
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex')
 const TRIGGERS = ['badges.js', 'rewardMoment.js', 'milestones.js', 'reveal.js']
+// Dibs 2.1.6 (real-shares) edited one thing in badges.js: the shareEarns comment and definition (the share-result gate),
+// which decides nothing about WHEN a moment fires. That block is carved out so this freeze still proves every
+// moment-firing rule is byte-for-byte unchanged.
+const withoutShareEarns = (s) => {
+  const lines = s.split('\n')
+  const start = lines.findIndex((l) => l.trim().startsWith('// Spread the word'))
+  const end = lines.findIndex((l) => l.trim().startsWith('export const shareEarns'))
+  if (start === -1 || end === -1 || end < start) return s
+  lines.splice(start, end - start + 1)
+  return lines.join('\n')
+}
 
-test('the moment trigger modules are byte-for-byte unchanged vs ef8bfa0', () => {
+test('the moment trigger modules are byte-for-byte unchanged vs ef8bfa0 (apart from the 2.1.6 shareEarns gate)', () => {
   for (const f of TRIGGERS) {
     const now = read(`lib/${f}`)
     const base = execSync(`git -C ${ROOT} show ${BASE}:app/src/lib/${f}`, { encoding: 'utf8' })
-    assert.equal(sha(now), sha(base), `lib/${f} changed since ${BASE}`)
+    assert.equal(sha(withoutShareEarns(now)), sha(withoutShareEarns(base)), `lib/${f} changed since ${BASE}`)
   }
 })
