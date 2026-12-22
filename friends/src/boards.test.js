@@ -410,6 +410,49 @@ test('Global board respects level visibility: a friends-only level is hidden fro
   assert.equal(ownerAfter.place, 1)
 })
 
+test('Global board lists every member in rows (v2.1.6): same order as top, carries only place, id, name, level, rank, and top/me/count are unchanged', async () => {
+  const { a } = appWithRpc({})
+  const [me, f1, f2, f3] = await Promise.all([register(a), register(a), register(a), register(a)])
+  for (const u of [me, f1, f2, f3]) await call(a, u, 'PUT', '/v1/me/boards', { friends: false, global: true })
+  await shareLevel(a, me, { level: 3, vis: 'everyone' })
+  await shareLevel(a, f1, { level: 7, vis: 'everyone' })
+  await shareLevel(a, f2, { level: 7, vis: 'everyone' })
+  // f3 shares no level: last, no place ("Level hidden" on the app).
+
+  const gb = await call(a, me, 'GET', '/v1/boards/global')
+  assert.equal(gb.status, 200)
+  // rows holds every member, in the ranked order (and here it equals the full top, since there are only 4).
+  assert.equal(gb.body.rows.length, 4)
+  assert.equal(gb.body.count, 4)
+  assert.deepEqual(gb.body.rows.map((r) => r.id), gb.body.top.map((r) => r.id))
+  assert.equal(gb.body.rows[gb.body.rows.length - 1].id, f3.id) // the no-level member is last
+
+  // Each row carries only the public ranking fields, nothing else (no xp, no wallet, no look, no visibility).
+  const allowed = new Set(['place', 'id', 'name', 'level', 'rank'])
+  for (const r of gb.body.rows) for (const k of Object.keys(r)) assert.ok(allowed.has(k), `unexpected field ${k} on a Global row`)
+  // The no-level row carries neither a place nor a level.
+  const last = gb.body.rows[gb.body.rows.length - 1]
+  assert.equal(last.place, undefined)
+  assert.equal(last.level, undefined)
+
+  // top (first 5), me and count are the same as before: unchanged for older app versions.
+  assert.deepEqual(gb.body.top, gb.body.rows.slice(0, 5))
+  assert.equal(gb.body.me.id, me.id)
+  assert.equal(gb.body.me.place, 3)
+})
+
+test('Global board rows are capped at 500, while count stays the true member total', async () => {
+  const { a } = appWithRpc({})
+  const members = []
+  for (let i = 0; i < 502; i++) members.push(await register(a))
+  for (const u of members) await call(a, u, 'PUT', '/v1/me/boards', { friends: false, global: true })
+  const gb = await call(a, members[0], 'GET', '/v1/boards/global')
+  assert.equal(gb.status, 200)
+  assert.equal(gb.body.count, 502) // the true total
+  assert.equal(gb.body.rows.length, 500) // the list itself is capped
+  assert.equal(gb.body.top.length, 5) // top is still the first 5
+})
+
 // ---- linking a second wallet address (v1.7.11) --------------------------------------------------------------
 
 test('a second wallet is linked, then a deposit from it counts on the Global board', async () => {

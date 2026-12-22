@@ -1,7 +1,7 @@
 // Leaderboards (v1.7): two tabs. Friends ranks by Profile XP; Global ranks by level (v1.7.12). Reached from Profile.
 // Opt-in: a phone that has not joined sees a quiet join prompt here. Any server failure shows the one Friends notice,
 // never a toast elsewhere. No arrows, no "you're behind", no countdown.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Icon } from '../components/ui.jsx'
 import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
@@ -10,7 +10,7 @@ import { accentClass } from '../components/LookParts.jsx'
 import { Skeleton, FriendNotice, JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { rankOf } from '../lib/xp.js'
 import {
-  getBoardsState, onAnyBoard, friendsBoard, globalBoard, setBoards, refreshBoards, BOARDS_EVENT,
+  getBoardsState, onAnyBoard, friendsBoard, globalBoard, globalRows, setBoards, refreshBoards, BOARDS_EVENT,
 } from '../lib/boards.js'
 import { getState as friendsState } from '../lib/friends.js'
 
@@ -59,6 +59,7 @@ export default function Boards({ tab: initialTab }) {
   const [err, setErr] = useState(false)
   const [loading, setLoading] = useState(true)
   const [joinOpen, setJoinOpen] = useState(false)
+  const listRef = useRef(null)
 
   useEffect(() => { refreshBoards() }, [])
 
@@ -68,6 +69,17 @@ export default function Boards({ tab: initialTab }) {
     return call().then((d) => { setData(d); setLoading(false) }).catch(() => { setErr(true); setLoading(false) })
   }, [])
   useEffect(() => { if (joined) load(tab) }, [tab, joined, load])
+
+  // Global can be a long list: once it is in, bring my own row into view if it sits below the fold. Smooth, or instant
+  // when the viewer asks for reduced motion. Friends is short and already fits, so it is left alone.
+  useEffect(() => {
+    if (tab !== 'global' || loading || err || !data) return
+    const el = listRef.current?.querySelector('.brd-row2.me')
+    if (!el) return
+    if (el.getBoundingClientRect().top <= window.innerHeight) return // already on screen
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+  }, [tab, loading, err, data])
 
   // Not joined: a quiet join prompt (the row still brings people here).
   if (!joined) {
@@ -90,10 +102,8 @@ export default function Boards({ tab: initialTab }) {
   const myId = friendsState()?.id || null
   const needFriends = tab === 'friends' && data && data.needFriends
   const count = data?.count
-  const rows = tab === 'friends' ? (data?.rows || []) : (data?.top || [])
-  // Global: my row is pinned under the top 5 with a gap, unless I am already in the top 5.
-  const meInTop = tab === 'global' && data?.me && rows.some((r) => r.id === data.me.id)
-  const meRow = tab === 'global' && data?.me && !meInTop ? data.me : null
+  // Global lists every member (globalRows); Friends keeps its own ranked rows.
+  const rows = tab === 'friends' ? (data?.rows || []) : globalRows(data)
   const hidden = tab === 'friends' ? (data?.hidden || 0) : 0 // friends who joined but hide their level (Friends tab only)
   // Meta line: Friends = all-time Profile XP (or "just you" when no friend is shown); Global = all-time, by level.
   const meta = tab === 'global'
@@ -133,14 +143,8 @@ export default function Boards({ tab: initialTab }) {
 
         {!loading && !err && !needFriends && (
           <>
-            <section className="brd-list2">
+            <section className="brd-list2" ref={listRef}>
               {rows.map((r) => <Row key={r.id} r={r} isMe={r.id === myId} tab={tab} />)}
-              {meRow && (
-                <>
-                  <div className="brd-gap" aria-hidden="true">· · ·</div>
-                  <Row r={meRow} isMe tab={tab} />
-                </>
-              )}
             </section>
             {hidden > 0 && (
               <ChunkyCard className="brd-note2">

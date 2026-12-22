@@ -56,6 +56,18 @@ export async function refreshBoards() {
 export const friendsBoard = () => requestSeq('GET', '/v1/boards/friends')
 export const globalBoard = () => requestSeq('GET', '/v1/boards/global')
 
+// The Global board rows the screen renders (v2.1.6): the full ranked list when the server sends `rows`; otherwise the
+// top 5 plus my own row appended when it is below the top (an older server, which only sends top + me). My row carries
+// my id, so the screen highlights it wherever it falls in the list. Pure, so it can be tested without the DOM.
+export function globalRows(data) {
+  if (!data) return []
+  if (Array.isArray(data.rows)) return data.rows
+  const top = Array.isArray(data.top) ? data.top : []
+  const mine = data.me
+  if (mine && !top.some((r) => r.id === mine.id)) return [...top, mine]
+  return top
+}
+
 // ---- join-the-leaderboard decisions (v1.9.0), pure so they can be tested without the sheet -------------------
 const LEVEL_VIS_RANK = { off: 0, friends: 1, everyone: 2 }
 // The level visibility to set when joining with "Share my level" on: everyone with the Global board, else friends, but

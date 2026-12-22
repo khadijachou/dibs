@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import { config } from './config.js'
 import * as boards from './boards.js'
-import { refreshBoards, setBoards, clearQueue, getBoardsState, globalBoard } from './boards.js'
+import { refreshBoards, setBoards, clearQueue, getBoardsState, globalBoard, globalRows } from './boards.js'
 
 const hex = (u8) => Buffer.from(u8).toString('hex')
 function fakeStorage() {
@@ -71,4 +71,38 @@ test('globalBoard reads the Global board', async () => {
   const d = await globalBoard()
   assert.equal(d.board, 'global')
   assert.ok(fetchCalls[0].url.includes('/v1/boards/global'))
+})
+
+test('globalRows lists every member when the server sends rows (v2.1.6)', () => {
+  const data = {
+    count: 3,
+    top: [{ id: 'a', place: 1 }, { id: 'b', place: 2 }],
+    me: { id: 'c', place: 3 },
+    rows: [{ id: 'a', place: 1 }, { id: 'b', place: 2 }, { id: 'c', place: 3 }],
+  }
+  const out = globalRows(data)
+  assert.equal(out.length, 3)
+  assert.deepEqual(out.map((r) => r.id), ['a', 'b', 'c'])
+  assert.ok(out.some((r) => r.id === 'c'), 'my row is in the full list, to be highlighted') // isMe = r.id === myId
+})
+
+test('globalRows falls back to top + me for an older server with no rows', () => {
+  const data = {
+    count: 42,
+    top: [{ id: 'a', place: 1 }, { id: 'b', place: 2 }],
+    me: { id: 'c', place: 9 }, // below the top
+  }
+  const out = globalRows(data)
+  assert.deepEqual(out.map((r) => r.id), ['a', 'b', 'c']) // my row appended after the top
+})
+
+test('globalRows does not duplicate my row when I am already in the top (older server)', () => {
+  const data = { top: [{ id: 'a', place: 1 }, { id: 'me', place: 2 }], me: { id: 'me', place: 2 } }
+  const out = globalRows(data)
+  assert.deepEqual(out.map((r) => r.id), ['a', 'me'])
+})
+
+test('globalRows is empty with no data', () => {
+  assert.deepEqual(globalRows(null), [])
+  assert.deepEqual(globalRows({}), [])
 })

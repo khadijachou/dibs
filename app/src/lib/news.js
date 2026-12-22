@@ -14,8 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.6: the Global board lists every member, not just the top 5. No sheet, so no pop-up; a line in What's new only.
+  { date: '2026-12-22', key: 'news_108', v: '2.1.6' },
   // v2.1.5: sharing a badge gives XP only when the share really goes through. No sheet, so no pop-up; a line in What's new only.
-  // (This merges before the Global board release, which takes 2.1.6.)
   { date: '2026-12-22', key: 'news_107', v: '2.1.5' },
   // v2.1.4: the opening screen stays a moment longer so Dib can be seen. No sheet, so no pop-up; a line in What's new only.
   { date: '2026-12-22', key: 'news_106', v: '2.1.4' },

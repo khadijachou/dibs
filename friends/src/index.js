@@ -548,9 +548,9 @@ export function makeApp(store, env = process.env, opts = {}) {
     return c.json({ board: 'friends', count, hidden, rows: rankRows(rows) })
   })
 
-  // The Global board (cached 60 s, v1.7.12): the top 5 and my own row with my place, plus the member count. Ranked by
-  // level, ties sharing a place; a member with no stored level is last with no place. Rows carry place, id, name, level,
-  // rank. No XP, no monthly reset.
+  // The Global board (cached 60 s, v1.7.12): ranked by level, ties sharing a place; a member with no stored level is last
+  // with no place. Rows carry place, id, name, level, rank. No XP, no monthly reset. Since v2.1.6 the response also lists
+  // every member (rows, capped at 500); top (first 5), me and count are kept unchanged for older app versions.
   async function globalRanking(viewerId) {
     const hit = globalCache.get(viewerId)
     if (hit && Date.now() - hit.at < 60_000) return hit
@@ -567,7 +567,10 @@ export function makeApp(store, env = process.env, opts = {}) {
     const { rows } = await globalRanking(me)
     const top = rows.slice(0, 5)
     const mine = rows.find((r) => r.id === me) || null // my own row, with my place (or no place when my level is hidden)
-    return c.json({ board: 'global', count: rows.length, top, me: mine })
+    // The full ranked list, capped at 500 rows. Each row already carries only place, id, name, level, rank (globalRow),
+    // so no field is added here. count stays the true member total even when the list is capped.
+    const all = rows.slice(0, 500)
+    return c.json({ board: 'global', count: rows.length, top, me: mine, rows: all })
   })
 
   // ---- lookup -------------------------------------------------------------------------------------------------
