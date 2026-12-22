@@ -1,7 +1,8 @@
-// Share your month (v1.3.0): the sheet with an on-cream poster of this month's saving, the Share button (+30 XP) and
-// the privacy note. Dibs 2.0 part 27a redraws the on-screen poster in the part 23 cream style (the shared PNG, drawn by
-// lib/poster.js, follows the same layout). Sharing routes through App's shareMonth, which uses the same confirm step as
-// a badge and grants +30 XP once a calendar month. Totals only: the poster never carries a name, address or code.
+// Share your month (v1.3.0): the sheet with an on-cream poster of this month's saving, the Share button and the privacy
+// note. Dibs 2.0 part 27a redraws the on-screen poster in the part 23 cream style (the shared PNG, drawn by lib/poster.js,
+// follows the same layout). Sharing routes through App's shareMonth, which uses the same confirm step as a badge. From
+// v2.1.7 the share earns no XP, so the button just reads "Share". Totals only: the poster never carries a name, address
+// or code.
 import { useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Sheet, Icon, Wordmark } from './ui.jsx'
@@ -11,7 +12,6 @@ import { monthShareStats } from '../lib/insights.js'
 import { fmtNim } from '../lib/format.js'
 import { useFitAmount } from '../lib/fitAmount.js'
 import { goalBrand } from '../screens/Home.jsx'
-import { canShareFiles } from '../lib/poster.js'
 
 // The month name in the app's language (Intl gives lowercase in fr and es, capitalised in en, which the button wants).
 export const monthName = (now, lang) => { try { return new Date(now).toLocaleDateString(lang, { month: 'long' }) } catch { return '' } }
@@ -60,9 +60,6 @@ export default function ShareMonth({ onClose }) {
   }
 
   const max = Math.max(1, ...stats.weekly)
-  // The +30 XP shows only when this phone can do a real share (navigator.canShare with the poster file). Where it cannot,
-  // the share runs as a copy + X-page fallback with no completion signal and no XP, so the label is just "Share".
-  const canReal = canShareFiles()
 
   return (
     <Sheet title={t('share_month_title')} onClose={onClose}>
@@ -93,7 +90,7 @@ export default function ShareMonth({ onClose }) {
         <p className="sm-poster-tag">{t('tagline')}</p>
       </div>
       <ChunkyButton variant="primary" size={56} className="sm-poster-share" disabled={busy} onClick={doShare}>
-        <Icon name="share" size={18} stroke={2.4} /> {t(canReal ? 'share_month_go' : 'share_plain')}
+        <Icon name="share" size={18} stroke={2.4} /> {t('share_plain')}
       </ChunkyButton>
       <p className="small sm-note">{t('share_month_note')}</p>
     </Sheet>

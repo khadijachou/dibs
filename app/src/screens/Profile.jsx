@@ -102,9 +102,14 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
   const earnedState = usePoolEarned(address)
 
   const earnedList = BADGES.filter((b) => badges[b.id])
-  // The collection count (one place: lib/badges.js) folds in earned month badges; the Monthly group lists only earned
-  // months (newest first), never an unearned future one.
-  const counts = badgeCounts(badges)
+  // Spread the word is retired (v2.1.7): sharing earns nothing now, so the badge is no longer earnable. A phone that
+  // already holds it keeps it and shows it as before (badgeShown is true); for everyone else it is hidden from the grid
+  // and left out of the total, so the collection stays reachable.
+  const badgeShown = (b) => b.id !== 'spread' || Boolean(badges.spread)
+  // The collection count (base from lib/badges.js) folds in earned month badges; the Monthly group lists only earned
+  // months (newest first), never an unearned future one. Drop the retired Spread the word from the total when not held.
+  const base = badgeCounts(badges)
+  const counts = badges.spread ? base : { ...base, total: base.total - 1 }
   const earnedMonths = Object.keys(badges).filter(isMonthBadge).sort().reverse()
   // The four newest earned badges for the strip, by when they were recorded (dibs.badges[id].at, ms or ISO).
   const atMs = (v) => (typeof v === 'number' ? v : Date.parse(v)) || 0
@@ -245,7 +250,7 @@ export default function Profile({ badge: askedBadge, badgeAt, section, sectionAt
             : (
               <div className="bgroup" key={g}>
                 <h4>{t(`badge_g_${g}`)}</h4>
-                <div className="bgrid">{BADGES.filter((b) => b.group === g).map((b) => <BadgeCell key={b.id} id={b.id} earned={Boolean(badges[b.id])} pop={popOf(b.id)} onOpen={setSheet} />)}</div>
+                <div className="bgrid">{BADGES.filter((b) => b.group === g && badgeShown(b)).map((b) => <BadgeCell key={b.id} id={b.id} earned={Boolean(badges[b.id])} pop={popOf(b.id)} onOpen={setSheet} />)}</div>
               </div>
             )))}
           {!expanded && <ChunkyButton variant="secondary" className="bsee2" onClick={() => setExpanded(true)}>{t('badges_all', { total: counts.total })} ›</ChunkyButton>}
@@ -537,7 +542,7 @@ function RanksSheet({ x, onHow, onClose }) {
 
 // The ways to earn XP: label, amount, optional note. The tone of each row's tile cycles coral / mint / butter.
 const XP_ROWS = [['xp_r_open', XP.open], ['xp_r_daily', XP.daily], ['xp_r_dayfull', XP.daily], ['xp_r_add', XP.deposit, 'xp_r_add_note'],
-  ['xp_r_1000', XP.thousand], ['xp_r_milestone', XP.milestone], ['xp_r_quest', XP.quest], ['xp_r_badge', XP.badge], ['xp_r_share', XP.share], ['xp_r_card', XP.card]]
+  ['xp_r_1000', XP.thousand], ['xp_r_milestone', XP.milestone], ['xp_r_quest', XP.quest], ['xp_r_badge', XP.badge], ['xp_r_card', XP.card]]
 const XP_TONES = ['coral', 'mint', 'butter']
 
 function XpSheet({ x, onClose }) {

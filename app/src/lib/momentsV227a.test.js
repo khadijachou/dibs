@@ -32,10 +32,10 @@ const EXPECT = [
   [REWARD, 'onClick={see}'],
   [REWARD, 'onClick={close}'],
   [REWARD, 'ref={okRef}'],
-  // Share your month: the Share button (same handler) with its busy-disable. Dibs 2.1.5 shows the +30 XP label only when
-  // a real share is possible (canShareFiles), else the plain "Share" label; both keys still drive the one button.
+  // Share your month: the Share button (same handler) with its busy-disable. Dibs 2.1.7 drops the share XP, so the button
+  // just reads "Share" (share_plain), no +30 XP label.
   [MONTH, 'disabled={busy} onClick={doShare}'],
-  [MONTH, "t(canReal ? 'share_month_go' : 'share_plain')"],
+  [MONTH, "t('share_plain')"],
   // Turn on Friends: the name field handler, the Turn on button and its disabled rule.
   [FRIENDS, 'onChange={(e) => setName(e.target.value)}'],
   [FRIENDS, 'disabled={busy || !clean}'],

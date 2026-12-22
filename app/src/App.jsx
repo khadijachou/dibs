@@ -69,8 +69,8 @@ import RewardMoment from './components/RewardMoment.jsx'
 import { enqueueMoment } from './lib/dibMoments.js'
 import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
-import { check as checkBadges, getBadges, setShared, shareEarns } from './lib/badges.js'
-import { addSharedId, getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
+import { check as checkBadges, getBadges } from './lib/badges.js'
+import { getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
 import { getMonthly, settleMonthly } from './lib/monthly.js'
 import { shareBadge as sharePoster, shareMonth as sharePosterMonth, shareRewards as sharePosterRewards } from './lib/poster.js'
@@ -518,14 +518,11 @@ export default function App() {
   const canGoBack = history.length > 0 || Boolean(parentOf(route))
   const isBlocked = useCallback(() => blocks.current > 0, [])
   const endStamp = useCallback(() => setStamps((q) => q.slice(1)), [])
-  // Share on X (lib/poster.js). Spread the word and the +30 XP are recorded only when the share really completed:
-  // navigator.share resolved without AbortError (shareEarns, 'shared'). A cancelled share, a failure, or the copy + save
-  // + X page fallback (no completion signal) records nothing and says nothing about XP. Badges already earned stay.
-  // recordShare does the recording, then the badge check runs (which awards the Spread the word badge once setShared).
-  const recordShare = useCallback((result, { id, xp }) => {
-    if (shareEarns(result)) { setShared(); if (xp) addSharedId(id) }
-    runBadgeCheck()
-  }, [runBadgeCheck])
+  // Share on X (lib/poster.js). Sharing earns nothing from v2.1.7 on: navigator.share resolves as soon as a target app
+  // is picked, not when the post is made, so the app cannot tell a real share from a cancelled one. No new share XP and
+  // no new Spread the word badge are recorded. The share itself (poster, sheet, fallback) still runs; XP and badges
+  // already earned stay. recordShare only refreshes the badge view after the sheet closes.
+  const recordShare = useCallback(() => { runBadgeCheck() }, [runBadgeCheck])
   const shareBadge = useCallback(async (badgeId) => {
     let result = 'failed'
     // The poster's chips: the current level and rank (lib/xp.js).
@@ -535,26 +532,24 @@ export default function App() {
       chips = [t('level_n', { n: level }), t(`rank_${rankOf(level).id}`)]
     } catch { /* poster without chips */ }
     try { result = await sharePoster(badgeId, { t, name: getName(), toast, chips }) } finally {
-      recordShare(result, { id: badgeId, xp: true })
+      recordShare()
     }
     return result
   }, [t, toast, recordShare, address])
-  // Share your month (components/ShareMonth.jsx builds the stats, label and logos): the same share path as a badge. A
-  // completed share grants +30 XP once a month (dibs.badges.sharedIds, keyed month:YYYY-MM, so sharing the same month
-  // again adds nothing).
+  // Share your month (components/ShareMonth.jsx builds the stats, label and logos): the same share path as a badge. The
+  // share records no XP (v2.1.7).
   const shareMonth = useCallback(async ({ stats, monthLabel, logos }) => {
     let result = 'failed'
     try { result = await sharePosterMonth({ stats, monthLabel, logos, t, lang, toast }) } finally {
-      recordShare(result, { id: `month:${stats.monthKey}`, xp: true })
+      recordShare()
     }
     return result
   }, [t, lang, toast, recordShare])
-  // Share your rewards (components/ShareRewards.jsx): the same share path. A completed share counts toward Spread the
-  // word (setShared) like any other share, but grants no XP of its own ({ xp: false }).
+  // Share your rewards (components/ShareRewards.jsx): the same share path. The share records no XP (v2.1.7).
   const shareRewards = useCallback(async ({ earned, since, pool, points }) => {
     let result = 'failed'
     try { result = await sharePosterRewards({ earned, since, pool, points, t, lang, toast }) } finally {
-      recordShare(result, { id: 'rewards', xp: false })
+      recordShare()
     }
     return result
   }, [t, lang, toast, recordShare])
