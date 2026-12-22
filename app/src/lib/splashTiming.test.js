@@ -1,7 +1,7 @@
 // Splash timing and mode (lib/splashTiming.js): the minimum-time exit rule and the night/holiday look decision.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MIN_SPLASH_MS, MIN_SPLASH_FULL_MS, splashMinMs, splashExitAt, splashMode } from './splashTiming.js'
+import { MIN_SPLASH_MS, MIN_SPLASH_FULL_MS, splashMinMs, splashExitAt, splashMode, splashMinFromConnect } from './splashTiming.js'
 
 test('the reduced-motion floor is 800 ms, the full minimum is 2000 ms, never a flash', () => {
   assert.equal(MIN_SPLASH_MS, 800)
@@ -27,6 +27,16 @@ test('splashExitAt: reduced motion never exits before 800 ms, but leaves as soon
 test('splashExitAt: a slow ready exits as soon as ready, past the minimum (no extra wait)', () => {
   assert.equal(splashExitAt(1000, 5000, splashMinMs(false)), 5000)
   assert.equal(splashExitAt(1000, 5000, splashMinMs(true)), 5000)
+})
+
+test('splashMinFromConnect: a returning user with normal motion counts the 2 s from connect(); first run and reduced motion count from launch', () => {
+  // Returning user, normal motion: the minimum starts when connect() resolves (seen for 2 s after the Connect popup).
+  assert.equal(splashMinFromConnect({ reduced: false, onboarded: true }), true)
+  // First run (onboarding): unchanged, counts from launch.
+  assert.equal(splashMinFromConnect({ reduced: false, onboarded: false }), false)
+  // Reduced motion: unchanged, the 800 ms floor counts from launch, whether or not onboarded.
+  assert.equal(splashMinFromConnect({ reduced: true, onboarded: true }), false)
+  assert.equal(splashMinFromConnect({ reduced: true, onboarded: false }), false)
 })
 
 test('splashMode: 10 Dec 22:59 is neither night nor holiday', () => {

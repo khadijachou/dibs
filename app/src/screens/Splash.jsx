@@ -41,6 +41,15 @@ const CARD_POS = [
   { x: -128, y: 150, r: 10, delay: -2.4 },
   { x: 140, y: 140, r: -10, delay: -0.6 },
 ]
+// Night layout (v2.1.8): the night greeting is a long two-line sentence, so the two bottom cards are lifted up and out to
+// flank the sleeping Dib instead of sitting under the wordmark and over the greeting. The top two keep their places; only
+// the bottom two move, so no card overlaps the text or the wordmark (checked at 320, 375 and 390 px in en, fr and es).
+const CARD_POS_NIGHT = [
+  { x: -124, y: 6, r: -14, delay: 0 },
+  { x: 128, y: -6, r: 12, delay: -1.2 },
+  { x: -140, y: 84, r: 10, delay: -2.4 },
+  { x: 150, y: 76, r: -10, delay: -0.6 },
+]
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 
@@ -77,6 +86,7 @@ export default function Splash({ done = false, onGone, preview = null }) {
   const mode = useMemo(() => preview || splashMode(new Date()), [preview])
   const reduced = preview ? Boolean(preview.reduced) : reducedMotion()
   const cards = useMemo(() => splashBrands(), [])
+  const cardPos = mode.night ? CARD_POS_NIGHT : CARD_POS
   const snow = mode.holiday && !reduced
 
   const greet = useMemo(() => {
@@ -121,8 +131,8 @@ export default function Splash({ done = false, onGone, preview = null }) {
           )}
           <div className="splash-cards">
             {cards.map((b, i) => (
-              <div key={b.key} className="spc" style={{ '--x': `${CARD_POS[i].x}px`, '--y': `${CARD_POS[i].y}px`, '--r': `${CARD_POS[i].r}deg` }}>
-                <div className="spc-card" style={{ animationDelay: `${CARD_POS[i].delay}s` }}>
+              <div key={b.key} className="spc" style={{ '--x': `${cardPos[i].x}px`, '--y': `${cardPos[i].y}px`, '--r': `${cardPos[i].r}deg` }}>
+                <div className="spc-card" style={{ animationDelay: `${cardPos[i].delay}s` }}>
                   <BrandLogo brand={b} className="spc-logo" />
                   <span className="spc-line" />
                 </div>

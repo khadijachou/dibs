@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import { config } from './config.js'
 import * as boards from './boards.js'
-import { refreshBoards, setBoards, clearQueue, getBoardsState, globalBoard, globalRows } from './boards.js'
+import { refreshBoards, setBoards, clearQueue, getBoardsState, globalBoard, globalRows, rowAvatar } from './boards.js'
 
 const hex = (u8) => Buffer.from(u8).toString('hex')
 function fakeStorage() {
@@ -105,4 +105,25 @@ test('globalRows does not duplicate my row when I am already in the top (older s
 test('globalRows is empty with no data', () => {
   assert.deepEqual(globalRows(null), [])
   assert.deepEqual(globalRows({}), [])
+})
+
+// rowAvatar (v2.1.8): which avatar a board row draws. Another person's row shows the animal id the server sent (a known
+// animal), else the Dibs default identicon from their id. The viewer's own row always shows their own local choice.
+test('rowAvatar: another row draws the animal the server sent', () => {
+  assert.deepEqual(rowAvatar({ id: 'x', avatar: 'panda' }, {}), { animal: 'panda' })
+  assert.deepEqual(rowAvatar({ id: 'x', avatar: 'fox' }, { isMe: false }), { animal: 'fox' })
+})
+
+test('rowAvatar: another row with no (or a non-animal) avatar falls back to the id identicon, as before', () => {
+  assert.deepEqual(rowAvatar({ id: 'x' }, {}), { seed: true })
+  assert.deepEqual(rowAvatar({ id: 'x', avatar: 'nimiq' }, {}), { seed: true }) // a Nimiq face never rides as an id
+  assert.deepEqual(rowAvatar({ id: 'x', avatar: 'not-an-animal' }, {}), { seed: true })
+})
+
+test('rowAvatar: the viewer\'s own row always shows their own avatar (the local choice wins)', () => {
+  // Own animal: drawn as that animal, even over whatever the server put on the row.
+  assert.deepEqual(rowAvatar({ id: 'me', avatar: 'fox' }, { isMe: true, myAvatar: 'panda' }), { animal: 'panda' })
+  // Own Nimiq face (or none): drawn from the viewer's own wallet, never the id identicon.
+  assert.deepEqual(rowAvatar({ id: 'me' }, { isMe: true, myAvatar: 'nimiq' }), { own: true })
+  assert.deepEqual(rowAvatar({ id: 'me' }, { isMe: true, myAvatar: null }), { own: true })
 })

@@ -269,15 +269,27 @@ function lookToSend(address) {
     return accent ? { accent, frame: getLook(level).frame } : { frame: getLook(level).frame }
   } catch { return {} }
 }
-// PATCH the look only when it differs from what was last sent (on an equip change, a visibility change, or the
-// once-per-launch sync). Throws on a failed call; callers that must stay quiet use syncLookQuiet.
+// The animal avatar id to share for the leaderboards (v2.1.8): the chosen animal when "Your avatar" is Friends or
+// Everyone, else null. A Nimiq Pay face (its picture needs the wallet) and Off both send null, so those board rows fall
+// back to the Dibs default avatar. Only the id ever leaves the phone here, never a picture and never the address. The
+// board follows this visibility per board (Global needs Everyone); the server gates each row from the live setting.
+function avatarIdToSend() {
+  const vis = getVis()
+  if (vis.avatar !== 'friends' && vis.avatar !== 'everyone') return null
+  const a = getAvatar()
+  return a && a !== 'nimiq' ? a : null
+}
+
+// PATCH the look (accent, frame) and the board avatar id only when they differ from what was last sent (on an equip
+// change, an avatar change, a visibility change, or the once-per-launch sync). Throws on a failed call; callers that
+// must stay quiet use syncLookQuiet.
 async function pushLookIfChanged(address) {
   if (!isOn() || !config.friendsUrl) return
-  const look = lookToSend(address)
+  const payload = { look: lookToSend(address), avatar: avatarIdToSend() }
   const last = readJSON(K.lookSent, null)
-  if (last && JSON.stringify(last) === JSON.stringify(look)) return
-  await patchMe({ look })
-  writeJSON(K.lookSent, look)
+  if (last && JSON.stringify(last) === JSON.stringify(payload)) return
+  await patchMe(payload)
+  writeJSON(K.lookSent, payload)
 }
 export const syncLookQuiet = (address) => { pushLookIfChanged(address).catch(() => { /* silent outside Friends screens */ }) }
 

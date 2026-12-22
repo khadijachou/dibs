@@ -5,6 +5,7 @@ import { config } from './config.js'
 import { request, requestSeq, isOn } from './friends.js'
 import { progress, isSavingGoal } from './goals.js'
 import { burstSeen } from './seen.js'
+import { isAvatarKey } from './avatars.js'
 
 const K = {
   state: 'dibs.boards', // { friends: bool, global: bool } local mirror of the server choice
@@ -66,6 +67,17 @@ export function globalRows(data) {
   const mine = data.me
   if (mine && !top.some((r) => r.id === mine.id)) return [...top, mine]
   return top
+}
+
+// The avatar a board row should draw (v2.1.8), as a tiny descriptor so Boards.jsx and the tests agree. The viewer's own
+// row always shows their own avatar: `myAvatar` is the local choice, an animal id drawn as that animal, or anything else
+// (a Nimiq Pay face, or none) drawn from the viewer's own wallet ({ own: true }). Another person's row shows the animal
+// id the server put on it when it is a known animal ({ animal }); otherwise the Dibs default, the identicon seeded from
+// their id ({ seed: true }), exactly as before. Pure: no picture and no wallet address is ever carried on a row.
+export function rowAvatar(row, { isMe = false, myAvatar = null } = {}) {
+  const animal = (k) => typeof k === 'string' && k !== 'nimiq' && isAvatarKey(k)
+  if (isMe) return animal(myAvatar) ? { animal: myAvatar } : { own: true }
+  return animal(row?.avatar) ? { animal: row.avatar } : { seed: true }
 }
 
 // ---- join-the-leaderboard decisions (v1.9.0), pure so they can be tested without the sheet -------------------

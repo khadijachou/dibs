@@ -5,12 +5,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Header, Icon } from '../components/ui.jsx'
 import { ChunkyCard, ChunkyButton } from '../components/chunky.jsx'
-import { Avatar } from '../components/Avatar.jsx'
+import { Avatar, AnimalAvatar } from '../components/Avatar.jsx'
 import { accentClass } from '../components/LookParts.jsx'
 import { Skeleton, FriendNotice, JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { rankOf } from '../lib/xp.js'
+import { getAvatar } from '../lib/avatars.js'
 import {
-  getBoardsState, onAnyBoard, friendsBoard, globalBoard, globalRows, setBoards, refreshBoards, BOARDS_EVENT,
+  getBoardsState, onAnyBoard, friendsBoard, globalBoard, globalRows, setBoards, refreshBoards, BOARDS_EVENT, rowAvatar,
 } from '../lib/boards.js'
 import { getState as friendsState } from '../lib/friends.js'
 
@@ -27,20 +28,26 @@ function useBoardsState() {
   return s
 }
 
-// One row: place, avatar (identicon from the id; the rank frame on Friends), name (its accent on Friends), and the level
-// line. Friends also shows the XP column; Global shows no XP and reads "Level hidden" when the member shares no level.
+// One row: place, avatar (the person's picked animal in their rank frame on Friends, else the Dibs default identicon from
+// the id), name (its accent on Friends), and the level line. Friends also shows the XP column; Global shows no XP and
+// reads "Level hidden" when the member shares no level. The avatar follows each person's own "Your avatar" visibility
+// (decided on the server); the viewer's own row always shows their own avatar, drawn from the local choice (rowAvatar).
 function Row({ r, isMe, tab }) {
-  const { t, lang } = useApp()
+  const { t, lang, walletAddress } = useApp()
   const isFriends = tab === 'friends'
   const levelLine = r.level != null
     ? t('frd_level_rank', { n: r.level, rank: t(`rank_${rankOf(r.level).id}`) })
     : (isFriends ? null : t('board_level_hidden'))
   const place = r.place ?? null
   const medal = place >= 1 && place <= 3 ? ` m${place}` : ' mn'
+  const frame = isFriends ? r.look?.frame : null
+  const av = rowAvatar(r, { isMe, myAvatar: getAvatar() })
   return (
     <ChunkyCard className={`brd-row2${isMe ? ' me' : ''}`}>
       <span className={`brd-medal${medal}`}>{place ?? ''}</span>
-      <Avatar seed={r.id} size={40} className="frd-av brd-av" frame={isFriends ? r.look?.frame : null} />
+      {av.seed
+        ? <Avatar seed={r.id} size={40} className="frd-av brd-av" frame={frame} />
+        : <AnimalAvatar choice={av.animal || getAvatar()} address={walletAddress} size={40} className="frd-av brd-av" frame={frame} />}
       <span className="frd-row-mid">
         <b className={isFriends ? accentClass(r.look?.accent) : undefined}>{r.name}{isMe && <span className="brd-you"> {t('board_you')}</span>}</b>
         {levelLine && <small>{levelLine}</small>}

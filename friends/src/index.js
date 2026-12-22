@@ -11,7 +11,7 @@ import {
   verifyWalletSignature, verifyDeviceSignature, addressOf, walletKey, randomId, friendCode, sha256hex, isHex64, CODE_RE,
 } from './crypto.js'
 import {
-  cleanName, cleanVisibility, cleanLook, fullVisibility, applyShared, pruneShared, visibleProfile, sharesNothing, sharedHasError, wishesFor,
+  cleanName, cleanVisibility, cleanLook, cleanAvatarId, fullVisibility, applyShared, pruneShared, visibleProfile, sharesNothing, sharedHasError, wishesFor,
   cleanGiftMessage, cleanGiftBanner, cleanGiftValue, cleanEncPub, validBox,
 } from './rules.js'
 import {
@@ -386,8 +386,12 @@ export function makeApp(store, env = process.env, opts = {}) {
     const body = parseJson(c.get('rawBody'))
     if (!body) return c.json({ error: 'BAD_REQUEST' }, 400)
     if ('name' in body) { const n = cleanName(body.name); if (n === null) return c.json({ error: 'BAD_NAME' }, 400); u.name = n }
-    if ('visibility' in body) { u.visibility = fullVisibility({ ...u.visibility, ...cleanVisibility(body.visibility) }); invalidateGlobal() } // a level visibility change must take effect on the Global board at once
+    if ('visibility' in body) { u.visibility = fullVisibility({ ...u.visibility, ...cleanVisibility(body.visibility) }); invalidateGlobal() } // a level or avatar visibility change must take effect on the boards at once
     if ('look' in body) u.look = cleanLook(body.look)
+    // The avatar id for the board rows (v2.1.8): a plain animal slug, kept only to echo on a board row (never on a
+    // profile). It is cleared when the phone sends a Nimiq Pay face / null, or when "Your avatar" is turned off.
+    if ('avatar' in body) { const id = cleanAvatarId(body.avatar); if (id) u.avatarId = id; else delete u.avatarId }
+    if (fullVisibility(u.visibility).avatar === 'off') delete u.avatarId
     await saveUser(u)
     // Turning an item off deletes its stored data at once.
     const shared = await loadShared(u.id)
@@ -495,6 +499,18 @@ export function makeApp(store, env = process.env, opts = {}) {
     const v = fullVisibility(member.visibility).level
     return v === 'everyone' || (v === 'friends' && relation === 'friend')
   }
+  // The member's board avatar (v2.1.8): their chosen animal id, echoed on a row only when their own "Your avatar"
+  // visibility lets this viewer see it, exactly as on their profile. Global rows need Everyone (strangers look there);
+  // Friends rows need Friends or Everyone; the viewer's own row always carries it. No id (off, or a Nimiq Pay face that
+  // never became a stored slug) means the row gets no avatar and the app draws the Dibs default, as before. Never a
+  // picture, never the wallet.
+  const avatarFor = (member, relation, board) => {
+    if (!member?.avatarId) return undefined
+    if (relation === 'self') return member.avatarId
+    const v = fullVisibility(member.visibility).avatar
+    const ok = board === 'global' ? v === 'everyone' : (v === 'everyone' || (v === 'friends' && relation === 'friend'))
+    return ok ? member.avatarId : undefined
+  }
   // Build one Global-board row as this viewer sees it (v1.9.0): id (the avatar seed) and name always; the stored level and
   // rank only when the member's level visibility lets this viewer see it, i.e. the member shares their level with everyone,
   // or the row is the viewer's own (levelVisible). Otherwise the row carries no level and gets no place (the app shows
@@ -503,11 +519,14 @@ export function makeApp(store, env = process.env, opts = {}) {
   async function globalRow(id, viewerId) {
     const u = await loadUser(id)
     if (!u) return null
+    const relation = id === viewerId ? 'self' : 'other'
     const row = { id: u.id, name: u.name }
     const sh = await loadShared(id)
-    if (sh.level && typeof sh.level.level === 'number' && levelVisible(u, id === viewerId ? 'self' : 'other')) {
+    if (sh.level && typeof sh.level.level === 'number' && levelVisible(u, relation)) {
       row.level = sh.level.level; row.rank = sh.level.rank
     }
+    const av = avatarFor(u, relation, 'global')
+    if (av) row.avatar = av // the animal id only; Global shows it when the member shares their avatar with everyone
     return row
   }
 
@@ -523,6 +542,8 @@ export function makeApp(store, env = process.env, opts = {}) {
     if (sh.level) row.level = sh.level.level
     // The name in their accent and the avatar in their rank frame (their stored look).
     row.look = cleanLook(u.look)
+    const av = avatarFor(u, relation, 'friends') // the animal id only; shown when they share their avatar with friends
+    if (av) row.avatar = av
     return row
   }
 

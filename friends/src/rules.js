@@ -121,6 +121,15 @@ export function cleanLook(input) {
   return out
 }
 
+// The avatar id a phone shares for the leaderboards (v2.1.8): one of the animal keys, as a short slug (never a picture
+// and never the wallet). It is a plain id, so it is kept only for the board rows, never shown on a profile. 'nimiq' (the
+// wallet-identicon choice) and anything that is not a short slug clear it (null): a Nimiq Pay face is not a slug we can
+// draw on a board, so those rows fall back to the Dibs default avatar. Returns the slug, or null to store nothing.
+export function cleanAvatarId(raw) {
+  if (typeof raw !== 'string' || raw === 'nimiq' || !LOOK_RE.test(raw)) return null
+  return raw
+}
+
 // Validates one shared item. Returns the value to store, or undefined to drop it. Malformed entries in the old
 // shapes are dropped silently; the strict 400 for totals, avatar and a present value is decided by sharedHasError.
 function cleanItem(key, v) {

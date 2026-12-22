@@ -34,7 +34,7 @@ import Redeem from './screens/Redeem.jsx'
 import Done from './screens/Done.jsx'
 import Lab from './screens/Lab.jsx'
 import Splash from './screens/Splash.jsx'
-import { splashMinMs } from './lib/splashTiming.js'
+import { splashMinMs, splashMinFromConnect } from './lib/splashTiming.js'
 import { saveSplashBrands } from './lib/splashBrands.js'
 import Onboarding from './screens/Onboarding.jsx'
 import Stake from './screens/Stake.jsx'
@@ -204,6 +204,7 @@ export default function App() {
   })
   const instant = homeSnap != null
   const [splashMin, setSplashMin] = useState(false)
+  const [connected, setConnected] = useState(false) // v2.1.8: set when connect() resolves; starts the 2 s splash minimum
   const [splashGone, setSplashGone] = useState(false) // v2.1.2: the splash shows on every launch (no same-day skip)
   const hideSplash = useCallback(() => setSplashGone(true), [])
   // Reward moment (v1.10.3, lib/rewardMoment.js, components/RewardMoment.jsx): shown on a returning launch where the
@@ -216,9 +217,16 @@ export default function App() {
   const launchFactsRef = useRef(null)
   const splashGoneAt = useRef(null)
   useEffect(() => { if (splashGone && splashGoneAt.current == null) { splashGoneAt.current = performance.now(); startupMark('splashGone') } }, [splashGone])
-  // The minimum counts from launch (mount), not from Connect: a slow Connect tap never adds 2 more seconds. 2 s with
-  // normal motion (one Dib hop and the cards bob are visible), the 800 ms floor with reduced motion.
-  useEffect(() => { const id = setTimeout(() => setSplashMin(true), splashMinMs(reducedMotion())); return () => clearTimeout(id) }, [])
+  // v2.1.8: for a returning user with normal motion the 2 s minimum starts when connect() resolves, so the splash is seen
+  // for 2 s AFTER Nimiq Pay's Connect popup closes (the user tapped Connect, or the host connected with no popup), then
+  // leaves as soon as the app is ready. Reduced motion (the 800 ms floor) and the first run count from launch, unchanged.
+  // A failed connect never sets `connected`, so the timer never starts; splashDone lets a fatal error leave at once below.
+  useEffect(() => {
+    const reduced = reducedMotion()
+    if (splashMinFromConnect({ reduced, onboarded }) && !connected) return undefined // wait for connect() to resolve
+    const id = setTimeout(() => setSplashMin(true), splashMinMs(reduced))
+    return () => clearTimeout(id)
+  }, [connected, onboarded])
   // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
   // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
   // appears later. HowItWorks stays mounted on the (now unreachable) 'steps' branch and is still used by Home.
@@ -343,6 +351,7 @@ export default function App() {
     try {
       await connect()
       startupMark('connect')
+      setConnected(true) // v2.1.8: the Connect popup is gone; start the 2 s splash minimum now (returning user, normal motion)
       startFullscreen() // supported only inside Nimiq Pay; never blocks the start
       configureStats({ demo: isDemo() })
       readSimulateParam() // ?sim works in demo mode only, so read it once we know the mode
@@ -730,11 +739,12 @@ export default function App() {
   const refreshing = instant && !ready
   const ctx = { t, lang, setLang, address, walletAddress, balance, refreshBalance, prices, demo: isDemo(), go, back, reset, toast, showHowTo, canGoBack, blockBack, isBlocked, shareBadge, shareMonth, shareRewards, refreshing, snap: homeSnap }
 
-  // The launch splash leaves (blends, then fades) once the next screen is ready to show: the app is ready, a cold
-  // error screen is up, or it is a first run (onboarding). v2.1.4: it waits for `ready` even when a snapshot exists, so
-  // it stays over Nimiq Pay's Connect sheet (no drop to the faded Home while the sheet is up) and Home is fresh behind
-  // it when it leaves. The 2 s minimum counts from launch, so once ready lands the splash leaves at once, never later.
-  const splashDone = splashMin && (ready || Boolean(fatal) || (!onboarded && !isLab))
+  // The launch splash leaves (blends, then fades) once the next screen is ready to show: the app is ready or it is a
+  // first run (onboarding), both after the minimum. v2.1.4: it waits for `ready` even when a snapshot exists, so it stays
+  // over Nimiq Pay's Connect sheet (no drop to the faded Home while the sheet is up) and Home is fresh behind it when it
+  // leaves. v2.1.8: the minimum starts when connect() resolves (returning user, normal motion); a refused or failed
+  // connect bypasses the minimum so the error / Try again screen comes up at once.
+  const splashDone = (splashMin && (ready || (!onboarded && !isLab))) || Boolean(fatal)
   if (!splashGone) return <AppCtx.Provider value={ctx}><Splash done={splashDone} onGone={hideSplash} /></AppCtx.Provider>
   if (!onboarded && !isLab) return <AppCtx.Provider value={ctx}><Onboarding onDone={finishOnboarding} /></AppCtx.Provider>
   // A cold start shows the full error screen; an instant-Home launch keeps the faded snapshot and shows a notice (below).

@@ -181,7 +181,10 @@ svg circle:first-child[stroke="#e6dccf"] { stroke: #2f2c38; }
 .splash-word { height: 40px; margin-top: 16px; animation: sp-rise .45s ease-out .25s both; } /* cream wordmark, 16 px under the squirrel */
 /* One cream line, centred. 22 px on phones 375 px and wider, scaling to a 17 px floor on narrower ones; if it still
    does not fit (a long name in a long language) it wraps to a second line rather than clipping. Never clipped. */
-.splash-greet { margin: 16px 0 0; max-width: calc(100vw - 40px); text-align: center; font: 700 clamp(17px, 5.87vw, 22px)/1.15 var(--font-display); color: #FFF6EC; animation: sp-rise .45s ease-out .4s both; }
+.splash-greet { margin: 16px 0 0; max-width: calc(100vw - 40px); text-align: center; text-wrap: balance; font: 700 clamp(17px, 5.87vw, 22px)/1.15 var(--font-display); color: #FFF6EC; animation: sp-rise .45s ease-out .4s both; }
+/* Night: the greeting is a long sentence; cap its width a little so it always settles into two balanced lines inside the
+   side padding (never one edge-to-edge line) at 320, 375 and 390 px, and the lifted bottom cards never reach it. */
+.splash.is-night .splash-greet { max-width: min(calc(100vw - 48px), 300px); }
 
 .splash-dots { margin-top: 40px; display: flex; gap: 10px; animation: sp-rise .4s ease-out .55s both; }
 .splash-dots i { display: block; width: 11px; height: 11px; border-radius: 50%; background: #FFF6EC; animation: sp-dot 1s ease-in-out infinite; }

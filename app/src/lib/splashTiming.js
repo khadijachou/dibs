@@ -13,6 +13,14 @@ export function splashMinMs(reduced) {
   return reduced ? MIN_SPLASH_MS : MIN_SPLASH_FULL_MS
 }
 
+// When the minimum starts counting (v2.1.8). For a returning user with normal motion it starts when connect() resolves,
+// so the splash is seen for the full 2 s AFTER Nimiq Pay's Connect popup closes (the user tapped Connect, or the host
+// connected with no popup), then leaves as soon as the app is ready. Reduced motion (the 800 ms floor) and the first run
+// (onboarding) keep counting from launch, unchanged. true = start at connect(); false = start at launch (mount).
+export function splashMinFromConnect({ reduced, onboarded } = {}) {
+  return !reduced && Boolean(onboarded)
+}
+
 // shownAt = when the splash first painted; readyAt = when the app became ready (both performance.now() style ms);
 // min = this launch's minimum (splashMinMs). Returns the timestamp at which the splash may exit: never before the
 // minimum, never before ready.

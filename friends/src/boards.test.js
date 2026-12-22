@@ -277,6 +277,12 @@ async function shareLevel(a, who, { level = 1, xp = 0, rank = 'starter', vis = '
   await call(a, who, 'PUT', '/v1/me/shared', { level: { level, rank, xp } })
 }
 
+// Share this user's board avatar (v2.1.8): set the "Your avatar" visibility and send the animal id (as the app does in
+// its look PATCH). Only the id travels, never a picture or the wallet.
+async function shareAvatar(a, who, { id = 'panda', vis = 'friends' } = {}) {
+  await call(a, who, 'PATCH', '/v1/me', { visibility: { avatar: vis }, avatar: id })
+}
+
 test('reporting a deposit requires a board, rejects a bad hash, and is checked at once', async () => {
   const hash = 'a'.repeat(64)
   const { a } = appWithRpc({ [hash]: null }) // the chain does not show this hash yet
@@ -515,4 +521,54 @@ test('deleting the profile frees every linked wallet key', async () => {
   const reuse = await register(a, { wallet: w })
   assert.equal(reuse.restored, false)
   assert.ok(typeof reuse.id === 'string' && reuse.id !== u.id)
+})
+
+// ---- v2.1.8: the picked avatar id on board rows (never a picture, never the wallet) --------------------------
+test('Friends board: a friend\'s picked avatar id rides on their row when they share it (friends or everyone); off carries none; own row always carries it', async () => {
+  const { a } = appWithRpc({})
+  const [me, f1, f2, f3] = await Promise.all([register(a), register(a), register(a), register(a)])
+  await befriend(a, me, f1); await befriend(a, me, f2); await befriend(a, me, f3)
+  for (const u of [me, f1, f2, f3]) await call(a, u, 'PUT', '/v1/me/boards', { friends: true, global: false })
+  for (const u of [me, f1, f2, f3]) await shareLevel(a, u, { level: 3, xp: 100, vis: 'everyone' })
+  await shareAvatar(a, me, { id: 'fox', vis: 'friends' })
+  await shareAvatar(a, f1, { id: 'panda', vis: 'friends' })
+  await shareAvatar(a, f2, { id: 'owl', vis: 'everyone' })
+  // f3 leaves "Your avatar" off (the default): no id to show.
+  const fb = await call(a, me, 'GET', '/v1/boards/friends')
+  const byId = Object.fromEntries(fb.body.rows.map((r) => [r.id, r]))
+  assert.equal(byId[me.id].avatar, 'fox') // own row always carries my avatar
+  assert.equal(byId[f1.id].avatar, 'panda') // shared with friends
+  assert.equal(byId[f2.id].avatar, 'owl') // shared with everyone (also visible to a friend)
+  assert.equal('avatar' in byId[f3.id], false) // off: the Dibs default, no id
+})
+
+test('Global board: a picked avatar id rides only when shared with everyone; a friends-only avatar is hidden from others but shown to self; a Nimiq face / bad id never rides', async () => {
+  const { a } = appWithRpc({})
+  const [me, other, third] = await Promise.all([register(a), register(a), register(a)])
+  for (const u of [me, other, third]) await call(a, u, 'PUT', '/v1/me/boards', { friends: false, global: true })
+  for (const u of [me, other, third]) await shareLevel(a, u, { level: 4, vis: 'everyone' })
+  await shareAvatar(a, me, { id: 'fox', vis: 'everyone' })
+  await shareAvatar(a, other, { id: 'panda', vis: 'friends' }) // friends-only: not shown on Global to a non-friend
+  await call(a, third, 'PATCH', '/v1/me', { visibility: { avatar: 'everyone' }, avatar: 'nimiq' }) // a Nimiq face: no id stored
+  const gb = await call(a, me, 'GET', '/v1/boards/global')
+  const byId = Object.fromEntries(gb.body.rows.map((r) => [r.id, r]))
+  assert.equal(byId[me.id].avatar, 'fox') // own row, everyone
+  assert.equal('avatar' in byId[other.id], false) // friends-only avatar hidden on Global from a non-friend
+  assert.equal('avatar' in byId[third.id], false) // a Nimiq Pay face never becomes a board id
+  // other, viewing their own Global row, still sees their own avatar.
+  const gbOther = await call(a, other, 'GET', '/v1/boards/global')
+  assert.equal(gbOther.body.rows.find((r) => r.id === other.id).avatar, 'panda')
+})
+
+test('turning Your avatar off drops the board avatar id at once', async () => {
+  const { a } = appWithRpc({})
+  const u = await register(a)
+  await call(a, u, 'PUT', '/v1/me/boards', { friends: false, global: true })
+  await shareLevel(a, u, { level: 2, vis: 'everyone' })
+  await shareAvatar(a, u, { id: 'fox', vis: 'everyone' })
+  const before = await call(a, u, 'GET', '/v1/boards/global')
+  assert.equal(before.body.rows.find((r) => r.id === u.id).avatar, 'fox')
+  await call(a, u, 'PATCH', '/v1/me', { visibility: { avatar: 'off' } })
+  const after = await call(a, u, 'GET', '/v1/boards/global')
+  assert.equal('avatar' in after.body.rows.find((r) => r.id === u.id), false)
 })
