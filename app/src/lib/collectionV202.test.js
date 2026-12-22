@@ -51,7 +51,7 @@ test('Done.jsx adds exactly the one stamp-moment hook', () => {
   assert.equal((DONE.match(/setStampMoment\(/g) || []).length, 3) // the view, close, and See all reset
 })
 
-// (2) badges.js byte-for-byte unchanged: no set-badge rule moved for this feature. Dibs 2.1.6 (real-shares) edited one
+// (2) badges.js byte-for-byte unchanged: no set-badge rule moved for this feature. Dibs 2.1.5 (real-shares) edited one
 // thing in badges.js: the shareEarns comment and definition (the share-result gate, which is not a badge rule), so that
 // block is carved out of the comparison. Everything else, including every add() rule, must still match 2.0.1 exactly.
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex')
@@ -63,7 +63,7 @@ const withoutShareEarns = (s) => {
   lines.splice(start, end - start + 1)
   return lines.join('\n')
 }
-test('badges.js is byte-for-byte unchanged vs 2.0.1 (apart from the 2.1.6 shareEarns gate)', () => {
+test('badges.js is byte-for-byte unchanged vs 2.0.1 (apart from the 2.1.5 shareEarns gate)', () => {
   const now = read('lib/badges.js')
   const base = execSync(`git -C ${ROOT} show ${BASE}:app/src/lib/badges.js`, { encoding: 'utf8' })
   assert.equal(sha(withoutShareEarns(now)), sha(withoutShareEarns(base)), 'lib/badges.js changed outside shareEarns')

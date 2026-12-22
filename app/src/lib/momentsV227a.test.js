@@ -32,9 +32,10 @@ const EXPECT = [
   [REWARD, 'onClick={see}'],
   [REWARD, 'onClick={close}'],
   [REWARD, 'ref={okRef}'],
-  // Share your month: the Share button (same handler, +30 XP text) with its busy-disable.
+  // Share your month: the Share button (same handler) with its busy-disable. Dibs 2.1.5 shows the +30 XP label only when
+  // a real share is possible (canShareFiles), else the plain "Share" label; both keys still drive the one button.
   [MONTH, 'disabled={busy} onClick={doShare}'],
-  [MONTH, "t('share_month_go')"],
+  [MONTH, "t(canReal ? 'share_month_go' : 'share_plain')"],
   // Turn on Friends: the name field handler, the Turn on button and its disabled rule.
   [FRIENDS, 'onChange={(e) => setName(e.target.value)}'],
   [FRIENDS, 'disabled={busy || !clean}'],
@@ -72,7 +73,7 @@ test('the month poster drawing references no address, code, email or typed name'
 // milestones, gift reveal). sha256 of the working file must equal sha256 of the file at ef8bfa0.
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex')
 const TRIGGERS = ['badges.js', 'rewardMoment.js', 'milestones.js', 'reveal.js']
-// Dibs 2.1.6 (real-shares) edited one thing in badges.js: the shareEarns comment and definition (the share-result gate),
+// Dibs 2.1.5 (real-shares) edited one thing in badges.js: the shareEarns comment and definition (the share-result gate),
 // which decides nothing about WHEN a moment fires. That block is carved out so this freeze still proves every
 // moment-firing rule is byte-for-byte unchanged.
 const withoutShareEarns = (s) => {
@@ -84,7 +85,7 @@ const withoutShareEarns = (s) => {
   return lines.join('\n')
 }
 
-test('the moment trigger modules are byte-for-byte unchanged vs ef8bfa0 (apart from the 2.1.6 shareEarns gate)', () => {
+test('the moment trigger modules are byte-for-byte unchanged vs ef8bfa0 (apart from the 2.1.5 shareEarns gate)', () => {
   for (const f of TRIGGERS) {
     const now = read(`lib/${f}`)
     const base = execSync(`git -C ${ROOT} show ${BASE}:app/src/lib/${f}`, { encoding: 'utf8' })

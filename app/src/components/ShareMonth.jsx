@@ -11,6 +11,7 @@ import { monthShareStats } from '../lib/insights.js'
 import { fmtNim } from '../lib/format.js'
 import { useFitAmount } from '../lib/fitAmount.js'
 import { goalBrand } from '../screens/Home.jsx'
+import { canShareFiles } from '../lib/poster.js'
 
 // The month name in the app's language (Intl gives lowercase in fr and es, capitalised in en, which the button wants).
 export const monthName = (now, lang) => { try { return new Date(now).toLocaleDateString(lang, { month: 'long' }) } catch { return '' } }
@@ -59,6 +60,9 @@ export default function ShareMonth({ onClose }) {
   }
 
   const max = Math.max(1, ...stats.weekly)
+  // The +30 XP shows only when this phone can do a real share (navigator.canShare with the poster file). Where it cannot,
+  // the share runs as a copy + X-page fallback with no completion signal and no XP, so the label is just "Share".
+  const canReal = canShareFiles()
 
   return (
     <Sheet title={t('share_month_title')} onClose={onClose}>
@@ -89,7 +93,7 @@ export default function ShareMonth({ onClose }) {
         <p className="sm-poster-tag">{t('tagline')}</p>
       </div>
       <ChunkyButton variant="primary" size={56} className="sm-poster-share" disabled={busy} onClick={doShare}>
-        <Icon name="share" size={18} stroke={2.4} /> {t('share_month_go')}
+        <Icon name="share" size={18} stroke={2.4} /> {t(canReal ? 'share_month_go' : 'share_plain')}
       </ChunkyButton>
       <p className="small sm-note">{t('share_month_note')}</p>
     </Sheet>

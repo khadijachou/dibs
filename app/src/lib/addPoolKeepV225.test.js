@@ -75,7 +75,7 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // loadCatalog fetches or how availability is judged) and the new useCatalog.js is a render hook (useCatalogReady).
 // Dibs 2.1.4 (the splash stays long enough to be seen): splashTiming.js raises the splash's minimum from 800 ms to 2 s
 // with normal motion (the 800 ms floor stays under reduced motion). Pure timing for the launch screen; no money logic.
-// Dibs 2.1.6 (real-shares): share XP and the Spread the word badge are recorded only when a share really completed
+// Dibs 2.1.5 (real-shares): share XP and the Spread the word badge are recorded only when a share really completed
 // (navigator.share resolved), so badges.js shareEarns drops the 'fallback' case. XP gating only; no deposit, stake,
 // unlock, price or earned maths changed (the badge-earning rules are frozen by collectionV202 and momentsV227a).
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js',

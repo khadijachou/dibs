@@ -321,7 +321,10 @@ export async function shareMonth({ stats, monthLabel, logos, t, lang, toast }) {
   }
 }
 
-function canShareFiles() {
+// True when this phone can share the poster file through the system share sheet (navigator.share with a PNG file), the
+// only path that returns a completion signal and so earns XP. The share buttons read it to show "+30 XP" only when a
+// real share is possible; where it is false the share still runs as a copy + X-page fallback, with no XP.
+export function canShareFiles() {
   try { return Boolean(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) } catch { return false }
 }
 
