@@ -66,6 +66,21 @@ test('the brief sample renders exactly, line by line', () => {
   assert.equal(buildDiagnostics(sample), expected)
 })
 
+test('Startup block: shown only with launches, numbers only, newest last', () => {
+  assert.ok(!buildDiagnostics(sample).includes('Startup'), 'no block without recorded launches')
+  const startups = [
+    { splashShown: 8, splashGone: 820, connect: 1240, address: 1900, balance: 2100, stakes: 2300, rate: 950, homeFresh: 2100, catalog: 4700, friends: 5200 },
+    { splashShown: 6, connect: 900, address: 1500, balance: 1700, homeFresh: 1700 },
+  ]
+  const t = buildDiagnostics({ ...sample, startups })
+  assert.ok(t.includes('Startup (ms): last 3 launches'))
+  assert.ok(t.includes('shown 8 · gone 820 · connect 1240 · addr 1900 · bal 2100 · stake 2300 · rate 950 · fresh 2100 · catalog 4700 · friends 5200'))
+  assert.ok(t.includes('shown 6 · connect 900 · addr 1500 · bal 1700 · fresh 1700'), 'a launch missing some marks shows only the ones it has')
+  // Numbers only: no address, balance in NIM, name or code leaks through the startup block.
+  const block = t.split('Startup (ms): last 3 launches')[1].split('\n\n')[0]
+  assert.ok(!/NQ|@|[A-Z]{4}/.test(block.replace(/shown|gone|connect|addr|bal|stake|rate|fresh|catalog|friends/g, '')))
+})
+
 test('Friends: on when the state says so', () => {
   assert.ok(buildDiagnostics({ ...sample, friendsOn: true }).includes('Friends: on'))
 })

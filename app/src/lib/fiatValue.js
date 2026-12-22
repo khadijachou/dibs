@@ -17,6 +17,17 @@ export function pickFiat(nim, code) {
   return ok(nim?.usd) ? { code: 'USD', rate: nim.usd } : null
 }
 
+// The fiat rate the header pill and the to-go lines show, newest wins (2.1.3): a live rate; else, while Home is still
+// refreshing behind the splash, the instant-Home snapshot rate; else the last saved rate kept on the phone, marked
+// stale so the $ line still shows without claiming it is live. null when there is nothing to show. Pure: the caller
+// picks `live`, `snap` and `last` (each { code, rate } or null) before calling, so Home never waits on the rate.
+export function chooseFiat({ live, snap, refreshing, last } = {}) {
+  if (live && ok(live.rate)) return live
+  if (refreshing && snap && ok(snap.rate)) return snap
+  if (last && ok(last.rate)) return { ...last, stale: true }
+  return null
+}
+
 // Value of a NIM balance in that currency, or null when there is nothing to show (no balance, no rate).
 // Two decimals below 1,000 in that currency, none from 1,000 up (judged on the rounded value).
 export function fmtFiatValue(nim, fiat, lang = 'en') {

@@ -17,6 +17,8 @@ import { moveGoalsOnce } from './lib/goalsMove.js'
 import { initBurst, levelBandToAnnounce } from './lib/seen.js'
 import { markNewsSeen } from './lib/newsSeen.js'
 import { catalogFromServer, loadCatalog } from './lib/catalog.js'
+import { warmServer } from './lib/api.js'
+import { startupMark } from './lib/startup.js'
 import { migratePrefs, prunePrefs } from './lib/prefs.js'
 import { catalogBrands } from './lib/brands.js'
 import { migrateStampedOnce } from './lib/collection.js'
@@ -210,7 +212,7 @@ export default function App() {
   const launchSnapRef = useRef(null)
   const launchFactsRef = useRef(null)
   const splashGoneAt = useRef(null)
-  useEffect(() => { if (splashGone && splashGoneAt.current == null) splashGoneAt.current = performance.now() }, [splashGone])
+  useEffect(() => { if (splashGone && splashGoneAt.current == null) { splashGoneAt.current = performance.now(); startupMark('splashGone') } }, [splashGone])
   useEffect(() => { const id = setTimeout(() => setSplashMin(true), MIN_SPLASH_MS); return () => clearTimeout(id) }, [])
   // First run: right after the slides and the name step, "Welcome, {name}" then straight to Home. The How Dibs works
   // pop-up no longer shows (v1.9.1): the 'steps' stage is skipped, but dibs.introSeen is still written so it never
@@ -256,6 +258,7 @@ export default function App() {
       c.at = Date.now()
       try {
         const sum = stakeSummary(await readStaker(addr), addr)
+        startupMark('stakes') // the staking numbers are in (display only; Home is already fresh on balance + rate)
         c.value = sum.earned
         recordEarned(c.value) // Welcome back: earned since the last visit (lib/lastVisit.js)
         // v1.10 "Your rewards": note this reading in the visit log (lib/earnLog.js), the same read, no new request.
@@ -318,20 +321,28 @@ export default function App() {
 
   const refreshBalance = useCallback(async (addr = address) => {
     if (!addr) return
-    try { setBalance(await getBalanceNim(addr)) } catch { /* older hosts: no getBalance */ }
+    try { setBalance(await getBalanceNim(addr)); startupMark('balance') } catch { /* older hosts: no getBalance */ }
     badgeCheckRef.current()
   }, [address])
 
+  // Home is fresh once the chain data it needs is in (the free balance; the address and goal amounts are already in)
+  // and the fiat rate has landed or this long has passed. The rate never keeps Home faded past this (2.1.3): until a
+  // live rate lands the header falls back to the last saved rate (lib/fiatValue.js chooseFiat).
+  const RATE_WAIT_MS = 2000
   const start = useCallback(async () => {
     setFatal(null)
+    startupMark('splashShown') // the first start(): the app has begun drawing (performance.now is ms since page load)
     initLastVisit() // the last visit's earned figure, read before this launch writes it
     migratePrefs() // 1.0.1 dibs.region.<brand> keys -> dibs.prefs (Your accounts)
+    warmServer() // 2.1.3: wake the orders server during the Connect sheet so the catalogue is warm; never blocks Home
     try {
       await connect()
+      startupMark('connect')
       startFullscreen() // supported only inside Nimiq Pay; never blocks the start
       configureStats({ demo: isDemo() })
       readSimulateParam() // ?sim works in demo mode only, so read it once we know the mode
       const accounts = await listAccountsWithBalance()
+      startupMark('address')
       const wallet = accounts[0]?.address || null
       setWalletAddress(wallet)
       preloadAvatar(wallet) // the Welcome back avatar is drawn before the splash leaves
@@ -342,10 +353,16 @@ export default function App() {
       initBurst(listGoals(addr), (g) => progress(g) >= 1) // first run of this version: no burst for goals already full
       migrateStampedOnce(listGoals(addr)) // 2.0.2: brands already got are marked stamped, so no pop-up for old cards
       setAddress(addr)
-      refreshBalance(addr)
-      await loadCatalog()
-      if (catalogFromServer()) prunePrefs(catalogBrands()) // never judged from the 3-item fallback list
-      getPrices().then(setPrices)
+      // The fiat rate for the $ line: start it now (it needs no card and no server). Home will not wait on it past
+      // RATE_WAIT_MS (the race below); until a live rate lands, useFiat shows the last saved rate.
+      const ratePrimed = getPrices().then((p) => { setPrices(p); startupMark('rate') }).catch(() => {})
+      // The chain data Home needs to be fresh: the free balance (the Add NIM E2/E3 gate). Awaited, with the rate race.
+      const balancePrimed = refreshBalance(addr)
+      await Promise.all([balancePrimed, Promise.race([ratePrimed, new Promise((r) => setTimeout(r, RATE_WAIT_MS))])])
+      startupMark('homeFresh')
+      // The catalogue and every Render server load AFTER Home is fresh, never before: a sleeping server can no longer
+      // keep Home faded or Add NIM off. The catalogue updates its own screen (Catalog) when it arrives.
+      loadCatalog().then(() => { if (catalogFromServer()) prunePrefs(catalogBrands()); startupMark('catalog') }).catch(() => {})
       // Home shows the welcome screen to new users and the hub to returning ones (UI v2.2).
       // After a reload, the screen that was open comes back (its back goes to the screen's parent). Onboarding can ask
       // to land on another screen (the catalogue, after picking categories): start() re-runs while address settles, so
@@ -408,7 +425,7 @@ export default function App() {
       friendsSynced.current = true
       recordVisit() // make sure today's visit is in the ledger before the shared Profile XP is computed and uploaded
       syncQuiet(address) // uploads the shared level with the Profile XP (feeds both boards; Global ranks by level)
-      refreshBoards() // keep the local board choice in step with the server
+      Promise.resolve(refreshBoards()).finally(() => startupMark('friends')) // Friends server answered (background)
       clearBoardsQueue() // drop any deposit hashes left over from before v1.7.12 (deposits are no longer reported)
     }
   }, [ready, address])

@@ -161,6 +161,19 @@ export function buildDiagnostics(state) {
   }
   out.push('')
 
+  // Startup (lib/startup.js): ms from app start to each milestone, last 3 launches (newest last). Numbers only: no
+  // address, balance, name or code. Shown only when there is at least one launch recorded (older copies have none).
+  const startups = Array.isArray(s.startups) ? s.startups : []
+  if (startups.length) {
+    out.push('Startup (ms): last 3 launches')
+    const labels = [['splashShown', 'shown'], ['splashGone', 'gone'], ['connect', 'connect'], ['address', 'addr'], ['balance', 'bal'], ['stakes', 'stake'], ['rate', 'rate'], ['homeFresh', 'fresh'], ['catalog', 'catalog'], ['friends', 'friends']]
+    for (const u of startups) {
+      const parts = labels.filter(([k]) => Number.isFinite(u?.[k])).map(([k, label]) => `${label} ${Math.round(u[k])}`)
+      out.push(`  ${parts.join(' · ') || 'none'}`)
+    }
+    out.push('')
+  }
+
   // Other
   out.push('Other')
   out.push(`  Payment being checked: ${s.pendingPay ? 'yes' : 'no'}`)
@@ -253,6 +266,8 @@ export async function gather({ storage, now, tzOffsetMin, version, lang, demo, u
   // Pool switch (v1.9): the saved pointer, the state read from the chain, and whether the release has passed. The two
   // pool names come from the saved switch or checkedPool, never a full address.
   const switchSaved = readJSON(storage, 'dibs.poolSwitch')
+  const startupsRaw = readJSON(storage, 'dibs.startup') // last 3 launches' timings (lib/startup.js): numbers only
+  const startups = Array.isArray(startupsRaw) ? startupsRaw : []
   let block = null
   try { if (getBlockNumber) block = Number(await getBlockNumber()) } catch { block = null }
   let switchInfo = null
@@ -270,6 +285,7 @@ export async function gather({ storage, now, tzOffsetMin, version, lang, demo, u
   } catch { switchInfo = null }
   return {
     switch: switchInfo,
+    startups,
     version, now, tzOffsetMin, lang, demo,
     accounts, usedAddress, staker, validatorAddress,
     goalsShown, copies,

@@ -5,7 +5,8 @@ import { fmtNim } from '../lib/format.js'
 import { useCountUp } from '../lib/useCountUp.js'
 import { brandIcon, DARK_TILES } from '../lib/brandIcons.js'
 import { useFullscreen } from '../lib/fullscreen.js'
-import { fmtFiatValue, pickFiat } from '../lib/fiatValue.js'
+import { fmtFiatValue, pickFiat, chooseFiat } from '../lib/fiatValue.js'
+import { getLastRates } from '../lib/price.js'
 import { CURRENCY_EVENT, effectiveCurrency, getCurrency } from '../lib/currency.js'
 import { host } from '../lib/nimiq.js'
 import { useUnreadNews } from '../lib/newsSeen.js'
@@ -275,12 +276,15 @@ export const useCurrencyChoice = () => useSyncExternalStore(onCurrency, getCurre
 export function useFiat() {
   const { prices, refreshing, snap } = useApp()
   useCurrencyChoice()
-  const live = prices?.live ? pickFiat(prices.rates, effectiveCurrency(host.fiat())) : null
-  if (live) return live
-  // Instant Home (13b): while start() refreshes, show the snapshot rate (display only, faded with its value) so the
-  // balance and to-go fiat still render; the real rate replaces it the moment prices land.
-  if (refreshing && Number.isFinite(snap?.fiatRate)) return { code: effectiveCurrency(host.fiat()) || 'USD', rate: snap.fiatRate }
-  return null
+  const code = effectiveCurrency(host.fiat()) || 'USD'
+  const live = prices?.live ? pickFiat(prices.rates, code) : null
+  // Newest wins (lib/fiatValue.js chooseFiat): a live rate; else, while Home still refreshes behind the splash, the
+  // instant-Home snapshot rate; else the last saved rate kept on the phone (2.1.3), marked stale, so the $ line still
+  // shows and Home never stays faded waiting on the rate. The real rate replaces it the moment prices land.
+  const snapRate = Number.isFinite(snap?.fiatRate) ? { code, rate: snap.fiatRate } : null
+  const lastSaved = getLastRates()
+  const last = lastSaved ? pickFiat(lastSaved.rates, code) : null
+  return chooseFiat({ live, snap: snapRate, refreshing, last })
 }
 
 // The look in effect ('dark' or 'light'), live: re-renders on any theme change (a tap, the Appearance row, or a live

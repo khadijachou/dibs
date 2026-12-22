@@ -67,9 +67,13 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // left untouched: a redeemed instant record is already out of the Insights count by its status.
 // Dibs 2.1.1 adds a tiny optical nudge for two logos (brands.js: valorant and xbox carry a `nudge`, read by BrandLogo):
 // display only, it moves a glyph a pixel inside its plate and touches no slug, price, region or money logic.
+// Dibs 2.1.3 (faster startup) keeps Home from waiting on any Render server: api.js gets a read-only warmServer() (a
+// light /api/health, no money call), fiatValue.js a pure chooseFiat() (the $ line falls back to the last saved rate),
+// diagnostics.js a numbers-only Startup block, and the new startup.js (timing marks) and freshStart.js (the pure
+// chainReady gate) are display/support only. No deposit, stake, unlock, price or earned maths changed.
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
-  '/brands.js']
+  '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

@@ -25,6 +25,10 @@ async function call(path, opts = {}) {
   return body
 }
 
+// Wake the orders server early (2.1.3): a light /api/health during the Connect sheet, so the catalogue is warm by the
+// time the user opens it. Fire and forget: it never throws and never blocks Home becoming fresh.
+export const warmServer = () => call('/health').catch(() => {})
+
 export const api = {
   health: () => call('/health'),
   catalog: (preview = false) => call(preview ? '/catalog?preview=1' : '/catalog'),
