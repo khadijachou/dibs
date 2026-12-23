@@ -145,6 +145,9 @@ export function useSwitchController({ address, onReload }) {
   const currentEntry = Array.isArray(pools) ? pools.find((p) => sameAddress(p.address, currentPool())) : null
   const poolDown = sw?.state === 'idle' && currentEntry?.status === 'off'
     ? { pool: poolNameNow, reason: currentEntry.reason } : null
+  // The current pool's status for the Savings pool-fact row, gated the same way as poolDown (idle only): 'off' greys the
+  // dot and drops the payout line; 'unknown' and active keep the green dot and the payout line.
+  const poolStatus = sw?.state === 'idle' ? (currentEntry?.status || null) : null
 
   let banner = null
   if (sw?.state === 'moving') banner = <MovingCard pool={toName} releaseAt={releaseAt} lang={lang} />
@@ -159,7 +162,7 @@ export function useSwitchController({ address, onReload }) {
   else if (sheet === 'blocked') overlay = <BlockedSheet item={read && sw?.reason === BLOCK_GOAL ? itemLabelOf(t, address) : ''} releaseAt={releaseAt} onClose={() => setSheet(null)} />
   else if (sheet === 'recover') overlay = <SwitchPoolSheet pools={pools} currentAddress={null} title={t('sw_recover')} lead={t('sw_recover_sub')} onClose={() => setSheet(null)} onPick={(p) => doFinish({ address: p.address, name: p.name })} />
 
-  return { sw, state: sw?.state || null, switching: ['moving', 'ready', 'recovering', 'recovering-wait'].includes(sw?.state), toName, loading: read == null, banner, overlay, onChange: openChange, canChange, poolDown, poolName: poolNameNow }
+  return { sw, state: sw?.state || null, switching: ['moving', 'ready', 'recovering', 'recovering-wait'].includes(sw?.state), toName, loading: read == null, banner, overlay, onChange: openChange, canChange, poolDown, poolStatus, poolName: poolNameNow }
 }
 
 const itemLabelOf = (t, address) => { const g = listGoals(address).find((x) => x.status === 'unlocking'); return g ? itemName(t, g, { title: true }) : '' }

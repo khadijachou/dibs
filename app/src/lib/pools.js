@@ -84,6 +84,15 @@ export function poolStatuses(liveList) {
   })
 }
 
+// The Savings pool-fact dot and payout line for the current pool's live status, matched to the poolDown notice: only a
+// pool the service confirms 'off' greys the dot and replaces the payout hours with "not earning". A merely 'unknown'
+// status (or active, or none) keeps the green dot and the payout line. A switch in progress is shown separately on the
+// screen, before this. Returns { off, line } where line is 'off' (not earning) or 'normal' (the payout line).
+export function poolRowDisplay(status) {
+  const off = status === 'off'
+  return { off, line: off ? 'off' : 'normal' }
+}
+
 // "5%", "3.33%", in the language's number format (fr "3,33 %" with a no-break space before the sign); nothing for null.
 export function feeText(fee, lang = 'en') {
   if (typeof fee !== 'number' || !Number.isFinite(fee)) return ''

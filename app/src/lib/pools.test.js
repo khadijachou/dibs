@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, feeText,
+  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, poolRowDisplay, feeText,
   getChoice, setChoice, rememberPool, knownPool, currentPool,
 } from './pools.js'
 
@@ -157,6 +157,15 @@ test('a fee out of the sane 0 to 0.5 range becomes null but the pool stays activ
 
 test('poolStatuses falls back to the baked name when the service name is empty', () => {
   assert.equal(by([entry(SIAM, { name: '   ' })], SIAM).name, 'Siam Pool')
+})
+
+test('poolRowDisplay greys the dot and drops the payout line only for a confirmed off pool', () => {
+  // The off row: a grey dot and the "not earning" line.
+  assert.deepEqual(poolRowDisplay('off'), { off: true, line: 'off' })
+  // The unknown row keeps the green dot and the payout line; so do active and no status.
+  assert.deepEqual(poolRowDisplay('unknown'), { off: false, line: 'normal' })
+  assert.deepEqual(poolRowDisplay('active'), { off: false, line: 'normal' })
+  assert.deepEqual(poolRowDisplay(null), { off: false, line: 'normal' })
 })
 
 test('getChoice returns the default when nothing is stored', () => {

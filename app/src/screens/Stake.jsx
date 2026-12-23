@@ -9,7 +9,7 @@ import { stakeSummary } from '../lib/earned.js'
 import { nextRewardAt } from '../lib/nextReward.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { poolName } from '../lib/pace.js'
-import { checkedPool, currentPool, DEFAULT_POOL, feeText, rememberPool, sameAddress } from '../lib/pools.js'
+import { checkedPool, currentPool, DEFAULT_POOL, feeText, poolRowDisplay, rememberPool, sameAddress } from '../lib/pools.js'
 import { seenPool } from '../lib/poolsApi.js'
 import { useSwitchController, PoolDownNotice } from '../components/SwitchPool.jsx'
 import { fmtDateYear, fmtEarned, fmtNim } from '../lib/format.js'
@@ -181,6 +181,8 @@ function StakeHero({ st, sum, block, sw }) {
   // leaving) keeps the figure. With no stake at all there is no reward to wait for: the figure stays. A gap puts it
   // on hold: Dibs cannot tell which goal each reward belongs to until all goal NIM is staked again.
   const first = !!st && earned === 0 && earnState !== 'stopped'
+  // The pool-fact dot + payout line for the current pool's live status (grey "not earning" only when confirmed off).
+  const poolRow = poolRowDisplay(sw?.poolStatus)
   return (
     <ChunkyCard className="sv-hero">
       <span className="sv-label">{t('stake_total_saved')}</span>
@@ -247,9 +249,13 @@ function StakeHero({ st, sum, block, sw }) {
         <div className="sv-fact">
           <span className="sv-fact-lab">{t('stake_pool')}</span>
           {/* During a switch nothing earns: the dot goes muted grey, the old pool name muted, and sw_status replaces the
-              payout line. Change stays hidden (canChange is false while switching). */}
-          <b className={`sv-fact-val sv-pool${switching ? ' sw-muted' : ''}`}><i className={`dot${switching ? ' sw-off' : ''}`} aria-hidden="true" />{poolName()}</b>
-          {switching ? <span className="sv-fact-sub">{t('sw_status')}</span> : poolSub && <span className="sv-fact-sub">{poolSub}</span>}
+              payout line. Change stays hidden (canChange is false while switching). When the current pool is confirmed
+              off (2.1.8, same condition as the poolDown notice, never merely unknown) the dot greys and the payout line
+              reads "not earning"; the name and the rest of the row stay as they are. */}
+          <b className={`sv-fact-val sv-pool${switching ? ' sw-muted' : ''}`}><i className={`dot${switching || poolRow.off ? ' sw-off' : ''}`} aria-hidden="true" />{poolName()}</b>
+          {switching ? <span className="sv-fact-sub">{t('sw_status')}</span>
+            : poolRow.off ? <span className="sv-fact-sub">{t('sw_pool_off_line')}</span>
+            : poolSub && <span className="sv-fact-sub">{poolSub}</span>}
           {/* Switch pool (v1.9): hidden until the pools list loads; tapping opens the picker (or the Blocked sheet). */}
           {sw?.canChange && <button type="button" className="sw-change" onClick={sw.onChange}>{t('sw_change')}</button>}
         </div>
