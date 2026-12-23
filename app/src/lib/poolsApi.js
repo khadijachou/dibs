@@ -1,11 +1,13 @@
-// The live pool list (v1.5). One fetch of Nimiq's validators service per app session at most, and ONLY from the Add
-// screen of a first deposit (lib/pools.js currentPool names the pool everywhere else without a call). A success is
-// cached for the session; a failure is cached for 60 s so a screen cannot hammer the service. After a success a small
-// copy without logos is saved to dibs.poolsSeen, so Savings can show a fee later without another call.
+// The live pool list (v1.5; statuses added in 2.1.8). One fetch of Nimiq's validators service per app session at most,
+// read from the Add screen of a first deposit and the switch picker (lib/pools.js currentPool names the pool elsewhere
+// without a call). A success is cached for the session; a failure is cached for 60 s so a screen cannot hammer the
+// service, and resolves to the five pools all marked 'unknown' so the picker and the Change button still work offline.
+// After a success a small copy without logos is saved to dibs.poolsSeen, so Savings can show a fee later without a call.
 import { config } from './config.js'
-import { pickable, sameAddress } from './pools.js'
+import { poolStatuses, sameAddress } from './pools.js'
 
 const SEEN_KEY = 'dibs.poolsSeen'
+const DOWN_KEY = 'dibs.poolDownSeen' // the day and pool of the last "pool not earning" notice shown on Home (once a day)
 const TIMEOUT_MS = 6000
 const FAIL_TTL_MS = 60_000
 
@@ -28,18 +30,21 @@ async function fetchPools() {
   if (!res || !res.ok) throw new Error(`validators service ${res ? res.status : 'no response'}`)
   const body = await res.json()
   const list = Array.isArray(body) ? body : (body && (body.validators || body.data)) || []
-  const pools = pickable(list)
+  const pools = poolStatuses(list)
   saveSeen(pools)
   return pools
 }
 
+// Always resolves to the five checked pools with their status; it never rejects, so "Change" is always available. A
+// success is cached for the session. A failure (timeout, HTTP error, or a prior failure within 60 s) resolves to the
+// five pools all marked 'unknown' (pickable, with a note) without hitting the service again.
 export async function loadPools() {
   if (loaded) return loaded
   if (inflight) return inflight
-  if (failAt && now() - failAt < FAIL_TTL_MS) throw new Error('validators service recently unavailable')
+  if (failAt && now() - failAt < FAIL_TTL_MS) return poolStatuses(null)
   inflight = fetchPools().then(
     (pools) => { loaded = pools; inflight = null; return pools },
-    (err) => { inflight = null; failAt = now(); throw err },
+    () => { inflight = null; failAt = now(); return poolStatuses(null) },
   )
   return inflight
 }
@@ -58,6 +63,16 @@ export function seenPool(address) {
     const pools = raw && Array.isArray(raw.pools) ? raw.pools : []
     return pools.find((p) => sameAddress(p.address, address)) || null
   } catch { return null }
+}
+
+// The "your pool is not earning" notice on Home is shown at most once a calendar day per pool (Savings shows it every
+// time). A small stamp { day, pool } in dibs.poolDownSeen records the last day and pool it was shown for.
+const dayStamp = () => new Date(now()).toISOString().slice(0, 10) // local-independent YYYY-MM-DD, good enough for once a day
+export function poolDownSeenToday(pool) {
+  try { const r = JSON.parse(window.localStorage.getItem(DOWN_KEY)); return Boolean(r && r.day === dayStamp() && r.pool === pool) } catch { return false }
+}
+export function markPoolDownSeen(pool) {
+  try { window.localStorage.setItem(DOWN_KEY, JSON.stringify({ day: dayStamp(), pool })) } catch { /* ignore */ }
 }
 
 // Tests only: clear the session cache so success, timeout and failure can be exercised in turn.

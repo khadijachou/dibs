@@ -32,8 +32,10 @@ const EXPECT = [
   [POOL, 'onUse={(a) => { onChange(a); setOpen(false) }}'],
   [POOL, 'onClick={() => setSel(p.address)}'],
   [POOL, 'onClick={() => onUse(selected.address)}'],
-  [POOL, 'onClick={() => !current && setSel(p.address)}'],
-  [POOL, 'disabled={current}'],
+  // Dibs 2.1.8 (change-pool): the switch picker now also locks a pool the service marks 'off', so the current-pool-only
+  // guard became `locked = current || not pickable`. The money-moving move button below is unchanged.
+  [POOL, 'onClick={() => !locked && setSel(p.address)}'],
+  [POOL, 'disabled={locked}'],
   [POOL, 'aria-checked={on || false}'],
   [POOL, 'disabled={!selected} onClick={() => selected && onPick(selected)}'],
   // Keep in your wallet (components/KeepInWallet.jsx).
@@ -78,9 +80,15 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // Dibs 2.1.5 (real-shares): share XP and the Spread the word badge are recorded only when a share really completed
 // (navigator.share resolved), so badges.js shareEarns drops the 'fallback' case. XP gating only; no deposit, stake,
 // unlock, price or earned maths changed (the badge-earning rules are frozen by collectionV202 and momentsV227a).
+// Dibs 2.1.8 (change-pool): the Change button stopped showing because the validators service marked every pool's
+// score.dataStatus 'stale', and pickable() dropped all of them, leaving only the default (pools.length < 2). pools.js
+// now reads a per-pool status (poolStatuses, no dataStatus gate) and poolsApi.js resolves to the five pools even when
+// the service is down, so the list and the Change button always work. Pool list and status only; no stake, unlock,
+// price or earned maths changed (the switch money logic in switchFlow.js / poolSwitch.js stays frozen, see getItNowV210).
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
-  '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js', '/splashTiming.js', '/badges.js']
+  '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js', '/splashTiming.js', '/badges.js',
+  '/pools.js', '/poolsApi.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

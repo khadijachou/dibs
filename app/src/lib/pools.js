@@ -1,6 +1,7 @@
 // The staking pools Dibs has checked (v1.5). Pure: no storage writes but through the small helpers below, no network,
-// no React, no Date. lib/poolsApi.js fetches the live list and validates it through pickable() here; the Add screen of
-// a first deposit shows the result; screens name the user's pool through pace.js poolName() over currentPool().
+// no React, no Date. lib/poolsApi.js fetches the live list and reads each pool's status through poolStatuses() here; the
+// Add screen of a first deposit and the switch picker show the result; screens name the user's pool through pace.js
+// poolName() over currentPool().
 //
 // Fees are NOT baked in: a fee is shown only from the live list (lib/poolsApi.js) or the last list this phone saw
 // (dibs.poolsSeen). What is baked is the fixed order, the name to show when the service is down, and the payout hours.
@@ -32,35 +33,55 @@ export const validLogo = (logo) => typeof logo === 'string' && logo.length < 600
 
 // "Every 3 hours" -> 3; null when the schedule does not carry a number of hours.
 const parseHours = (schedule) => { const m = /(\d+)\s*hours?/i.exec(String(schedule || '')); return m ? Number(m[1]) : null }
+// A fee is kept only when it is a finite number in the sane 0 to 0.5 range; anything else is "fee unknown" (null).
+const saneFee = (f) => (typeof f === 'number' && Number.isFinite(f) && f >= 0 && f <= 0.5 ? f : null)
 
-// pickable(liveList): from the service's array, the entries that are one of the five, listed, restaking, with a sane fee
-// and current data. Returned in the fixed order as { address, name, fee, hours, logo }. The default pool is ALWAYS in
-// the result: if the service drops it or marks it otherwise, it is added from the baked data with fee null.
-export function pickable(liveList) {
-  const list = Array.isArray(liveList) ? liveList : []
+// offReason(entry): why the service says a validator is not earning, or null when it is fine. Reads the fields the
+// service exposes today (isListed, payoutType) and, defensively, the state fields it may add later (active / jailed /
+// retired, or a status/state string), so a pool that goes inactive, jailed or retired is caught without a code change.
+// score.dataStatus is NOT read here: a 'stale' score only means the fee and score numbers are a little old, not that
+// the pool stopped earning. Gating pickability on 'current' once hid every pool when the service fell a scoring epoch
+// behind, which is the bug this replaces.
+function offReason(e) {
+  if (e.isListed !== true) return 'unlisted'
+  if (e.payoutType !== 'restake') return 'notrestake'
+  if (e.active === false || e.isActive === false || e.inactive === true) return 'inactive'
+  if (e.jailed === true || e.jailedFrom != null || e.jailedUntil != null) return 'inactive'
+  if (e.retired === true || e.retiredFrom != null || Number(e.retiredBalance) > 0) return 'inactive'
+  const s = (typeof e.status === 'string' && e.status) || (typeof e.state === 'string' && e.state) || ''
+  if (/^(inactive|jailed|retired|deactivated|offline)$/i.test(s.trim())) return 'inactive'
+  return null
+}
+
+// poolStatuses(liveList): the five checked pools in the fixed order, each with a live status read from the service's
+// array. Returns { address, name, fee, hours, logo, status, reason, pickable }:
+//   status  'active'  listed, restaking and not inactive/jailed/retired: it is earning and can be picked (mint chip).
+//           'off'     the service says it is unlisted, not restaking, or inactive/jailed/retired: shown, not pickable,
+//                     with a one-line reason ('unlisted' | 'notrestake' | 'inactive').
+//           'unknown' the service did not answer for it (the whole fetch failed, so liveList is not an array, or this
+//                     pool was absent from the reply): can still be picked, with a "could not check" note.
+// Never invents a pool or an address: it always returns exactly the five baked pools, so the default (Garuda) is always
+// present. A non-array liveList (service down) makes every pool 'unknown'.
+export function poolStatuses(liveList) {
+  const answered = Array.isArray(liveList)
   const byAddr = new Map()
-  for (const e of list) {
+  if (answered) for (const e of liveList) {
     if (!e || typeof e !== 'object') continue
     const baked = checkedPool(e.address || e.validatorAddress || e.account)
     if (!baked) continue // an address outside the five
-    if (e.isListed !== true) continue
-    if (e.payoutType !== 'restake') continue
-    if (typeof e.fee !== 'number' || !(e.fee >= 0 && e.fee <= 0.5)) continue
-    if (!e.score || e.score.dataStatus !== 'current') continue
-    const name = (typeof e.name === 'string' ? e.name.trim().slice(0, 40) : '') || baked.name
-    byAddr.set(norm(baked.address), {
-      address: baked.address,
-      name,
-      fee: e.fee,
-      hours: parseHours(e.payoutSchedule),
-      logo: validLogo(e.logo) ? e.logo : null,
-    })
+    byAddr.set(norm(baked.address), e)
   }
-  if (!byAddr.has(norm(DEFAULT_POOL))) {
-    const d = checkedPool(DEFAULT_POOL)
-    byAddr.set(norm(DEFAULT_POOL), { address: d.address, name: d.name, fee: null, hours: d.hours, logo: null })
-  }
-  return CHECKED.filter((p) => byAddr.has(norm(p.address))).map((p) => byAddr.get(norm(p.address)))
+  return CHECKED.map((p) => {
+    const e = byAddr.get(norm(p.address))
+    if (!e) return { address: p.address, name: p.name, fee: null, hours: p.hours, logo: null, status: 'unknown', reason: null, pickable: true }
+    const name = (typeof e.name === 'string' ? e.name.trim().slice(0, 40) : '') || p.name
+    const fee = saneFee(e.fee)
+    const hours = parseHours(e.payoutSchedule) ?? p.hours
+    const logo = validLogo(e.logo) ? e.logo : null
+    const reason = offReason(e)
+    if (reason) return { address: p.address, name, fee, hours, logo, status: 'off', reason, pickable: false }
+    return { address: p.address, name, fee, hours, logo, status: 'active', reason: null, pickable: true }
+  })
 }
 
 // "5%", "3.33%", in the language's number format (fr "3,33 %" with a no-break space before the sign); nothing for null.

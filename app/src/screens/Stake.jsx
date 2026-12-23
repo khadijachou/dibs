@@ -11,7 +11,7 @@ import { stageOf } from '../lib/unlockStage.js'
 import { poolName } from '../lib/pace.js'
 import { checkedPool, currentPool, DEFAULT_POOL, feeText, rememberPool, sameAddress } from '../lib/pools.js'
 import { seenPool } from '../lib/poolsApi.js'
-import { useSwitchController } from '../components/SwitchPool.jsx'
+import { useSwitchController, PoolDownNotice } from '../components/SwitchPool.jsx'
 import { fmtDateYear, fmtEarned, fmtNim } from '../lib/format.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
 import { goalBrand } from './Home.jsx'
@@ -254,6 +254,8 @@ function StakeHero({ st, sum, block, sw }) {
           {sw?.canChange && <button type="button" className="sw-change" onClick={sw.onChange}>{t('sw_change')}</button>}
         </div>
       </div>
+      {/* The pool stopped earning (the service confirms it is off): a calm notice with a Change pool button (2.1.8). */}
+      {sw?.poolDown && <PoolDownNotice down={sw.poolDown} onChange={sw.onChange} />}
     </ChunkyCard>
   )
 }

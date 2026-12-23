@@ -14,6 +14,8 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.8: the Change pool button is always available, and the picker shows which pools are active. No sheet (no pop-up).
+  { date: '2026-12-23', key: 'news_110', v: '2.1.8' },
   // v2.1.7: sharing no longer gives XP. No sheet, so no pop-up; a line in What's new only.
   { date: '2026-12-22', key: 'news_109', v: '2.1.7' },
   // v2.1.6: the Global board lists every member, not just the top 5. No sheet, so no pop-up; a line in What's new only.

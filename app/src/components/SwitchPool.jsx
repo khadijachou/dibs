@@ -10,7 +10,7 @@ import { listGoals } from '../lib/goals.js'
 import { itemName } from '../lib/itemName.js'
 import { switchState, switchStore, pausedActions, BLOCK_GOAL } from '../lib/poolSwitch.js'
 import { startSwitch, finishSwitch } from '../lib/switchFlow.js'
-import { loadPools } from '../lib/poolsApi.js'
+import { loadPools, poolDownSeenToday, markPoolDownSeen } from '../lib/poolsApi.js'
 import { checkedPool, currentPool, isChecked, sameAddress } from '../lib/pools.js'
 import { poolName } from '../lib/pace.js'
 import { releaseAtMs } from '../lib/release.js'
@@ -137,7 +137,14 @@ export function useSwitchController({ address, onReload }) {
   const fromName = saved?.from?.name || poolNameNow
   const toName = poolNameOf(saved)
   const targetGone = saved && !isChecked(saved.to?.address)
-  const canChange = Array.isArray(pools) && pools.length >= 2 && (sw?.state === 'idle' || sw?.state === 'blocked')
+  // Change is always offered while no switch is in progress, even if the live list failed to load (the picker then
+  // lists the five pools as "Status unknown", all pickable). It no longer depends on how many pools the service returned.
+  const canChange = sw?.state === 'idle' || sw?.state === 'blocked'
+  // The user's current pool's live status (only when it is one of the five). "Not earning" is shown only when the
+  // service confirms it is off (unlisted / not restaking / inactive), never when the status is merely unknown.
+  const currentEntry = Array.isArray(pools) ? pools.find((p) => sameAddress(p.address, currentPool())) : null
+  const poolDown = sw?.state === 'idle' && currentEntry?.status === 'off'
+    ? { pool: poolNameNow, reason: currentEntry.reason } : null
 
   let banner = null
   if (sw?.state === 'moving') banner = <MovingCard pool={toName} releaseAt={releaseAt} lang={lang} />
@@ -152,7 +159,7 @@ export function useSwitchController({ address, onReload }) {
   else if (sheet === 'blocked') overlay = <BlockedSheet item={read && sw?.reason === BLOCK_GOAL ? itemLabelOf(t, address) : ''} releaseAt={releaseAt} onClose={() => setSheet(null)} />
   else if (sheet === 'recover') overlay = <SwitchPoolSheet pools={pools} currentAddress={null} title={t('sw_recover')} lead={t('sw_recover_sub')} onClose={() => setSheet(null)} onPick={(p) => doFinish({ address: p.address, name: p.name })} />
 
-  return { sw, state: sw?.state || null, switching: ['moving', 'ready', 'recovering', 'recovering-wait'].includes(sw?.state), toName, loading: read == null, banner, overlay, onChange: openChange, canChange, poolName: poolNameNow }
+  return { sw, state: sw?.state || null, switching: ['moving', 'ready', 'recovering', 'recovering-wait'].includes(sw?.state), toName, loading: read == null, banner, overlay, onChange: openChange, canChange, poolDown, poolName: poolNameNow }
 }
 
 const itemLabelOf = (t, address) => { const g = listGoals(address).find((x) => x.status === 'unlocking'); return g ? itemName(t, g, { title: true }) : '' }
@@ -254,9 +261,32 @@ export function SwitchPausedNotice({ gate, which = 'other' }) {
   return <Notice tone="wait" title={t('sw_moving', { pool })} sub={t(key, { pool, time })} />
 }
 
-// Home and Savings mount this for the banner + overlay.
+// A calm notice when the user's own pool has stopped earning (the service says it is off), with a button that opens the
+// picker. `once`: shown at most once a calendar day per pool (Home); without it, shown every time (Savings).
+// The once-a-day decision per pool is cached for the session, so a remount (React re-mounts effects in dev, and Home
+// re-mounts on navigation) keeps the same answer instead of re-reading the stamp it just wrote and hiding itself.
+const downDecision = new Map()
+export function PoolDownNotice({ down, onChange, once = false }) {
+  const { t } = useApp()
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    if (!down) { setShow(false); return }
+    if (!once) { setShow(true); return }
+    if (!downDecision.has(down.pool)) {
+      const fresh = !poolDownSeenToday(down.pool)
+      downDecision.set(down.pool, fresh)
+      if (fresh) markPoolDownSeen(down.pool)
+    }
+    setShow(downDecision.get(down.pool))
+  }, [down?.pool, once]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!down || !show) return null
+  return <Notice tone="info" title={t('sw_pool_down', { pool: down.pool })}
+    actions={[{ label: t('sw_pool_down_cta'), onClick: onChange }]} />
+}
+
+// Home and Savings mount this for the banner + overlay; Home also shows the pool-not-earning notice once a day.
 export function PoolSwitchBanner({ address, onReload }) {
-  const { banner, overlay } = useSwitchController({ address, onReload })
-  if (!banner && !overlay) return null
-  return <>{banner}{overlay}</>
+  const { banner, overlay, poolDown, onChange } = useSwitchController({ address, onReload })
+  if (!banner && !overlay && !poolDown) return null
+  return <>{poolDown && <PoolDownNotice down={poolDown} onChange={onChange} once />}{banner}{overlay}</>
 }

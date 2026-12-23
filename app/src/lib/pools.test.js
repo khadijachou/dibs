@@ -3,7 +3,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, pickable, feeText,
+  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, feeText,
   getChoice, setChoice, rememberPool, knownPool, currentPool,
 } from './pools.js'
 
@@ -78,52 +78,85 @@ test('feeText formats per language; null gives nothing', () => {
   assert.equal(feeText(undefined, 'en'), '')
 })
 
-test('pickable keeps the checked, listed, restaking, current entries in the fixed order', () => {
-  const list = [entry(SIAM, { payoutSchedule: 'Every 3 hours', fee: 0.03 }), entry(GARUDA), entry(RITVARS, { fee: 0.02 })]
-  const got = pickable(list)
-  assert.deepEqual(got.map((p) => p.name), ['Garuda Pool', 'Siam Pool', 'Ritvars Staking'])
-  assert.equal(got[0].fee, 0.05)
-  assert.equal(got[1].hours, 3)
+// poolStatuses (2.1.8): the five checked pools in order, each with a live status. Replaces pickable.
+const by = (list, addr) => poolStatuses(list).find((p) => sameAddress(p.address, addr))
+
+test('poolStatuses returns the five checked pools in the fixed order', () => {
+  const got = poolStatuses(CHECKED.map((p) => entry(p.address)))
+  assert.deepEqual(got.map((p) => p.name), CHECKED.map((p) => p.name))
+  assert.deepEqual(got.map((p) => p.address), CHECKED.map((p) => p.address))
 })
 
-test('pickable ignores an address outside the five', () => {
-  const got = pickable([entry(GARUDA), entry(OUTSIDE)])
-  assert.deepEqual(got.map((p) => p.address), [GARUDA])
+test('a listed, restaking pool is active and pickable, with its fee and hours', () => {
+  const siam = by([entry(SIAM, { fee: 0.03, payoutSchedule: 'Every 3 hours' })], SIAM)
+  assert.equal(siam.status, 'active')
+  assert.equal(siam.pickable, true)
+  assert.equal(siam.fee, 0.03)
+  assert.equal(siam.hours, 3)
 })
 
-test('pickable drops entries that are not listed, not restaking, with a bad fee, or stale', () => {
-  assert.equal(pickable([entry(GARUDA), entry(SIAM, { isListed: false })]).length, 1)
-  assert.equal(pickable([entry(GARUDA), entry(SIAM, { payoutType: 'direct' })]).length, 1)
-  assert.equal(pickable([entry(GARUDA), entry(SIAM, { fee: 0.9 })]).length, 1)
-  assert.equal(pickable([entry(GARUDA), entry(SIAM, { fee: '0.03' })]).length, 1) // fee must be a number
-  assert.equal(pickable([entry(GARUDA), entry(SIAM, { score: { dataStatus: 'outdated' } })]).length, 1)
+test('a stale score no longer drops a pool: it stays active (the 2.1.8 fix)', () => {
+  const siam = by([entry(SIAM, { score: { dataStatus: 'stale' } })], SIAM)
+  assert.equal(siam.status, 'active')
+  assert.equal(siam.pickable, true)
 })
 
-test('the default pool is always present, added from baked data with fee null when the service drops it', () => {
-  const got = pickable([entry(SIAM, { payoutSchedule: 'Every 3 hours' })])
+test('unlisted, not-restaking or inactive pools are off and not pickable, with a reason', () => {
+  const off = by([entry(SIAM, { isListed: false })], SIAM)
+  assert.deepEqual([off.status, off.reason, off.pickable], ['off', 'unlisted', false])
+  assert.equal(by([entry(SIAM, { payoutType: 'direct' })], SIAM).reason, 'notrestake')
+  assert.equal(by([entry(SIAM, { inactive: true })], SIAM).reason, 'inactive')
+  assert.equal(by([entry(SIAM, { jailedFrom: 123 })], SIAM).reason, 'inactive')
+  assert.equal(by([entry(SIAM, { status: 'retired' })], SIAM).reason, 'inactive')
+})
+
+test('a pool missing from the reply is unknown and still pickable', () => {
+  const siam = by([entry(GARUDA)], SIAM) // only Garuda answered
+  assert.equal(siam.status, 'unknown')
+  assert.equal(siam.pickable, true)
+  assert.equal(siam.fee, null)
+})
+
+test('a non-array (service down) makes every pool unknown and pickable', () => {
+  for (const bad of [null, undefined, 'x', 42]) {
+    const got = poolStatuses(bad)
+    assert.equal(got.length, 5)
+    assert.ok(got.every((p) => p.status === 'unknown' && p.pickable === true))
+  }
+})
+
+test('poolStatuses ignores an address outside the five', () => {
+  const got = poolStatuses([entry(GARUDA), entry(OUTSIDE)])
+  assert.equal(got.length, 5)
+  assert.ok(!got.some((p) => sameAddress(p.address, OUTSIDE)))
+})
+
+test('the default pool (Garuda) is always present and first, from baked data when the service drops it', () => {
+  const got = poolStatuses([entry(SIAM)]) // service did not list Garuda
+  assert.ok(sameAddress(got[0].address, GARUDA))
   const garuda = got.find((p) => sameAddress(p.address, GARUDA))
-  assert.ok(garuda, 'Garuda is always offered')
+  assert.equal(garuda.status, 'unknown')
+  assert.equal(garuda.hours, 12) // from baked data
   assert.equal(garuda.fee, null)
-  assert.equal(garuda.hours, 12)
-  assert.equal(garuda.logo, null)
-  assert.equal(got[0].name, 'Garuda Pool') // still first
 })
 
-test('pickable parses hours, trims and caps the name, nulls a bad logo', () => {
-  const got = pickable([entry(GARUDA, { name: '  ' + 'x'.repeat(60), payoutSchedule: 'weird', logo: 'nope' })])
-  assert.equal(got[0].name.length, 40)
-  assert.equal(got[0].hours, null)
-  assert.equal(got[0].logo, null)
+test('poolStatuses parses hours, trims and caps the name, nulls a bad logo, keeps a bad fee as unknown', () => {
+  const g = by([entry(GARUDA, { name: '  ' + 'x'.repeat(60), payoutSchedule: 'weird', logo: 'nope', fee: '0.05' })], GARUDA)
+  assert.equal(g.name.length, 40)
+  assert.equal(g.hours, 12) // schedule had no number: falls back to the baked 12 h
+  assert.equal(g.logo, null)
+  assert.equal(g.fee, null) // a non-number fee is unknown
+  assert.equal(g.status, 'active') // a cosmetic fee issue never makes a pool off
 })
 
-test('pickable falls back to the baked name when the service name is empty', () => {
-  const got = pickable([entry(SIAM, { name: '   ' })])
-  assert.equal(got.find((p) => sameAddress(p.address, SIAM)).name, 'Siam Pool')
+test('a fee out of the sane 0 to 0.5 range becomes null but the pool stays active', () => {
+  const siam = by([entry(SIAM, { fee: 0.9 })], SIAM)
+  assert.equal(siam.fee, null)
+  assert.equal(siam.status, 'active')
 })
 
-test('pickable tolerates junk input', () => {
-  assert.deepEqual(pickable(null).map((p) => p.name), ['Garuda Pool'])
-  assert.deepEqual(pickable([null, 42, {}]).map((p) => p.name), ['Garuda Pool'])
+test('poolStatuses falls back to the baked name when the service name is empty', () => {
+  assert.equal(by([entry(SIAM, { name: '   ' })], SIAM).name, 'Siam Pool')
 })
 
 test('getChoice returns the default when nothing is stored', () => {

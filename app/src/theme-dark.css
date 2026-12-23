@@ -2184,6 +2184,14 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .pool-opt.on { border-color: #2bc48f; background: rgba(43, 196, 143, .1); box-shadow: 0 4px 0 #0e6a51; }
 .pool-opt.is-current { opacity: .65; box-shadow: none; cursor: default; }
 .pool-current-tag { margin-left: 8px; padding: 2px 8px; border-radius: 8px; background: var(--chunk-track); font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
+/* Live pool status in the switch picker (2.1.8): a small chip (active mint, off/unknown grey) then the detail line. */
+.pool-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pool-chip { padding: 1px 7px; border-radius: 8px; font-size: var(--fs-label); font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.pc-active { background: rgba(43, 196, 143, .14); color: var(--teal); }
+.pc-off { background: var(--chunk-track); color: var(--muted); }
+.pc-unknown { background: transparent; color: var(--muted); border: 1px solid var(--chunk-edge); }
+.pool-status-detail { color: var(--muted); }
+.pool-opt.is-off { opacity: .6; box-shadow: none; cursor: default; }
 .pool-tick { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--chunk-edge); display: grid; place-items: center; color: #fff6ec; font-size: var(--fs-meta); line-height: 1; }
 .pool-tick.on { background: #2bc48f; border-color: #2bc48f; }
 .pool-note { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); text-align: center; }
