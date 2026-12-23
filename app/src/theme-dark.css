@@ -2176,10 +2176,18 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .pool-fallback.pf3 { background: #e8482a; } .pool-fallback.pf4 { background: #6b6676; }
 .pool-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .pool-over { color: var(--muted); font-size: var(--fs-label); line-height: var(--lh-label); text-transform: uppercase; letter-spacing: .04em; }
-.pool-name { color: var(--cream); font: 700 16px/1.2 var(--font-display); min-width: 0; overflow-wrap: anywhere; }
+.pool-name { color: var(--cream); font: 700 16px/1.2 var(--font-display); min-width: 0; overflow-wrap: break-word; }
 .pool-sub { color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); }
-.pool-fee { flex: none; align-self: center; padding: 3px 8px; border-radius: 10px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.4 var(--font-display); white-space: nowrap; }
+/* The fee pill sits under the pool name (2.1.10): a left-aligned chip, so a long localized "{fee} fee" no longer competes
+   with the name for the one line and squeezes it into a mid-word break. */
+.pool-fee { align-self: flex-start; max-width: 100%; margin-top: 3px; padding: 3px 8px; border-radius: 10px; background: var(--chunk-track); color: var(--muted); font: 700 var(--fs-label)/1.4 var(--font-display); }
 .chunk-btn.pool-change { width: auto; flex: none; padding: 0 12px; }
+/* Narrow phones (2.1.10): even with the fee moved under the name, a long name beside the Change button is still tight
+   at 320 px, so wrap the row and drop Change onto its own full-width line; the name then has the whole line. */
+@media (max-width: 360px) {
+  .pool-card { flex-wrap: wrap; }
+  .pool-card .chunk-btn.pool-change { flex: 0 0 100%; width: 100%; margin-top: 6px; }
+}
 .pool-lead { margin: 0; color: var(--muted); font-size: var(--fs-body); line-height: var(--lh-body); }
 .pool-opts { display: flex; flex-direction: column; gap: 10px; margin: 2px 0 14px; }
 .pool-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; background: var(--card); border: 2px solid var(--chunk-edge); border-radius: 18px; box-shadow: 0 4px 0 var(--chunk-edge); color: inherit; cursor: pointer; }

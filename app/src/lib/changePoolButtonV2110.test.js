@@ -33,6 +33,22 @@ test('the first-deposit pool card Change button got the same swap icon before it
     'PoolRow Change is a secondary ChunkyButton with the swap icon before accounts_change')
 })
 
+// The first-deposit card no longer breaks the pool name mid-word on narrow phones: the fee pill sits under the name
+// (inside pool-tx), the name wraps by words, and on a very narrow screen the Change button drops to its own line.
+test('the fee pill sits under the pool name and the name wraps by words', () => {
+  assert.ok(/<b className="pool-name">\{current\.name\}<\/b>\s*\{fee && <span className="pool-fee">/.test(POOL),
+    'the fee span is inside pool-tx, right after the name')
+  assert.ok(/\.pool-name\s*{[^}]*overflow-wrap:\s*break-word/.test(DARK), 'the name wraps by words, breaking only as a last resort')
+  assert.ok(/\.pool-fee\s*{[^}]*align-self:\s*flex-start/.test(DARK), 'the fee pill is left-aligned under the name')
+})
+
+test('on narrow phones the Change button drops onto its own full-width line', () => {
+  const mq = DARK.match(/@media \(max-width: 360px\)\s*{([^@]*?)}\s*\n\.pool-lead/s)
+  assert.ok(mq, 'a max-width: 360px block guards the narrow-phone layout')
+  assert.ok(/\.pool-card\s*{\s*flex-wrap:\s*wrap/.test(mq[1]), 'the pool card wraps')
+  assert.ok(/\.pool-card \.chunk-btn\.pool-change\s*{[^}]*width:\s*100%/.test(mq[1]), 'Change goes full width on its own line')
+})
+
 // canChange (idle or blocked) and switching (the moving set) are read verbatim from the controller, then proven against
 // switchState so "Change shows exactly when canChange, never while switching" holds from the chain, not just the markup.
 const CAN_CHANGE = "const canChange = sw?.state === 'idle' || sw?.state === 'blocked'"

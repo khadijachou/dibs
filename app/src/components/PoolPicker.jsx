@@ -67,8 +67,8 @@ export function PoolRow({ pools, value, onChange, disabled }) {
       <div className="pool-tx">
         <span className="pool-over">{t('stake_pool')}</span>
         <b className="pool-name">{current.name}</b>
+        {fee && <span className="pool-fee">{t('pool_fee', { fee })}</span>}
       </div>
-      {fee && <span className="pool-fee">{t('pool_fee', { fee })}</span>}
       {canChange && <ChunkyButton variant="secondary" size={40} className="pool-change" onClick={() => setOpen(true)}><Icon name="swap" size={16} />{t('accounts_change')}</ChunkyButton>}
       {open && <PoolSheet pools={pickables} value={value} onClose={() => setOpen(false)} onUse={(a) => { onChange(a); setOpen(false) }} />}
     </ChunkyCard>
