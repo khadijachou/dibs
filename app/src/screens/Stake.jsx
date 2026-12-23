@@ -257,7 +257,7 @@ function StakeHero({ st, sum, block, sw }) {
             : poolRow.off ? <span className="sv-fact-sub">{t('sw_pool_off_line')}</span>
             : poolSub && <span className="sv-fact-sub">{poolSub}</span>}
           {/* Switch pool (v1.9): hidden until the pools list loads; tapping opens the picker (or the Blocked sheet). */}
-          {sw?.canChange && <button type="button" className="sw-change" onClick={sw.onChange}>{t('sw_change')}</button>}
+          {sw?.canChange && <ChunkyButton variant="secondary" size={40} className="sw-change-btn" onClick={sw.onChange}><Icon name="swap" size={16} />{t('sw_change')}</ChunkyButton>}
         </div>
       </div>
       {/* The pool stopped earning (the service confirms it is off): a calm notice with a Change pool button (2.1.8). */}

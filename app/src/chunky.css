@@ -464,7 +464,6 @@ button.sv-fact-val:active { opacity: .6; }
 .sv-fact-val .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex: none; }
 .sv-fact-val .dot.sw-off { background: var(--muted); }
 .sv-fact-val svg { color: var(--muted); flex: none; }
-.sv-facts .sw-change { padding: 10px 2px; min-height: 40px; }
 
 /* ---- NIM converter: section title outside, two input boxes with "=", chips, then the live-rate line. ---- */
 .sv-conv { display: flex; flex-direction: column; gap: 10px; }

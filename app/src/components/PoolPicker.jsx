@@ -3,7 +3,7 @@
 // the user never taps "Change".
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
-import { Sheet } from './ui.jsx'
+import { Icon, Sheet } from './ui.jsx'
 import { ChunkyCard, ChunkyButton } from './chunky.jsx'
 import { checkedPool, DEFAULT_POOL, feeText, sameAddress } from '../lib/pools.js'
 
@@ -69,7 +69,7 @@ export function PoolRow({ pools, value, onChange, disabled }) {
         <b className="pool-name">{current.name}</b>
       </div>
       {fee && <span className="pool-fee">{t('pool_fee', { fee })}</span>}
-      {canChange && <ChunkyButton variant="secondary" size={40} className="pool-change" onClick={() => setOpen(true)}>{t('accounts_change')}</ChunkyButton>}
+      {canChange && <ChunkyButton variant="secondary" size={40} className="pool-change" onClick={() => setOpen(true)}><Icon name="swap" size={16} />{t('accounts_change')}</ChunkyButton>}
       {open && <PoolSheet pools={pickables} value={value} onClose={() => setOpen(false)} onUse={(a) => { onChange(a); setOpen(false) }} />}
     </ChunkyCard>
   )

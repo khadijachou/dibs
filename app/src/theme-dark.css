@@ -2200,7 +2200,8 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .pool-note { margin: 0; color: var(--muted); font-size: var(--fs-meta); line-height: var(--lh-meta); text-align: center; }
 
 /* Switch pool (v1.9). Uses themed vars, so the same rules serve dark and light. */
-.sw-change { flex: none; border: 0; background: none; color: var(--teal); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-strong); cursor: pointer; padding: 10px 2px 0; min-height: 44px; align-self: flex-start; }
+/* Change pool (2.1.10): a secondary ChunkyButton 40 on the Savings tile, left-aligned, auto width, mint text. */
+.chunk-btn.sw-change-btn { width: auto; flex: none; align-self: flex-start; margin-top: 8px; padding: 0 12px; color: #15896a; }
 .sw-card { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .sw-card .sw-head { display: flex; align-items: center; gap: 10px; }
 .sw-card .sw-head b { font-size: var(--fs-strong); line-height: var(--lh-strong); font-weight: 700; color: var(--cream); }
