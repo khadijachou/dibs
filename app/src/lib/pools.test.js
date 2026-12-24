@@ -71,15 +71,16 @@ test('validAddress accepts a real Nimiq address, rejects the demo placeholder an
   assert.ok(!validAddress(null))
 })
 
-test('validLogo accepts the allowed base64 image data URLs under 60k, rejects the rest', () => {
+test('validLogo accepts the allowed base64 image data URLs under 400k, rejects the rest', () => {
   assert.ok(validLogo('data:image/webp;base64,AAAA'))
   assert.ok(validLogo('data:image/svg+xml;base64,AAAA'))
   assert.ok(validLogo('data:image/png;base64,AAAA'))
   assert.ok(validLogo('data:image/jpeg;base64,AAAA'))
+  assert.ok(validLogo('data:image/png;base64,' + 'A'.repeat(295000))) // ~295k: Nimiq Marketing Pool's real PNG is now drawn
   assert.ok(!validLogo('https://example.com/logo.png'))
   assert.ok(!validLogo('data:image/gif;base64,AAAA'))
   assert.ok(!validLogo('data:image/svg+xml,<svg>')) // not base64
-  assert.ok(!validLogo('data:image/png;base64,' + 'A'.repeat(60000))) // too big
+  assert.ok(!validLogo('data:image/png;base64,' + 'A'.repeat(400001))) // too big (>= 400,000 chars)
   assert.ok(!validLogo(null))
 })
 

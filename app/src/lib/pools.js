@@ -34,10 +34,12 @@ export const checkedPool = (address) => CHECKED.find((p) => sameAddress(p.addres
 const ADDRESS_RE = /^NQ[0-9A-Z]{34}$/
 export const validAddress = (a) => ADDRESS_RE.test(norm(a))
 
-// A logo is drawn only when it is a base64 data URL of an allowed image type, under 60,000 characters. Anything else
+// A logo is drawn only when it is a base64 data URL of an allowed image type, under 400,000 characters. Anything else
 // (a URL, an SVG that is not base64, something too big) gives null, and the picker falls back to a plain initial tile.
+// The cap only decides whether we draw the logo (the full list arrives either way); a PNG data URL in a 42 px <img> is
+// safe, so the limit is generous enough for the larger pool logos (e.g. Nimiq Marketing Pool's ~295,000-char PNG).
 const LOGO_RE = /^data:image\/(svg\+xml|png|webp|jpeg);base64,/
-export const validLogo = (logo) => typeof logo === 'string' && logo.length < 60000 && LOGO_RE.test(logo)
+export const validLogo = (logo) => typeof logo === 'string' && logo.length < 400000 && LOGO_RE.test(logo)
 
 // "Every 3 hours" -> 3; an hourly cron "0 * * * *" (a fixed minute, every hour) -> 1; null when the schedule carries no
 // number of hours (e.g. "Every 1 minute").
