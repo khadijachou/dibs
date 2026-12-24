@@ -4,7 +4,7 @@ import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { makeT } from './i18n.js'
 import {
-  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, poolRowDisplay, feeText, feePhrase,
+  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, poolRowDisplay, feeText, feePhrase, hoursPhrase,
   getChoice, setChoice, rememberPool, knownPool, currentPool,
 } from './pools.js'
 
@@ -141,6 +141,42 @@ test('feePhrase: a 0% fee shows the "it may change" note, a real fee shows "{fee
   assert.equal(feePhrase(tStub, 'en', 0.03), '3% fee')
   assert.equal(feePhrase(tStub, 'en', null), '')
   assert.equal(feePhrase(tStub, 'en', undefined), '')
+})
+
+test('hoursPhrase reads the singular for 1 hour and the plural for 3 and 12, in en, fr and es', () => {
+  const want = {
+    pool_pays: {
+      en: { 1: 'pays every hour', 3: 'pays every 3 hours', 12: 'pays every 12 hours' },
+      fr: { 1: 'verse toutes les heures', 3: 'verse toutes les 3 heures', 12: 'verse toutes les 12 heures' },
+      es: { 1: 'paga cada hora', 3: 'paga cada 3 horas', 12: 'paga cada 12 horas' },
+    },
+    pool_pays_hours: {
+      en: { 1: 'Every hour', 3: 'Pays every 3 hours', 12: 'Pays every 12 hours' },
+      fr: { 1: 'Toutes les heures', 3: 'Verse toutes les 3 heures', 12: 'Verse toutes les 12 heures' },
+      es: { 1: 'Cada hora', 3: 'Paga cada 3 horas', 12: 'Paga cada 12 horas' },
+    },
+  }
+  for (const base of ['pool_pays', 'pool_pays_hours']) {
+    for (const l of ['en', 'fr', 'es']) {
+      const t = makeT(l)
+      for (const h of [1, 3, 12]) assert.equal(hoursPhrase(t, base, h), want[base][l][h], `${base} ${l} ${h}`)
+    }
+  }
+})
+
+test('hoursPhrase keeps the {fee} in sw_pool_line and uses the singular hours part for 1 hour, in en, fr and es', () => {
+  const onePrefix = { en: 'Every hour', fr: 'Toutes les heures', es: 'Cada hora' }
+  for (const l of ['en', 'fr', 'es']) {
+    const t = makeT(l)
+    const fee = feePhrase(t, l, 0.03)
+    const r1 = hoursPhrase(t, 'sw_pool_line', 1, { fee })
+    assert.ok(r1.startsWith(onePrefix[l]), `${l} 1h starts with the singular hours`)
+    assert.ok(r1.endsWith(fee), `${l} 1h keeps the fee`)
+    assert.ok(!/\d/.test(r1.slice(0, r1.indexOf(fee))), `${l} 1h hours part has no number`)
+    const r3 = hoursPhrase(t, 'sw_pool_line', 3, { fee })
+    assert.ok(/\b3\b/.test(r3.slice(0, r3.indexOf(fee))), `${l} 3h hours part shows 3`)
+    assert.ok(r3.endsWith(fee), `${l} 3h keeps the fee`)
+  }
 })
 
 test('pool_fee_zero exists in en, fr and es, names 0%, with no em dash or "!"', () => {

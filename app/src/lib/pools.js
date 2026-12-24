@@ -124,6 +124,14 @@ export function feePhrase(t, lang, fee) {
   return fee === 0 ? t('pool_fee_zero') : t('pool_fee', { fee: feeText(fee, lang) })
 }
 
+// The payout-interval phrase for a number of hours, with the plural picked the app way (as for "1 goal" / "N goals"):
+// hours === 1 reads the singular (baseKey + '_one', e.g. "pays every hour"), any other number fills {n} in the plural
+// (baseKey, e.g. "pays every 3 hours"). vars carry extra placeholders (sw_pool_line needs {fee}), passed to both forms.
+// baseKey is one of 'pool_pays' (picker meta line), 'pool_pays_hours' (Savings, no fee) or 'sw_pool_line' (Savings, fee).
+export function hoursPhrase(t, baseKey, hours, vars = {}) {
+  return hours === 1 ? t(`${baseKey}_one`, vars) : t(baseKey, { ...vars, n: hours })
+}
+
 // --- The stored choice and the known pool (the only impure part: localStorage, guarded). ---
 const CHOICE_KEY = 'dibs.poolChoice' // the address picked before the first deposit
 const POOL_KEY = 'dibs.pool' // the delegation last read from the user's staker

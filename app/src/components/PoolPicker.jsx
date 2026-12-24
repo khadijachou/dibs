@@ -5,15 +5,15 @@ import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Icon, Sheet } from './ui.jsx'
 import { ChunkyCard, ChunkyButton } from './chunky.jsx'
-import { checkedPool, DEFAULT_POOL, feePhrase, sameAddress } from '../lib/pools.js'
+import { checkedPool, DEFAULT_POOL, feePhrase, hoursPhrase, sameAddress } from '../lib/pools.js'
 
 // "{fee} fee · pays every {n} hours": the fee part only when a fee is known (a 0% fee reads the "it may change" note,
-// feePhrase), the hours part only when hours are known.
+// feePhrase), the hours part only when hours are known (hours === 1 reads "pays every hour", hoursPhrase).
 export function metaLine(t, lang, pool) {
   const parts = []
   const fee = feePhrase(t, lang, pool.fee)
   if (fee) parts.push(fee)
-  if (pool.hours != null) parts.push(t('pool_pays', { n: pool.hours }))
+  if (pool.hours != null) parts.push(hoursPhrase(t, 'pool_pays', pool.hours))
   return parts.join(' · ')
 }
 

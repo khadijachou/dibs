@@ -17,7 +17,7 @@ const APPROVED = {
   sw_done: ['pool'], sw_stayed: ['pool'],
   sw_blocked_title: [], sw_blocked: ['item', 'time'], sw_blocked_open: [], sw_blocked_outside: ['time'],
   sw_not_yet: [], sw_checking: [], sw_gone: ['pool'],
-  sw_recover: [], sw_recover_sub: [], sw_recover_wait: ['time'], sw_pool_line: ['fee', 'n'],
+  sw_recover: [], sw_recover_sub: [], sw_recover_wait: ['time'], sw_pool_line: ['fee', 'n'], sw_pool_line_one: ['fee'],
 }
 // Build-only keys kept because the approved table had no match (closest wording).
 const KEPT = { sw_pick_title: [], sw_start_title: [], sw_start_failed: [] }
