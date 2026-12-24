@@ -138,9 +138,9 @@ export function useSwitchController({ address, onReload }) {
   const toName = poolNameOf(saved)
   const targetGone = saved && !isChecked(saved.to?.address)
   // Change is always offered while no switch is in progress, even if the live list failed to load (the picker then
-  // lists the five pools as "Status unknown", all pickable). It no longer depends on how many pools the service returned.
+  // lists the checked pools as "Status unknown", all pickable). It no longer depends on how many pools the service returned.
   const canChange = sw?.state === 'idle' || sw?.state === 'blocked'
-  // The user's current pool's live status (only when it is one of the five). "Not earning" is shown only when the
+  // The user's current pool's live status (only when it is one of the checked pools). "Not earning" is shown only when the
   // service confirms it is off (unlisted / not restaking / inactive), never when the status is merely unknown.
   const currentEntry = Array.isArray(pools) ? pools.find((p) => sameAddress(p.address, currentPool())) : null
   const poolDown = sw?.state === 'idle' && currentEntry?.status === 'off'

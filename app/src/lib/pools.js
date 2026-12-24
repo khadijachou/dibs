@@ -7,12 +7,17 @@
 // (dibs.poolsSeen). What is baked is the fixed order, the name to show when the service is down, and the payout hours.
 
 // Section A, in this fixed order. Garuda Pool is the default: a user who never taps "Change" stakes exactly as before.
+// Each address was copied from Nimiq's validators service and checked character by character against the pool's own file
+// in github.com/nimiq/validators-api (public/validators/main-albatross/<address>.json). NimiqCafe pays "Every 1 minute":
+// that schedule carries no whole-hour number, so its baked hours is null (the picker then shows the fee with no payout
+// line). parseHours falls back to this baked hours only when the live schedule carries no number either.
 export const CHECKED = [
   { address: 'NQ15 HNAH YRVH DFVM YHAG BSXG 0QHK KA0Q XDR7', name: 'Garuda Pool', hours: 12 },
   { address: 'NQ53 M1NT S3JD TAGM CBTK 01PX YD3U B1DE GYHB', name: 'Mint Pool', hours: 3 },
   { address: 'NQ38 VK34 DRBL S3CN M9KM 8UJN 9JY2 2KFN VQQH', name: 'Siam Pool', hours: 3 },
   { address: 'NQ44 V95C ABVY RARR SBMC V8VE M6UH EJP0 RXYQ', name: 'nim.re Staking Pool', hours: 12 },
   { address: 'NQ08 LMAK 00XK YYN9 CDXV ADVG CL0U HUBM J670', name: 'Ritvars Staking', hours: 12 },
+  { address: 'NQ83 4MVH 53Q4 AL3B Q097 55GJ LUQ3 GSF0 85B7', name: 'NimiqCafe Staking', hours: null },
 ]
 export const DEFAULT_POOL = CHECKED[0].address // Garuda
 
@@ -53,14 +58,14 @@ function offReason(e) {
   return null
 }
 
-// poolStatuses(liveList): the five checked pools in the fixed order, each with a live status read from the service's
+// poolStatuses(liveList): the checked pools in the fixed order, each with a live status read from the service's
 // array. Returns { address, name, fee, hours, logo, status, reason, pickable }:
 //   status  'active'  listed, restaking and not inactive/jailed/retired: it is earning and can be picked (mint chip).
 //           'off'     the service says it is unlisted, not restaking, or inactive/jailed/retired: shown, not pickable,
 //                     with a one-line reason ('unlisted' | 'notrestake' | 'inactive').
 //           'unknown' the service did not answer for it (the whole fetch failed, so liveList is not an array, or this
 //                     pool was absent from the reply): can still be picked, with a "could not check" note.
-// Never invents a pool or an address: it always returns exactly the five baked pools, so the default (Garuda) is always
+// Never invents a pool or an address: it always returns exactly the baked pools, so the default (Garuda) is always
 // present. A non-array liveList (service down) makes every pool 'unknown'.
 export function poolStatuses(liveList) {
   const answered = Array.isArray(liveList)
@@ -68,7 +73,7 @@ export function poolStatuses(liveList) {
   if (answered) for (const e of liveList) {
     if (!e || typeof e !== 'object') continue
     const baked = checkedPool(e.address || e.validatorAddress || e.account)
-    if (!baked) continue // an address outside the five
+    if (!baked) continue // an address outside the checked list
     byAddr.set(norm(baked.address), e)
   }
   return CHECKED.map((p) => {
@@ -113,7 +118,7 @@ export function getChoice() {
   const v = read(CHOICE_KEY)
   return isChecked(v) ? checkedPool(v).address : DEFAULT_POOL
 }
-// setChoice refuses anything that is not one of the five.
+// setChoice refuses anything that is not one of the checked pools.
 export function setChoice(address) {
   if (!isChecked(address)) return false
   write(CHOICE_KEY, checkedPool(address).address)

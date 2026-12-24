@@ -10,6 +10,7 @@ import {
 const GARUDA = 'NQ15 HNAH YRVH DFVM YHAG BSXG 0QHK KA0Q XDR7'
 const SIAM = 'NQ38 VK34 DRBL S3CN M9KM 8UJN 9JY2 2KFN VQQH'
 const RITVARS = 'NQ08 LMAK 00XK YYN9 CDXV ADVG CL0U HUBM J670'
+const CAFE = 'NQ83 4MVH 53Q4 AL3B Q097 55GJ LUQ3 GSF0 85B7' // NimiqCafe Staking, added after Ritvars
 const OUTSIDE = 'NQ77 ZZZZ YYYY XXXX WWWW VVVV UUUU TTTT SSSS'
 
 // A fake localStorage on global.window, reset before each storage test.
@@ -29,10 +30,12 @@ const entry = (address, over = {}) => ({
   isListed: true, score: { dataStatus: 'current' }, logo: 'data:image/png;base64,AAAA', ...over,
 })
 
-test('the five checked pools are in the fixed order, Garuda first and the default', () => {
-  assert.equal(CHECKED.length, 5)
-  assert.deepEqual(CHECKED.map((p) => p.name), ['Garuda Pool', 'Mint Pool', 'Siam Pool', 'nim.re Staking Pool', 'Ritvars Staking'])
+test('the checked pools are in the fixed order, Garuda first and the default, NimiqCafe last', () => {
+  assert.equal(CHECKED.length, 6)
+  assert.deepEqual(CHECKED.map((p) => p.name), ['Garuda Pool', 'Mint Pool', 'Siam Pool', 'nim.re Staking Pool', 'Ritvars Staking', 'NimiqCafe Staking'])
   assert.ok(sameAddress(DEFAULT_POOL, GARUDA))
+  assert.ok(sameAddress(CHECKED[5].address, CAFE))
+  assert.equal(CHECKED[5].hours, null) // "Every 1 minute" carries no whole-hour cadence
 })
 
 test('sameAddress ignores spaces and case; empty never matches', () => {
@@ -41,11 +44,13 @@ test('sameAddress ignores spaces and case; empty never matches', () => {
   assert.ok(!sameAddress(GARUDA, SIAM))
 })
 
-test('isChecked and checkedPool recognise the five, reject anything else', () => {
+test('isChecked and checkedPool recognise the checked pools, reject anything else', () => {
   assert.ok(isChecked(SIAM))
+  assert.ok(isChecked(CAFE))
   assert.ok(isChecked(GARUDA.replace(/\s/g, '')))
   assert.ok(!isChecked(OUTSIDE))
   assert.equal(checkedPool(SIAM).name, 'Siam Pool')
+  assert.equal(checkedPool(CAFE).name, 'NimiqCafe Staking')
   assert.equal(checkedPool(OUTSIDE), null)
 })
 
@@ -78,13 +83,30 @@ test('feeText formats per language; null gives nothing', () => {
   assert.equal(feeText(undefined, 'en'), '')
 })
 
-// poolStatuses (2.1.8): the five checked pools in order, each with a live status. Replaces pickable.
+// poolStatuses (2.1.8): the checked pools in order, each with a live status. Replaces pickable.
 const by = (list, addr) => poolStatuses(list).find((p) => sameAddress(p.address, addr))
 
-test('poolStatuses returns the five checked pools in the fixed order', () => {
+test('poolStatuses returns all checked pools (Garuda first, NimiqCafe last) in the fixed order', () => {
   const got = poolStatuses(CHECKED.map((p) => entry(p.address)))
   assert.deepEqual(got.map((p) => p.name), CHECKED.map((p) => p.name))
   assert.deepEqual(got.map((p) => p.address), CHECKED.map((p) => p.address))
+})
+
+test('NimiqCafe is active when listed and restaking, off when the service says not restaking', () => {
+  const ok = by([entry(CAFE)], CAFE)
+  assert.equal(ok.status, 'active')
+  assert.equal(ok.pickable, true)
+  assert.equal(ok.hours, 12) // the entry() helper carries "Every 12 hours"; a real "Every 1 minute" would leave hours null
+  const off = by([entry(CAFE, { payoutType: 'direct' })], CAFE)
+  assert.deepEqual([off.status, off.reason, off.pickable], ['off', 'notrestake', false])
+  const unlisted = by([entry(CAFE, { isListed: false })], CAFE)
+  assert.deepEqual([unlisted.status, unlisted.reason], ['off', 'unlisted'])
+})
+
+test('a per-minute schedule leaves NimiqCafe hours null, so the picker shows no payout line', () => {
+  const cafe = by([entry(CAFE, { payoutSchedule: 'Every 1 minute' })], CAFE)
+  assert.equal(cafe.status, 'active')
+  assert.equal(cafe.hours, null) // no whole-hour number in the schedule, and the baked fallback is null too
 })
 
 test('a listed, restaking pool is active and pickable, with its fee and hours', () => {
@@ -120,14 +142,14 @@ test('a pool missing from the reply is unknown and still pickable', () => {
 test('a non-array (service down) makes every pool unknown and pickable', () => {
   for (const bad of [null, undefined, 'x', 42]) {
     const got = poolStatuses(bad)
-    assert.equal(got.length, 5)
+    assert.equal(got.length, CHECKED.length)
     assert.ok(got.every((p) => p.status === 'unknown' && p.pickable === true))
   }
 })
 
-test('poolStatuses ignores an address outside the five', () => {
+test('poolStatuses ignores an address outside the checked list', () => {
   const got = poolStatuses([entry(GARUDA), entry(OUTSIDE)])
-  assert.equal(got.length, 5)
+  assert.equal(got.length, CHECKED.length)
   assert.ok(!got.some((p) => sameAddress(p.address, OUTSIDE)))
 })
 

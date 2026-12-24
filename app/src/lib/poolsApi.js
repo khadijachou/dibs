@@ -1,7 +1,7 @@
 // The live pool list (v1.5; statuses added in 2.1.8). One fetch of Nimiq's validators service per app session at most,
 // read from the Add screen of a first deposit and the switch picker (lib/pools.js currentPool names the pool elsewhere
 // without a call). A success is cached for the session; a failure is cached for 60 s so a screen cannot hammer the
-// service, and resolves to the five pools all marked 'unknown' so the picker and the Change button still work offline.
+// service, and resolves to the checked pools all marked 'unknown' so the picker and the Change button still work offline.
 // After a success a small copy without logos is saved to dibs.poolsSeen, so Savings can show a fee later without a call.
 import { config } from './config.js'
 import { poolStatuses, sameAddress } from './pools.js'
@@ -35,9 +35,9 @@ async function fetchPools() {
   return pools
 }
 
-// Always resolves to the five checked pools with their status; it never rejects, so "Change" is always available. A
+// Always resolves to the checked pools with their status; it never rejects, so "Change" is always available. A
 // success is cached for the session. A failure (timeout, HTTP error, or a prior failure within 60 s) resolves to the
-// five pools all marked 'unknown' (pickable, with a note) without hitting the service again.
+// checked pools all marked 'unknown' (pickable, with a note) without hitting the service again.
 export async function loadPools() {
   if (loaded) return loaded
   if (inflight) return inflight
