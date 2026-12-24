@@ -5,13 +5,14 @@ import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { Icon, Sheet } from './ui.jsx'
 import { ChunkyCard, ChunkyButton } from './chunky.jsx'
-import { checkedPool, DEFAULT_POOL, feeText, sameAddress } from '../lib/pools.js'
+import { checkedPool, DEFAULT_POOL, feePhrase, sameAddress } from '../lib/pools.js'
 
-// "{fee} fee · pays every {n} hours": the fee part only when a fee is known, the hours part only when hours are known.
+// "{fee} fee · pays every {n} hours": the fee part only when a fee is known (a 0% fee reads the "it may change" note,
+// feePhrase), the hours part only when hours are known.
 export function metaLine(t, lang, pool) {
-  const fee = feeText(pool.fee, lang)
   const parts = []
-  if (fee) parts.push(t('pool_fee', { fee }))
+  const fee = feePhrase(t, lang, pool.fee)
+  if (fee) parts.push(fee)
   if (pool.hours != null) parts.push(t('pool_pays', { n: pool.hours }))
   return parts.join(' · ')
 }
@@ -59,7 +60,7 @@ export function PoolRow({ pools, value, onChange, disabled }) {
   const idx = loaded ? pools.findIndex((p) => sameAddress(p.address, value)) : -1
   const current = (idx >= 0 && pools[idx]) ||
     (checkedPool(value) ? { ...checkedPool(value), fee: null, logo: null } : bakedDefault())
-  const fee = feeText(current.fee, lang)
+  const fee = feePhrase(t, lang, current.fee)
   const canChange = pickables.length >= 2 && !disabled
   return (
     <ChunkyCard className="pool-card">
@@ -67,7 +68,7 @@ export function PoolRow({ pools, value, onChange, disabled }) {
       <div className="pool-tx">
         <span className="pool-over">{t('stake_pool')}</span>
         <b className="pool-name">{current.name}</b>
-        {fee && <span className="pool-fee">{t('pool_fee', { fee })}</span>}
+        {fee && <span className="pool-fee">{fee}</span>}
       </div>
       {canChange && <ChunkyButton variant="secondary" size={40} className="pool-change" onClick={() => setOpen(true)}><Icon name="swap" size={16} />{t('accounts_change')}</ChunkyButton>}
       {open && <PoolSheet pools={pickables} value={value} onClose={() => setOpen(false)} onUse={(a) => { onChange(a); setOpen(false) }} />}

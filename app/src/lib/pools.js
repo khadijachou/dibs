@@ -10,7 +10,9 @@
 // Each address was copied from Nimiq's validators service and checked character by character against the pool's own file
 // in github.com/nimiq/validators-api (public/validators/main-albatross/<address>.json). NimiqCafe pays "Every 1 minute":
 // that schedule carries no whole-hour number, so its baked hours is null (the picker then shows the fee with no payout
-// line). parseHours falls back to this baked hours only when the live schedule carries no number either.
+// line). Nimiq Marketing Pool pays on the hourly cron "0 * * * *" (parsed as every 1 hour) and has a 0% fee: wherever a
+// fee is shown, a live fee of exactly 0 reads "0% fee today, it may change" (feePhrase / pool_fee_zero), since a fee can
+// change at any time. parseHours falls back to each baked hours only when the live schedule carries no number either.
 export const CHECKED = [
   { address: 'NQ15 HNAH YRVH DFVM YHAG BSXG 0QHK KA0Q XDR7', name: 'Garuda Pool', hours: 12 },
   { address: 'NQ53 M1NT S3JD TAGM CBTK 01PX YD3U B1DE GYHB', name: 'Mint Pool', hours: 3 },
@@ -18,6 +20,7 @@ export const CHECKED = [
   { address: 'NQ44 V95C ABVY RARR SBMC V8VE M6UH EJP0 RXYQ', name: 'nim.re Staking Pool', hours: 12 },
   { address: 'NQ08 LMAK 00XK YYN9 CDXV ADVG CL0U HUBM J670', name: 'Ritvars Staking', hours: 12 },
   { address: 'NQ83 4MVH 53Q4 AL3B Q097 55GJ LUQ3 GSF0 85B7', name: 'NimiqCafe Staking', hours: null },
+  { address: 'NQ08 RS08 LTKL 62QL B954 S9YP 0G3R XVKM RU2Y', name: 'Nimiq Marketing Pool', hours: 1 },
 ]
 export const DEFAULT_POOL = CHECKED[0].address // Garuda
 
@@ -36,8 +39,15 @@ export const validAddress = (a) => ADDRESS_RE.test(norm(a))
 const LOGO_RE = /^data:image\/(svg\+xml|png|webp|jpeg);base64,/
 export const validLogo = (logo) => typeof logo === 'string' && logo.length < 60000 && LOGO_RE.test(logo)
 
-// "Every 3 hours" -> 3; null when the schedule does not carry a number of hours.
-const parseHours = (schedule) => { const m = /(\d+)\s*hours?/i.exec(String(schedule || '')); return m ? Number(m[1]) : null }
+// "Every 3 hours" -> 3; an hourly cron "0 * * * *" (a fixed minute, every hour) -> 1; null when the schedule carries no
+// number of hours (e.g. "Every 1 minute").
+const parseHours = (schedule) => {
+  const s = String(schedule || '')
+  const m = /(\d+)\s*hours?/i.exec(s)
+  if (m) return Number(m[1])
+  if (/^\s*\d+\s+\*\s+\*\s+\*\s+\*\s*$/.test(s)) return 1
+  return null
+}
 // A fee is kept only when it is a finite number in the sane 0 to 0.5 range; anything else is "fee unknown" (null).
 const saneFee = (f) => (typeof f === 'number' && Number.isFinite(f) && f >= 0 && f <= 0.5 ? f : null)
 
@@ -104,6 +114,14 @@ export function feeText(fee, lang = 'en') {
   const locale = lang === 'fr' ? 'fr-FR' : lang === 'es' ? 'es-ES' : 'en-US'
   const n = (fee * 100).toLocaleString(locale, { maximumFractionDigits: 2 })
   return lang === 'fr' ? `${n} %` : `${n}%`
+}
+
+// The full fee phrase shown under a pool name: "{fee} fee" (pool_fee), or the note "0% fee today, it may change"
+// (pool_fee_zero) when the live fee is exactly 0, since a 0% fee can change at any time, or '' when the fee is unknown.
+// t is the translator, passed in so this stays pure. Used by the switch picker, the first-deposit PoolRow and Savings.
+export function feePhrase(t, lang, fee) {
+  if (typeof fee !== 'number' || !Number.isFinite(fee)) return ''
+  return fee === 0 ? t('pool_fee_zero') : t('pool_fee', { fee: feeText(fee, lang) })
 }
 
 // --- The stored choice and the known pool (the only impure part: localStorage, guarded). ---

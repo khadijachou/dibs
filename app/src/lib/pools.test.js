@@ -2,15 +2,20 @@
 // stored choice / known pool. Pure functions, plus the small localStorage-backed helpers tested against a fake window.
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { makeT } from './i18n.js'
 import {
-  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, poolRowDisplay, feeText,
+  CHECKED, DEFAULT_POOL, sameAddress, isChecked, checkedPool, validAddress, validLogo, poolStatuses, poolRowDisplay, feeText, feePhrase,
   getChoice, setChoice, rememberPool, knownPool, currentPool,
 } from './pools.js'
+
+// A translator stub for feePhrase tests: the keys it reads, filled from the real en strings.
+const tStub = (k, v) => (k === 'pool_fee_zero' ? '0% fee today, it may change' : k === 'pool_fee' ? `${v.fee} fee` : k)
 
 const GARUDA = 'NQ15 HNAH YRVH DFVM YHAG BSXG 0QHK KA0Q XDR7'
 const SIAM = 'NQ38 VK34 DRBL S3CN M9KM 8UJN 9JY2 2KFN VQQH'
 const RITVARS = 'NQ08 LMAK 00XK YYN9 CDXV ADVG CL0U HUBM J670'
 const CAFE = 'NQ83 4MVH 53Q4 AL3B Q097 55GJ LUQ3 GSF0 85B7' // NimiqCafe Staking, added after Ritvars
+const MARKETING = 'NQ08 RS08 LTKL 62QL B954 S9YP 0G3R XVKM RU2Y' // Nimiq Marketing Pool, 0% fee, added after NimiqCafe
 const OUTSIDE = 'NQ77 ZZZZ YYYY XXXX WWWW VVVV UUUU TTTT SSSS'
 
 // A fake localStorage on global.window, reset before each storage test.
@@ -30,12 +35,14 @@ const entry = (address, over = {}) => ({
   isListed: true, score: { dataStatus: 'current' }, logo: 'data:image/png;base64,AAAA', ...over,
 })
 
-test('the checked pools are in the fixed order, Garuda first and the default, NimiqCafe last', () => {
-  assert.equal(CHECKED.length, 6)
-  assert.deepEqual(CHECKED.map((p) => p.name), ['Garuda Pool', 'Mint Pool', 'Siam Pool', 'nim.re Staking Pool', 'Ritvars Staking', 'NimiqCafe Staking'])
+test('the checked pools are in the fixed order, Garuda first and the default, NimiqCafe then Nimiq Marketing last', () => {
+  assert.equal(CHECKED.length, 7)
+  assert.deepEqual(CHECKED.map((p) => p.name), ['Garuda Pool', 'Mint Pool', 'Siam Pool', 'nim.re Staking Pool', 'Ritvars Staking', 'NimiqCafe Staking', 'Nimiq Marketing Pool'])
   assert.ok(sameAddress(DEFAULT_POOL, GARUDA))
   assert.ok(sameAddress(CHECKED[5].address, CAFE))
   assert.equal(CHECKED[5].hours, null) // "Every 1 minute" carries no whole-hour cadence
+  assert.ok(sameAddress(CHECKED[6].address, MARKETING))
+  assert.equal(CHECKED[6].hours, 1) // the hourly cron "0 * * * *" reads as every 1 hour
 })
 
 test('sameAddress ignores spaces and case; empty never matches', () => {
@@ -47,10 +54,12 @@ test('sameAddress ignores spaces and case; empty never matches', () => {
 test('isChecked and checkedPool recognise the checked pools, reject anything else', () => {
   assert.ok(isChecked(SIAM))
   assert.ok(isChecked(CAFE))
+  assert.ok(isChecked(MARKETING))
   assert.ok(isChecked(GARUDA.replace(/\s/g, '')))
   assert.ok(!isChecked(OUTSIDE))
   assert.equal(checkedPool(SIAM).name, 'Siam Pool')
   assert.equal(checkedPool(CAFE).name, 'NimiqCafe Staking')
+  assert.equal(checkedPool(MARKETING).name, 'Nimiq Marketing Pool')
   assert.equal(checkedPool(OUTSIDE), null)
 })
 
@@ -107,6 +116,42 @@ test('a per-minute schedule leaves NimiqCafe hours null, so the picker shows no 
   const cafe = by([entry(CAFE, { payoutSchedule: 'Every 1 minute' })], CAFE)
   assert.equal(cafe.status, 'active')
   assert.equal(cafe.hours, null) // no whole-hour number in the schedule, and the baked fallback is null too
+})
+
+test('Nimiq Marketing Pool is active when listed and restaking, off when the service says not restaking or unlisted', () => {
+  const ok = by([entry(MARKETING, { fee: 0 })], MARKETING)
+  assert.equal(ok.status, 'active')
+  assert.equal(ok.pickable, true)
+  assert.equal(ok.fee, 0) // a live 0% fee is kept (saneFee allows 0), so the UI can show the "it may change" note
+  const notRestake = by([entry(MARKETING, { payoutType: 'direct' })], MARKETING)
+  assert.deepEqual([notRestake.status, notRestake.reason, notRestake.pickable], ['off', 'notrestake', false])
+  const unlisted = by([entry(MARKETING, { isListed: false })], MARKETING)
+  assert.deepEqual([unlisted.status, unlisted.reason], ['off', 'unlisted'])
+})
+
+test('the hourly cron "0 * * * *" reads as every 1 hour; Nimiq Marketing keeps hours 1', () => {
+  const mk = by([entry(MARKETING, { fee: 0, payoutSchedule: '0 * * * *' })], MARKETING)
+  assert.equal(mk.hours, 1) // parsed from the cron, same as the baked fallback
+  // A schedule with no number and no hourly cron still falls back to the baked hours.
+  assert.equal(by([entry(MARKETING, { fee: 0, payoutSchedule: 'weird' })], MARKETING).hours, 1)
+})
+
+test('feePhrase: a 0% fee shows the "it may change" note, a real fee shows "{fee} fee", unknown shows nothing', () => {
+  assert.equal(feePhrase(tStub, 'en', 0), '0% fee today, it may change')
+  assert.equal(feePhrase(tStub, 'en', 0.03), '3% fee')
+  assert.equal(feePhrase(tStub, 'en', null), '')
+  assert.equal(feePhrase(tStub, 'en', undefined), '')
+})
+
+test('pool_fee_zero exists in en, fr and es, names 0%, with no em dash or "!"', () => {
+  for (const l of ['en', 'fr', 'es']) {
+    const s = makeT(l)('pool_fee_zero')
+    assert.ok(s && s !== 'pool_fee_zero', `pool_fee_zero ${l} exists`)
+    assert.ok(s.includes('0'), `pool_fee_zero ${l} names 0%`)
+    assert.ok(!s.includes('—') && !s.includes('!'), `pool_fee_zero ${l} no em dash / "!"`)
+  }
+  // The real translator drives feePhrase end to end for a 0% pool.
+  assert.equal(feePhrase(makeT('en'), 'en', 0), '0% fee today, it may change')
 })
 
 test('a listed, restaking pool is active and pickable, with its fee and hours', () => {

@@ -74,7 +74,7 @@ test('v2.1.11 (news_113) is the newest block, dated 2026-12-24, no sheet (no pop
   for (const l of ['en', 'fr', 'es']) {
     const list = items(T[l]('news_113'))
     assert.equal(list.length, 1, `news_113 ${l}`)
-    assert.ok(list[0].includes('NimiqCafe'), `news_113 ${l} names the new pool`)
+    assert.ok(list[0].includes('NimiqCafe') && list[0].includes('Nimiq Marketing Pool'), `news_113 ${l} names both new pools`)
     for (const it of list) assert.ok(!it.replace(/Dibs!/g, '').includes('!') && !it.includes('—'), `news_113 ${l}`)
   }
 })

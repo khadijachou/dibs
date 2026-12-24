@@ -9,7 +9,7 @@ import { stakeSummary } from '../lib/earned.js'
 import { nextRewardAt } from '../lib/nextReward.js'
 import { stageOf } from '../lib/unlockStage.js'
 import { poolName } from '../lib/pace.js'
-import { checkedPool, currentPool, DEFAULT_POOL, feeText, poolRowDisplay, rememberPool, sameAddress } from '../lib/pools.js'
+import { checkedPool, currentPool, DEFAULT_POOL, feePhrase, poolRowDisplay, rememberPool, sameAddress } from '../lib/pools.js'
 import { seenPool } from '../lib/poolsApi.js'
 import { useSwitchController, PoolDownNotice } from '../components/SwitchPool.jsx'
 import { fmtDateYear, fmtEarned, fmtNim } from '../lib/format.js'
@@ -149,7 +149,8 @@ function StakeHero({ st, sum, block, sw }) {
   // A non-default checked pool shows its payout schedule and, when the fee is known (seen in the session's pool list),
   // its fee too (sw_pool_line). Garuda keeps its measured next-reward time.
   const seenFee = userPoolChecked ? seenPool(userPool)?.fee : null
-  const feeTx = typeof seenFee === 'number' ? feeText(seenFee, lang) : null
+  // The whole fee phrase ("5% fee", or the "0% fee today, it may change" note for a 0% pool); '' when the fee is unknown.
+  const feeTx = feePhrase(t, lang, seenFee)
   const poolSub = userPoolChecked && sameAddress(userPool, DEFAULT_POOL)
     ? (nextReward != null ? t('stake_next_reward', { time: timeText(nextReward, lang) }) : t('stake_pool_sub'))
     : userPoolChecked ? (feeTx ? t('sw_pool_line', { n: userPoolChecked.hours, fee: feeTx }) : t('pool_pays_hours', { n: userPoolChecked.hours }))
