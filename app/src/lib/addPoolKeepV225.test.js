@@ -85,7 +85,9 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // now reads a per-pool status (poolStatuses, no dataStatus gate) and poolsApi.js resolves to the five pools even when
 // the service is down, so the list and the Change button always work. Pool list and status only; no stake, unlock,
 // price or earned maths changed (the switch money logic in switchFlow.js / poolSwitch.js stays frozen, see getItNowV210).
-const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js',
+// Dibs 2.1.12 (holiday touch): holiday.js (pure date windows) and holidayState.js (the display gates) are display-only,
+// off by date with no release. No deposit, stake, unlock, price or earned maths changed.
+const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js', '/holiday.js', '/holidayState.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
   '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js', '/splashTiming.js', '/badges.js',
   '/pools.js', '/poolsApi.js']

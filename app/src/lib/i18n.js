@@ -1814,8 +1814,8 @@ const en = {
   gb_legend: 'For someone special',
   // Holiday touch (2.1.12): the two photo gift banners (gb_*), the My look switch (hol_switch*) and Dib's holiday lines
   // on Home (hol_dib_*). Without a name the Dib lines drop ", {name}" (the _noname variant).
-  gb_christmas: 'Merry Christmas',
-  gb_newyear: 'Happy new year',
+  gb_christmas: 'Merry Christmas!',
+  gb_newyear: 'Happy new year!',
   hol_switch: 'Holiday touches',
   hol_switch_sub: 'A holiday hat on your avatar and snow on Home, until 6 January.',
   hol_dib_xmas: 'Happy holidays, {name}. Your savings got cosy too.',
@@ -3994,8 +3994,8 @@ const fr = {
   gb_treasurer: "Vous l'avez mérité",
   gb_legend: 'Pour quelqu’un de spécial',
   // Touche des fêtes (2.1.12).
-  gb_christmas: 'Joyeux Noël',
-  gb_newyear: 'Bonne année',
+  gb_christmas: 'Joyeux Noël !',
+  gb_newyear: 'Bonne année !',
   hol_switch: 'Touches des fêtes',
   hol_switch_sub: 'Un bonnet des fêtes sur votre avatar et de la neige sur l’Accueil, jusqu’au 6 janvier.',
   hol_dib_xmas: 'Joyeuses fêtes, {name}. Votre épargne aussi est au chaud.',
@@ -6139,8 +6139,8 @@ const es = {
   gb_treasurer: 'Te lo ganaste',
   gb_legend: 'Para alguien especial',
   // Toque festivo (2.1.12).
-  gb_christmas: 'Feliz Navidad',
-  gb_newyear: 'Feliz año nuevo',
+  gb_christmas: '¡Feliz Navidad!',
+  gb_newyear: '¡Feliz año nuevo!',
   hol_switch: 'Toques festivos',
   hol_switch_sub: 'Un gorro festivo en tu avatar y nieve en Inicio, hasta el 6 de enero.',
   hol_dib_xmas: 'Felices fiestas, {name}. Tus ahorros también están calentitos.',

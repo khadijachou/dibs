@@ -86,10 +86,14 @@ test('the new strings exist in en/fr/es with matching placeholders', () => {
     assert.ok(!DICTS[lang].hol_dib_ny_noname.includes('{name}'))
     assert.ok(!DICTS[lang].gb_christmas.includes('{'))
     assert.ok(!DICTS[lang].gb_newyear.includes('{'))
-    // No em dash and no exclamation mark in the new copy (house rules).
+    // No em dash anywhere. No exclamation mark either, EXCEPT the two holiday banner titles: Aziz decided (2026-12-25)
+    // that gb_christmas and gb_newyear are greeting-card wishes, so they take "!" (an exception to the house rule, like
+    // "Dibs!"). Those two must end with "!"; every other new key stays "!"-free.
+    const BANNER_WISH = new Set(['gb_christmas', 'gb_newyear'])
     for (const k of keys) {
       assert.ok(!DICTS[lang][k].includes('—'), `${lang}.${k} has an em dash`)
-      assert.ok(!DICTS[lang][k].includes('!'), `${lang}.${k} has an exclamation mark`)
+      if (BANNER_WISH.has(k)) assert.ok(DICTS[lang][k].endsWith('!'), `${lang}.${k} should end with "!"`)
+      else assert.ok(!DICTS[lang][k].includes('!'), `${lang}.${k} has an exclamation mark`)
     }
   }
 })
