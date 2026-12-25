@@ -52,6 +52,7 @@ export function cleanGiftMessage(raw) {
 export const GIFT_BANNERS = [
   'birthday', 'thanks', 'congrats', 'because',
   'love', 'saver', 'planner', 'gamer', 'collector', 'treasurer', 'legend',
+  'christmas', 'newyear', // Holiday touch (2.1.12): the two photo banners, so a gift can carry them.
 ]
 export function cleanGiftBanner(raw) {
   if (raw === undefined || raw === null || raw === 'none') return ''

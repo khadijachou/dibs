@@ -35,6 +35,31 @@ export const DEFAULT_AVATAR = 'nimiq'
 export const ANIMAL_KEYS = AVATARS.filter((a) => a.key !== DEFAULT_AVATAR).map((a) => a.key)
 const BY_KEY = Object.fromEntries(AVATARS.map((a) => [a.key, a]))
 
+// Holiday hat placement (2.1.12), per animal, in % of the square animal image. w = the hat width; y = where the hat's
+// brim anchor (the point 47% across and 86% down the hat PNG, which is 600 x 385) sits, with x fixed at 50%. The animal
+// image is drawn at 84% and bottom-anchored (CSS .av-hatbox) so the hat has room above it and stays inside the tile.
+// From the spec table (dibs-holiday-touch-spec-2026-12-25.md section 1); never redrawn, the hat is public/holiday/hat.png.
+export const HAT_PLACE = {
+  fox: { w: 47.8, y: 27.4 }, owl: { w: 47.8, y: 25.2 }, frog: { w: 35.1, y: 36.0 },
+  penguin: { w: 43.1, y: 28.4 }, bear: { w: 47.8, y: 29.3 }, rabbit: { w: 39.9, y: 31.3 },
+  cat: { w: 47.8, y: 30.3 }, panda: { w: 47.8, y: 31.6 }, raccoon: { w: 47.8, y: 32.2 },
+  hedgehog: { w: 44.7, y: 29.0 }, koala: { w: 47.8, y: 26.5 }, otter: { w: 41.5, y: 30.6 },
+  lion: { w: 49.4, y: 20.1 }, elephant: { w: 47.8, y: 27.1 }, hippo: { w: 43.1, y: 30.6 },
+}
+const HAT_RATIO = 385 / 600 // the hat PNG is 600 wide x 385 tall
+
+// The inline style for the hat <img>, positioned inside the 84% animal-image box (so every % is of that box): the hat is
+// w% wide; its anchor (0.47w across, 0.86 * ratio * w down) is pinned to (50%, y%). null for a key with no placement.
+export function hatStyle(key) {
+  const p = HAT_PLACE[key]
+  if (!p) return null
+  const left = 50 - 0.47 * p.w
+  const top = p.y - 0.86 * HAT_RATIO * p.w
+  return { width: `${p.w}%`, left: `${left.toFixed(3)}%`, top: `${top.toFixed(3)}%` }
+}
+// An animal that can wear the hat (every animal has a placement; 'nimiq' never does).
+export const canWearHat = (key) => Object.prototype.hasOwnProperty.call(HAT_PLACE, key)
+
 // A known avatar key ('nimiq' or one of the 15 animals).
 export const isAvatarKey = (k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(BY_KEY, k)
 // The entry for a key, falling back to Nimiq Pay for an unknown one (so a swatch always has a tile).

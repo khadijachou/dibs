@@ -30,6 +30,8 @@ import { ChunkyCard, ChunkyButton, Chip, MilestonePath, DibSays } from '../compo
 import { DibSaysMoment, useHomeMoment } from '../components/DibMoment.jsx'
 import { takePathCrossings, momentsQueued } from '../lib/dibMoments.js'
 import { takeWelcomeBack } from '../lib/welcomeBack.js'
+import { takeHolidayLine } from '../lib/holidayState.js'
+import { recapWindow } from '../lib/yearRecap.js'
 import { playTick } from '../lib/sound.js'
 
 const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
@@ -43,6 +45,7 @@ import PromoBanner, { pickSlides } from '../components/PromoBanner.jsx'
 import FriendsCard from '../components/FriendsCard.jsx'
 import { YearHomeCard } from '../components/YearEntry.jsx'
 import BrandSheet from '../components/BrandSheet.jsx'
+import HolidaySnow from '../components/HolidaySnow.jsx'
 import { useReady } from '../components/ReadyState.jsx'
 import { QuestStrip } from '../components/QuestCard.jsx'
 import { chainReleaseAt } from '../components/ReleaseClock.jsx'
@@ -80,17 +83,40 @@ function pctText(t, key, vars, pct) {
   return <>{parts[0]}<b>{pct}{m ? m[1] : '%'}</b>{m ? m[2] : afterRaw}</>
 }
 
+// Dib's holiday greeting (2.1.12): the hat mascot and the day's line, no voice. The new-year line opens the Year recap
+// when the recap window is open. layout 'side' on Home with goals, 'above' on the empty Home.
+function HolidayDibLine({ token, name, t, go, layout, size, className }) {
+  const key = token === 'xmas'
+    ? (name ? 'hol_dib_xmas' : 'hol_dib_xmas_noname')
+    : (name ? 'hol_dib_ny' : 'hol_dib_ny_noname')
+  const text = t(key, { name })
+  const art = layout === 'above'
+    ? <span className="he-dib-wrap"><Dib pose="mascot-hat" size={size} /><span className="he-dib-shadow" aria-hidden="true" /></span>
+    : <Dib pose="mascot-hat" size={size} />
+  const node = <DibSays className={className} layout={layout} size={size} text={text} art={art} />
+  const canRecap = token === 'ny' && recapWindow(new Date()).on
+  if (!canRecap) return node
+  return <button type="button" className="home-dib-holtap" aria-label={text} onClick={() => go('yearRecap')}>{node}</button>
+}
+
 function DibLine({ goal }) {
-  const { t } = useApp()
+  const { t, go } = useApp()
   const name = getName()
   const info = dibLine(goal, name)
   // The moment reaction is taken from the queue the event screens filled, for whatever goal is on the carousel (4c).
   const { moment, reduced } = useHomeMoment()
+  // Holiday line (2.1.12): on its dates it takes the welcome-back slot (the hat mascot, no voice; the new-year line opens
+  // the Year recap when available). A queued moment still wins, so it is only taken when none is queued, and it yields to
+  // a live moment below. It reverts to the normal line after 4 s, like welcome back.
+  const [holTok] = useState(() => (momentsQueued() ? null : takeHolidayLine()))
+  const [hol, setHol] = useState(() => Boolean(holTok))
+  useEffect(() => { if (!hol) return undefined; const id = setTimeout(() => setHol(false), 4000); return () => clearTimeout(id) }, [hol])
   // Welcome back (13b): the first Dib line this session when the last visit was 3+ days ago, unless a moment is queued
-  // (the moment wins). Wave pose, no voice; it returns to the normal line after 4 s.
-  const [wb, setWb] = useState(() => takeWelcomeBack() && !momentsQueued())
+  // (the moment wins) or the holiday line already owns the slot. Wave pose, no voice; it returns to the normal line after 4 s.
+  const [wb, setWb] = useState(() => !holTok && takeWelcomeBack() && !momentsQueued())
   useEffect(() => { if (!wb) return undefined; const id = setTimeout(() => setWb(false), 4000); return () => clearTimeout(id) }, [wb])
   if (!info) return null
+  if (hol && !moment) return <HolidayDibLine token={holTok} name={name} t={t} go={go} layout="side" size={64} className="home-dib home-dib-hol" />
   const brand = goalBrand(goal).name
   const showWb = wb && !moment
   let text
@@ -117,12 +143,17 @@ function hlParts(s) {
 // The empty Home's hello: Dib waving with a bubble above him (a DibSays layout="above"; the component already emits the
 // chunk-says-above class, so this is CSS only, no component change). No voice here.
 function HomeHello() {
-  const { t } = useApp()
+  const { t, go } = useApp()
   const name = getName()
+  // Holiday line (2.1.12): on its dates the empty Home opens with the hat mascot greeting, then the usual hello after 4 s.
+  const [holTok] = useState(() => (momentsQueued() ? null : takeHolidayLine()))
+  const [hol, setHol] = useState(() => Boolean(holTok))
+  useEffect(() => { if (!hol) return undefined; const id = setTimeout(() => setHol(false), 4000); return () => clearTimeout(id) }, [hol])
   // Welcome back (13b): on the empty Home, Dib's first line this session is a plain welcome back after 3+ days away,
-  // unless a moment is queued. Dib already waves here; it reverts to the usual hello after 4 s.
-  const [wb, setWb] = useState(() => takeWelcomeBack() && !momentsQueued())
+  // unless a moment is queued or the holiday line owns the slot. Dib already waves here; it reverts to the usual hello after 4 s.
+  const [wb, setWb] = useState(() => !holTok && takeWelcomeBack() && !momentsQueued())
   useEffect(() => { if (!wb) return undefined; const id = setTimeout(() => setWb(false), 4000); return () => clearTimeout(id) }, [wb])
+  if (hol) return <HolidayDibLine token={holTok} name={name} t={t} go={go} layout="above" size={170} className="home-empty-dib home-dib-hol" />
   const text = wb ? t('home_dib_back_nogoal') : hlParts(name ? t('home_empty_hi', { name }) : t('home_empty_hi_noname'))
   const art = (
     <span className="he-dib-wrap">
@@ -190,6 +221,7 @@ function Welcome() {
     <>
       <Header />
       <main className="screen home-empty">
+        <HolidaySnow />
         <HomeHello />
         <div className="he-cta">
           <ChunkyButton variant="primary" size={56} onClick={openBrand}>{t('home_empty_cta')}</ChunkyButton>
@@ -285,6 +317,7 @@ function Hub({ goals }) {
     <>
       <Header />
       <main className="screen">
+        <HolidaySnow />
         <h2 className="sr-only">{t('home_title')}</h2>
         {/* Switch pool (v1.9): the moving / ready / recovering card sits above the active goals (step 2 is offered here too). */}
         <PoolSwitchBanner address={address} />

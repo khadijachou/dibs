@@ -10,7 +10,13 @@ import { useApp } from '../App.jsx'
 const TITLES = {
   birthday: 'frd_banner_birthday', thanks: 'frd_banner_thanks', congrats: 'frd_banner_congrats', because: 'frd_banner_because',
   love: 'gb_love', saver: 'gb_saver', planner: 'gb_planner', gamer: 'gb_gamer', collector: 'gb_collector', treasurer: 'gb_treasurer', legend: 'gb_legend',
+  christmas: 'gb_christmas', newyear: 'gb_newyear',
 }
+
+// The two holiday banners (2.1.12) are photos, not drawn shapes: /banners/gb-<id>.webp (object-fit cover) with a dark
+// bottom fade and the title bottom left. A gift that already carries one shows it any time; the Send picker only offers
+// them in season (screens/Done.jsx gates on the date). Thumbs show the image only. Licensed stock; see README.
+const PHOTO = { christmas: 'gb-christmas', newyear: 'gb-newyear' }
 
 // A small hexagon (flat top) centred at (cx, cy) with radius r, as a <polygon> (fill/stroke come from the parent <g>).
 const HEXPTS = [[0.5, 0], [1, 0.25], [1, 0.75], [0.5, 1], [0, 0.75], [0, 0.25]]
@@ -218,6 +224,15 @@ export default function GiftBanner({ banner, thumb = false }) {
   const { t } = useApp()
   const uid = `gb-${useId().replace(/[^a-z0-9]/gi, '')}`
   if (!banner || banner === 'none') return null
+  if (PHOTO[banner]) {
+    return (
+      <div className={`gift-banner gb-photo gb-${banner}${thumb ? ' thumb' : ''}`}>
+        <img className="gb-photo-img" src={`/banners/${PHOTO[banner]}.webp`} alt="" aria-hidden="true" />
+        {!thumb && <span className="gb-photo-fade" aria-hidden="true" />}
+        {!thumb && <b className="gb-title">{t(TITLES[banner])}</b>}
+      </div>
+    )
+  }
   const titleKey = TITLES[banner]
   if (!titleKey) return <PlainGiftCard thumb={thumb} /> // unknown id: the plain coral card, never an error
   return (

@@ -1,6 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { letterFor, isImageDataUrl } from '../lib/friendAvatar.js'
-import { isAvatarKey, avatarEntry, animalSrc } from '../lib/avatars.js'
+import { isAvatarKey, avatarEntry, animalSrc, canWearHat, hatStyle } from '../lib/avatars.js'
+import { holidayHatOn } from '../lib/holidayState.js'
+
+// The holiday hat overlay (2.1.12): the approved hat cut from the holiday Dib, never redrawn. Drawn on the user's own
+// animal only, inside the tile, while the holiday dates are live and the switch is on.
+const HAT_SRC = '/holiday/hat.png'
 
 // A rank frame (lib/looks.js FRAMES) drawn as a ring around the avatar, never over it: the .lk-frame box is grown past
 // the avatar (CSS), and the hexagon/rect is drawn near that grown box's edge (small `base` inset), so it clears the
@@ -115,12 +120,17 @@ export function Avatar({ address, seed, size = 56, className = '', fallback = nu
 // an unknown key falls through to the identicon Avatar draws today (so the wallet face is never redrawn). A frame
 // (FrameRing, hexagon) wraps either. `choice` is the stored key (lib/avatars.js getAvatar); `address` feeds the
 // identicon for 'nimiq'.
-export function AnimalAvatar({ choice, address, size = 56, className = '', frame = null, fallback = null }) {
+// hat (2.1.12): draw the holiday hat on the user's OWN animal. Opt-in per call (default off) because AnimalAvatar also
+// draws OTHER people's animals (e.g. a board row): only the user's own avatar passes hat. 'nimiq' is never hatted.
+export function AnimalAvatar({ choice, address, size = 56, className = '', frame = null, fallback = null, hat = false }) {
   const key = isAvatarKey(choice) ? choice : 'nimiq'
   if (key === 'nimiq') return <Avatar address={address} size={size} className={className} frame={frame} fallback={fallback} />
+  const showHat = hat && canWearHat(key)
   return (
-    <span className={`avatar animal-av tile-${avatarEntry(key).tile} ${className}`} style={{ width: size, height: size }} aria-hidden="true">
-      <img className="animal-av-img" src={animalSrc(key)} alt="" />
+    <span className={`avatar animal-av tile-${avatarEntry(key).tile}${showHat ? ' animal-av-hat' : ''} ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+      {showHat
+        ? <span className="av-hatbox"><img className="animal-av-img" src={animalSrc(key)} alt="" /><img className="av-hat" src={HAT_SRC} alt="" style={hatStyle(key)} /></span>
+        : <img className="animal-av-img" src={animalSrc(key)} alt="" />}
       {frame && <FrameRing frame={frame} shape="hex" />}
     </span>
   )
@@ -129,13 +139,18 @@ export function AnimalAvatar({ choice, address, size = 56, className = '', frame
 // One avatar on its tile for the pickers (the name step row, the "Your avatar" sheet and My look): a chunky rounded
 // tile (shape 'round' for the sheet's top-block preview) showing the animal webp, or the Nimiq identicon at 82 % on the
 // track tile. Presentational only: the caller owns the button, the selection ring and the radio semantics.
+// AvatarTile only ever shows the user's own avatar (the name step, the "Your avatar" sheet, the My look pickers), so it
+// wears the hat on its own while the holiday hat is on (2.1.12), no prop to thread through the pickers. 'nimiq': never.
 export function AvatarTile({ choice, address, size = 52, shape = 'chunky', className = '' }) {
   const key = isAvatarKey(choice) ? choice : 'nimiq'
+  const showHat = key !== 'nimiq' && canWearHat(key) && holidayHatOn()
   return (
-    <span className={`av-tile av-tile-${shape} tile-${avatarEntry(key).tile} ${className}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span className={`av-tile av-tile-${shape} tile-${avatarEntry(key).tile}${showHat ? ' av-tile-hat' : ''} ${className}`} style={{ width: size, height: size }} aria-hidden="true">
       {key === 'nimiq'
         ? <Avatar address={address} size={Math.round(size * 0.82)} className="av-tile-idc" />
-        : <img className="av-tile-img" src={animalSrc(key)} alt="" />}
+        : showHat
+          ? <span className="av-hatbox"><img className="av-tile-img" src={animalSrc(key)} alt="" /><img className="av-hat" src={HAT_SRC} alt="" style={hatStyle(key)} /></span>
+          : <img className="av-tile-img" src={animalSrc(key)} alt="" />}
     </span>
   )
 }

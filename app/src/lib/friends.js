@@ -10,7 +10,8 @@ import { config, OPEN_IN_NIMIQ_PAY } from './config.js'
 import { describeError, isDemo, signMessage, readStaker, listAccountsWithBalance } from './nimiq.js'
 import { xpSummary } from './xp.js'
 import { getLook, accentChoice } from './looks.js'
-import { getAvatar } from './avatars.js'
+import { getAvatar, canWearHat } from './avatars.js'
+import { holidayHatOn } from './holidayState.js'
 import { BADGES, getBadges } from './badges.js'
 import { listGoals } from './goals.js'
 import { profileStats } from './profileStats.js'
@@ -229,9 +230,13 @@ async function gatherTotals(address) {
 // A chosen animal's share image as a data URL: a small 96 px PNG generated offline (tools/avatar-share.mjs) and served
 // from /avatars/share/<key>.png. Read it with FileReader (no canvas encoding at runtime); it already starts with
 // data:image/png;base64, so the server accepts it, and it measures a few KB, well under the 12,288-character cap.
-async function animalShareUrl(key) {
-  const res = await fetch(`/avatars/share/${key}.png`)
-  if (!res.ok) return undefined
+async function animalShareUrl(key, hat = false) {
+  // While the holiday hat is on (2.1.12), fetch the pre-rendered hatted variant (tools/avatar-share.mjs writes
+  // <key>-hat.png with the same 84% bottom-anchor geometry as the on-screen hat). If it is missing (an old build of the
+  // share PNGs), fall back to the plain one so sharing never breaks. On 7 Jan, or with the switch off, hat is false and
+  // the phone shares the plain avatar again at the next sync. Same field as today: nothing new is sent.
+  const res = await fetch(`/avatars/share/${hat ? `${key}-hat` : key}.png`)
+  if (!res.ok) return hat ? animalShareUrl(key, false) : undefined
   const blob = await res.blob()
   return await new Promise((resolve, reject) => {
     const r = new FileReader()
@@ -247,7 +252,7 @@ async function animalShareUrl(key) {
 async function gatherAvatar(walletAddress) {
   try {
     const choice = getAvatar()
-    if (choice !== 'nimiq') return await animalShareUrl(choice)
+    if (choice !== 'nimiq') return await animalShareUrl(choice, holidayHatOn() && canWearHat(choice))
     const wa = walletAddress || (await listAccountsWithBalance())[0]?.address
     if (!wa) return undefined
     const { myAvatarUrl } = await import('../components/Avatar.jsx')

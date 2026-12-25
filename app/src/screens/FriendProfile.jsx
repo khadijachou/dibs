@@ -5,6 +5,7 @@ import { useApp } from '../App.jsx'
 import { Header, Sheet, BrandLogo, Icon } from '../components/ui.jsx'
 import { ChunkyCard } from '../components/chunky.jsx'
 import { AnimalAvatar, FriendAvatar } from '../components/Avatar.jsx'
+import { holidayHatOn } from '../lib/holidayState.js'
 import { getAvatar } from '../lib/avatars.js'
 import { Medal } from '../components/Badge.jsx'
 import { ACCENT_IDS } from '../lib/accent.js'
@@ -282,7 +283,7 @@ function MyProfileView() {
       <Header onBack={back} />
       <main className="screen">
         <div className="frd-prof-head">
-          <AnimalAvatar choice={getAvatar()} address={walletAddress} size={64} frame={look.frame}
+          <AnimalAvatar choice={getAvatar()} address={walletAddress} size={64} frame={look.frame} hat={holidayHatOn()}
             fallback={st?.name ? <span className="prof-avatar" aria-hidden="true">{st.name.charAt(0).toUpperCase()}</span> : null} />
           <button type="button" className={`frd-name-edit ${accentClass(accentChoice(xp.level))}`} onClick={() => setEditName(true)}>{st?.name}<span className="frd-pencil" aria-hidden="true">✎</span></button>
           <p className="frd-sub">{t('frd_level_rank', { n: xp.level, rank: t(`rank_${xp.rank.id}`) })} · {st?.code}</p>

@@ -29,6 +29,7 @@ import GiftBanner from '../components/GiftBanner.jsx'
 import { GiftPickerSheet } from './GoalManage.jsx'
 import { useXp } from '../lib/useXp.js'
 import { LEVEL_BANNERS, isUnlocked as bannerUnlocked } from '../lib/giftBanners.js'
+import { holidayDateOn } from '../lib/holidayState.js'
 
 // Bitrefill invoice statuses, in order. Anything else shows as "waiting".
 const STEPS = ['created', 'payment_detected', 'payment_confirmed', 'complete']
@@ -475,8 +476,9 @@ export default function Done({ goalId, mode, lab = null }) {
               <span className="gift-head-hint">{t('frd_gift_banner_hint', { name: giftTag.name })}</span>
             </div>
             <div className="gift-pick" role="radiogroup" aria-label={t('frd_gift_banner_label')}>
-              {GIFT_BANNERS.map((b) => (
-                <button type="button" key={b} role="radio" aria-checked={banner === b} aria-label={t(`frd_banner_${b}`)}
+              {/* Holiday banners (2.1.12) lead the free row while in season (20 Dec-6 Jan), then drop out of the picker. */}
+              {(holidayDateOn() ? ['christmas', 'newyear', ...GIFT_BANNERS] : GIFT_BANNERS).map((b) => (
+                <button type="button" key={b} role="radio" aria-checked={banner === b} aria-label={t(b === 'christmas' || b === 'newyear' ? `gb_${b}` : `frd_banner_${b}`)}
                   className={`gift-pick-tile${banner === b ? ' on' : ''}`} disabled={sentState} onClick={() => pickBanner(b)}>
                   <GiftBanner banner={b} thumb />
                 </button>

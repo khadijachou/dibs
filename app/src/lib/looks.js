@@ -99,6 +99,13 @@ export function isDefaultLook(level = 1) {
 export const getAvatarId = () => { const v = read().avatar; return typeof v === 'string' ? v : undefined }
 export const setAvatarId = (key) => { write({ ...read(), avatar: key }); notify() }
 
+// ---- the "Holiday touches" switch (Dibs 2.1.12, dibs.look.holiday) ------------------------------------------
+// On by default (the card only shows while the dates are live, lib/holiday.js). Off removes the hat everywhere for
+// this phone, including the shared avatar, and the snow; the gift wrap and the banners read the date alone and are not
+// affected. Stored like the avatar choice, so turning it off fires the look event and every open avatar re-renders.
+export const getHolidayOn = () => read().holiday !== false
+export const setHolidayOn = (on) => { write({ ...read(), holiday: Boolean(on) }); notify() }
+
 // ---- the rank-reached sheet (dibs.look.rankSeen) ------------------------------------------------------------
 export const getRankSeen = () => read().rankSeen || null
 export const markRankSeen = (rankId) => write({ ...read(), rankSeen: rankId })

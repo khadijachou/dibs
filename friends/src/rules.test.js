@@ -62,10 +62,10 @@ test('cleanGiftMessage: refuses anything that looks like a link', () => {
   assert.equal(cleanGiftMessage('5.0 stars for you'), '5.0 stars for you')
 })
 
-test('cleanGiftBanner: one of the eleven, or empty for none/absent, null otherwise', () => {
-  const all = ['birthday', 'thanks', 'congrats', 'because', 'love', 'saver', 'planner', 'gamer', 'collector', 'treasurer', 'legend']
+test('cleanGiftBanner: one of the thirteen, or empty for none/absent, null otherwise', () => {
+  const all = ['birthday', 'thanks', 'congrats', 'because', 'love', 'saver', 'planner', 'gamer', 'collector', 'treasurer', 'legend', 'christmas', 'newyear']
   for (const ok of all) assert.equal(cleanGiftBanner(ok), ok)
-  assert.equal(all.length, 11)
+  assert.equal(all.length, 13) // 11 + the two holiday photo banners (2.1.12)
   assert.equal(cleanGiftBanner('none'), '')
   assert.equal(cleanGiftBanner(undefined), '')
   assert.equal(cleanGiftBanner(null), '')

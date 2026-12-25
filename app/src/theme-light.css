@@ -492,6 +492,8 @@ html.is-fullscreen:where([data-theme="light"]) body::before { background: linear
 :where(:root[data-theme="light"]) .rv-x { background: rgba(0, 0, 0, 0.06); color: #23212b; }
 :where(:root[data-theme="light"]) .rv-brand { background: #fff; border: 1px solid var(--line); }
 :where(:root[data-theme="light"]) .rv-sealed, :where(:root[data-theme="light"]) .rv-banner-wrap { filter: drop-shadow(0 12px 24px rgba(31, 35, 72, 0.16)); }
+/* Snow on Home (2.1.12): a soft cream flake on the light ground (cream-white reads as glare in light theme). */
+:where(:root[data-theme="light"]) .hol-snow .flake { background: #E9D9C4; opacity: 0.9; }
 :where(:root[data-theme="light"]) .gift-locked-line { background: #fff3d6; color: #8a5f00; }
 :where(:root[data-theme="light"]) .frd-thanks-line { color: #15896a; }
 :where(:root[data-theme="light"]) .gb-ok { background: rgba(21, 137, 106, 0.12); color: #137b5f; }

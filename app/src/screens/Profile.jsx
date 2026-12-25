@@ -4,6 +4,7 @@ import { Header, Icon, Sheet, useFiat } from '../components/ui.jsx'
 import { ChunkyCard, ChunkyButton, ProgressTrack } from '../components/chunky.jsx'
 import QuestCard from '../components/QuestCard.jsx'
 import { AnimalAvatar } from '../components/Avatar.jsx'
+import { holidayHatOn } from '../lib/holidayState.js'
 import { AvatarSheet } from '../components/AvatarParts.jsx'
 import { getAvatar } from '../lib/avatars.js'
 import { Medal } from '../components/Badge.jsx'
@@ -485,7 +486,7 @@ function IdentityCard({ x, name, walletAddress, look, accent, avatar, onEditAvat
       )}
       <div className="prof-id2-body">
         <button type="button" className="prof-id2-avbtn" onClick={onEditAvatar} aria-label={t('look_avatar_title')}>
-          <AnimalAvatar choice={avatar} address={walletAddress} size={92} className="prof-id2-av" frame={look.frame}
+          <AnimalAvatar choice={avatar} address={walletAddress} size={92} className="prof-id2-av" frame={look.frame} hat={holidayHatOn()}
             fallback={name ? <span className="prof-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span> : null} />
           <span className="prof-id2-pencil" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 5.5l4 4M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19z" /></svg>

@@ -11,6 +11,7 @@ import { getState as friendsState } from '../lib/friends.js'
 import { open as openBox } from '../lib/giftBox.js'
 import { playGoalDone, playClink } from '../lib/sound.js'
 import { copyText } from '../lib/clipboard.js'
+import { holidayDateOn } from '../lib/holidayState.js'
 
 // Gift reveal (v1.7.2): the full-screen overlay the RECEIVER gets for a gift a friend marked as sent (lib/reveal.js
 // picks the next one; App.jsx mounts this above Home and the nav, only with Friends on). Three states: a sealed card
@@ -22,7 +23,30 @@ const prefersReduced = () => { try { return Boolean(window.matchMedia?.('(prefer
 
 // The sealed gift card drawn in code (state 1): coral gradient, a butter ribbon across the middle, a cream hexagon with
 // a coral hexagon inside. No brand logo. Tilted by CSS (.rv-sealed).
-function SealedCard() {
+// holiday (2.1.12): while the receiving phone is in the holiday window (date only, the switch does not apply here), the
+// sealed card is holiday wrap: mint paper with cream dots, a coral ribbon cross and a butter centre hexagon. Sending,
+// encryption and opening are unchanged; only the picture while the card is closed.
+function SealedCard({ holiday = false }) {
+  if (holiday) {
+    return (
+      <div className="rv-sealed rv-sealed-hol" aria-hidden="true">
+        <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet">
+          <defs><linearGradient id="rv-seal-hol" x1="0" y1="0" x2="300" y2="190" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#15896A" /><stop offset="1" stopColor="#0E6A51" /></linearGradient></defs>
+          <rect x="6" y="6" width="288" height="178" rx="20" fill="url(#rv-seal-hol)" />
+          {/* Cream dots, kept clear of the ribbon cross and the centre. */}
+          <g fill="#FFF6EC" opacity="0.5">
+            <circle cx="40" cy="34" r="4" /><circle cx="252" cy="42" r="4" /><circle cx="60" cy="140" r="4" /><circle cx="240" cy="148" r="4" />
+            <circle cx="30" cy="96" r="3.2" /><circle cx="272" cy="96" r="3.2" /><circle cx="96" cy="26" r="3.2" /><circle cx="204" cy="26" r="3.2" /><circle cx="96" cy="164" r="3.2" /><circle cx="204" cy="164" r="3.2" />
+          </g>
+          {/* A coral ribbon cross. */}
+          <rect x="132" y="6" width="36" height="178" fill="#E8482A" />
+          <rect x="6" y="77" width="288" height="36" fill="#E8482A" />
+          {/* A butter centre hexagon over the knot. */}
+          <polygon points="150,64 173,78 173,112 150,126 127,112 127,78" fill="#FFC94D" />
+        </svg>
+      </div>
+    )
+  }
   return (
     <div className="rv-sealed" aria-hidden="true">
       <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet">
@@ -112,7 +136,7 @@ export default function GiftReveal({ gift, onClose, labRed = null }) {
       {phase === 'closed' ? (
         <div className="rv-stage">
           <span className="rv-over">{t('rv_over')}</span>
-          <SealedCard />
+          <SealedCard holiday={holidayDateOn()} />
           <h2 className="rv-title">{t('rv_title', { name })}</h2>
           {!isDirect && <p className="rv-sub">{t('rv_sub')}</p>}
           <div className="rv-acts">

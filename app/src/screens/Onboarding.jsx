@@ -5,6 +5,7 @@ import { LegalText } from '../components/LegalText.jsx'
 import { NAME_MAX, getName, setName } from '../lib/name.js'
 import { fmtPct } from '../lib/format.js'
 import { AnimalAvatar } from '../components/Avatar.jsx'
+import { holidayHatOn } from '../lib/holidayState.js'
 import { AvatarRow } from '../components/AvatarParts.jsx'
 import { setAvatar, storedAvatar, defaultAvatarFor } from '../lib/avatars.js'
 import { numbersPageUrl, setConsent } from '../lib/stats.js'
@@ -281,7 +282,7 @@ function NameStep({ onContinue }) {
       <form className="ob2-name-form" onSubmit={(e) => { e.preventDefault(); if (filled) save() }}>
         <label htmlFor="ob2-name" className="sr-only">{t('name_label')}</label>
         <div className={`ob2-field${filled ? ' filled' : ''}`}>
-          <span className="ob2-field-av" aria-hidden="true"><AnimalAvatar choice={avatar} address={walletAddress} size={34} /></span>
+          <span className="ob2-field-av" aria-hidden="true"><AnimalAvatar choice={avatar} address={walletAddress} size={34} hat={holidayHatOn()} /></span>
           <input id="ob2-name" type="text" autoComplete="given-name" autoCapitalize="words" maxLength={NAME_MAX}
             placeholder={t('name_placeholder')} value={value} onChange={(e) => setValue(e.target.value)} enterKeyHint="done" />
         </div>

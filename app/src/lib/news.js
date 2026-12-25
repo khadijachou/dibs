@@ -14,6 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.12: holiday touches (a hat for the avatar, snow on Home, two holiday gift banners). Display only, off by date.
+  // No sheet, so no pop-up: a small release gets a line in What's new, not a one-time sheet (same as the rest of 2.1.x).
+  { date: '2026-12-25', key: 'news_114', v: '2.1.12' },
   // v2.1.11: two more checked pools on a first deposit (NimiqCafe Staking, and Nimiq Marketing Pool whose 0% fee shows an
   // "it may change" note). No sheet, so no pop-up.
   { date: '2026-12-24', key: 'news_113', v: '2.1.11' },

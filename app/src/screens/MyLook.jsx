@@ -11,8 +11,9 @@ import { StyleRing } from '../components/GoalRing.jsx'
 import { LookGrid, accentClass, useLook, GiftBannerSheet } from '../components/LookParts.jsx'
 import { useXp } from '../lib/useXp.js'
 import { getName } from '../lib/name.js'
-import { setLook, resetLook, isDefaultLook, accentChoice } from '../lib/looks.js'
+import { setLook, resetLook, isDefaultLook, accentChoice, getHolidayOn, setHolidayOn } from '../lib/looks.js'
 import { syncLookQuiet } from '../lib/friends.js'
+import { holidayHatOn, holidayDateOn } from '../lib/holidayState.js'
 
 export default function MyLook() {
   const { t, address, walletAddress, back } = useApp()
@@ -30,7 +31,7 @@ export default function MyLook() {
         <h2 className="lk-h1">{t('look_title')}</h2>
 
         <ChunkyCard className="card lk-preview">
-          <AnimalAvatar choice={getAvatar()} address={walletAddress} size={88} className="lk-preview-av" frame={look.frame}
+          <AnimalAvatar choice={getAvatar()} address={walletAddress} size={88} className="lk-preview-av" frame={look.frame} hat={holidayHatOn()}
             fallback={name ? <span className="prof-avatar" aria-hidden="true">{name.charAt(0).toUpperCase()}</span> : null} />
           <div className="lk-preview-txt">
             {name && <span className={`lk-preview-name ${accentClass(accentChoice(level))}`}>{name}</span>}
@@ -46,6 +47,18 @@ export default function MyLook() {
             <small>{t('look_ring_prev')}</small>
           </span>
         </ChunkyCard>
+
+        {/* Holiday touches (2.1.12): shown only while the dates are live; the hat and the snow follow this switch. */}
+        {holidayDateOn() && (
+          <ChunkyCard className="lk-hol-card">
+            <div className="brd-sw-row2">
+              <span className="v2tile t36 mint" aria-hidden="true"><Icon name="gift" size={20} stroke={2.2} /></span>
+              <span className="frd-row-mid"><b>{t('hol_switch')}</b><small>{t('hol_switch_sub')}</small></span>
+              <button type="button" role="switch" aria-checked={getHolidayOn()} aria-label={t('hol_switch')}
+                className={`switch${getHolidayOn() ? ' on' : ''}`} onClick={() => setHolidayOn(!getHolidayOn())}><i /></button>
+            </div>
+          </ChunkyCard>
+        )}
 
         <AvatarSection address={walletAddress} />
 

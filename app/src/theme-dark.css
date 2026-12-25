@@ -2383,6 +2383,11 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .gift-banner.thumb { border-radius: 11px; }
 .gb-title { position: absolute; left: 16px; bottom: 11px; margin: 0; font-family: 'Poppins', system-ui, sans-serif; font-weight: 700; font-size: var(--fs-title); color: #FFF6EC; }
 .gb-congrats .gb-title, .gb-collector .gb-title, .gb-treasurer .gb-title { color: #23212B; }
+/* Holiday photo banners (2.1.12): a cropped stock image under the usual 7:3 card, a dark bottom fade, and the title
+   bottom left in cream with a small shadow so it reads on the photo. Thumbs (no fade, no title) show the image only. */
+.gb-photo .gb-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gb-photo .gb-photo-fade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(27, 25, 32, 0.62), rgba(27, 25, 32, 0) 55%); }
+.gb-photo .gb-title { color: #FFF6EC; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); }
 /* A received gift card at the top of the Wishlist (v1.7.1): the banner, the message, a brand row, Say thanks. */
 .gift-card { display: flex; flex-direction: column; gap: 12px; }
 .gift-card-msg { margin: 0; color: var(--cream); font-size: var(--fs-body); line-height: 1.4; }
@@ -3196,6 +3201,28 @@ html.is-fullscreen .bstamp-live { top: calc(58px + var(--fs-top)); }
 .av-tile-round { border-radius: 50%; }
 .av-tile-chunky { border-radius: 14px; }
 .av-tile .av-tile-img { display: block; width: 82%; height: 82%; object-fit: contain; filter: none; }
+
+/* Holiday hat (2.1.12): the animal image drops to 84% and bottom-anchors so the hat has room above it; the hat is an
+   overlay positioned by lib/avatars.js hatStyle (percent of this 84% box). Clipped to the tile so nothing spills out. */
+.animal-av-hat, .av-tile-hat { position: relative; overflow: hidden; }
+.av-hatbox { position: absolute; left: 8%; bottom: 0; width: 84%; height: 84%; }
+.av-hatbox > .animal-av-img, .av-hatbox > .av-tile-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: none; }
+.av-hatbox > .av-hat { position: absolute; height: auto; display: block; }
+
+/* Snow on Home (2.1.12): a layer behind the content. The layer sits at z-index 0 and every Home block is lifted to
+   z-index 1, so the flakes fall under the cards and never over text or buttons (the cards' own backgrounds cover them,
+   the flakes show in the gaps). Off with reduced motion (components/HolidaySnow.jsx also gates on it, so the nodes are
+   not even there, but the media query is a belt-and-braces guard). */
+.screen:has(> .hol-snow) { position: relative; }
+.screen:has(> .hol-snow) > *:not(.hol-snow) { position: relative; z-index: 1; }
+/* The layer covers the landing viewport (not the full scroll height), so all 16 flakes fall where they can be seen. */
+.hol-snow { position: absolute; top: 0; left: 0; right: 0; height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; }
+.hol-snow .flake { position: absolute; top: -5%; border-radius: 50%; background: #FFF6EC; opacity: 0.85; animation-name: hol-fall; animation-timing-function: linear; animation-iteration-count: infinite; will-change: top, transform; }
+@keyframes hol-fall { from { top: -5%; transform: translateX(0); } to { top: 105%; transform: translateX(var(--drift, 0)); } }
+@media (prefers-reduced-motion: reduce) { .hol-snow { display: none; } }
+
+/* The new-year Dib line opens the Year recap on tap (2.1.12): a bare button around the bubble, no button chrome. */
+.home-dib-holtap { display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; text-align: inherit; font: inherit; color: inherit; cursor: pointer; }
 
 /* The coral check badge on a selected picker tile (sheet grid and My look), like .lk-check. */
 .av-check { position: absolute; right: -8px; top: -8px; width: 24px; height: 24px; border-radius: 50%; background: #E8482A; color: #fff; font-size: var(--fs-label); line-height: 1; display: grid; place-items: center; border: 2px solid var(--card); box-shadow: 0 2px 0 #B02A10; }

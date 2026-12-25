@@ -90,5 +90,6 @@ Server env: `STATS_SALT` (required for stats; missing = `POST /api/events` answe
 ## Rules we follow
 
 - Public repo, MIT license, no secrets: credentials live in `.env` files and `server/data/`, both git-ignored.
+- `app/public/banners/gb-christmas.webp` and `app/public/banners/gb-newyear.webp` are licensed stock images (Vecteezy), used with permission in this repo and not covered by the MIT license.
 - Runs on mainnet for the submission.
 - See `SECURITY.md` for the threat model and `STATUS.md` for where we are.
