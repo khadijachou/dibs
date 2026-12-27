@@ -58,8 +58,9 @@ async function saveInvoices() {
 }
 
 // Live prices: one shop lookup per product, last good answer kept 24 h (src/prices.js). A background round refreshes
-// every catalogue product after boot and every 4 minutes; the catalogue reads that cache and never waits on the shop
-// (except once, on a cold cache at boot). Checkout still asks the shop again (fresh: true).
+// only the products that have gone stale (older than FRESH, 30 min), two at a time with a small gap, and backs off on a
+// 429; the catalogue reads that cache and never waits on the shop (except once, on a cold cache at boot). Checkout still
+// asks the shop again (fresh: true).
 const prices = createPriceBook({ getProduct, enabled: bitrefillEnabled, log: (slug, e) => console.error('price lookup failed:', slug, e.message) })
 const priceFor = async (item, opts) => priceOf(item, await prices.product(item.slug, opts))
 prices.start(() => catalog().map((i) => i.slug))

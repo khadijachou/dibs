@@ -10,14 +10,25 @@
 // background round refreshes every product every 4 minutes (under FRESH_MS) and the catalogue reads the cache only.
 // It waits for the shop once, on a cold cache at boot.
 
-export const FRESH_MS = 5 * 60_000 // a shop answer younger than this is used without asking again
+// 27 Dec: the background round refreshed every product every 4 minutes (FRESH 5 min, 4 at a time), ~1,600 shop calls an
+// hour over ~109 products. Bitrefill answered 429 hundreds of times a day, prices went stale and the catalogue fell back
+// to estimates. Now a gift card's USD price is treated as slow-moving (FRESH 30 min; checkout still asks a fresh price
+// of its own), a round only touches products that have actually gone stale, two at a time with a small gap, and a 429
+// backs the round off instead of hammering. Steady state is about 218 calls an hour.
+export const FRESH_MS = 30 * 60_000 // a shop answer younger than this is used without asking again, and a background round never re-fetches a product fresher than this
 export const MAX_AGE_MS = 24 * 3600_000 // the last good answer is used up to this age when the shop cannot be read
-export const REFRESH_MS = 4 * 60_000 // background round: every product, under FRESH_MS so the cache stays fresh
-const CONCURRENCY = 4
+export const REFRESH_MS = 4 * 60_000 // background round cadence (stays under FRESH_MS): each round only refreshes the products that have gone stale since
+const CONCURRENCY = 2 // at most two shop lookups at once, shared by checkout and the background round
+const GAP_MS = 250 // a small gap between calls inside a round, so a round trickles instead of bursting
+// 429 backoff between rounds: 1, 2, 4, 8, 16 then 30 minutes max. Reset after a round with no 429. A Retry-After on the
+// 429 (surfaced by mcp.js as err.retryAfterMs) overrides it.
+const BACKOFF_MS = [1, 2, 4, 8, 16, 30].map((m) => m * 60_000)
+const is429 = (e) => /\b429\b|rate.?limit/i.test(e?.message || '')
 
 // getProduct(slug) -> { inStock, packages: [{ value, price }] }; log(slug, err) on a failed lookup.
-// timers: injected in tests (fake clock); setInterval's handle is unref'd so it never keeps the process alive.
-export function createPriceBook({ getProduct, enabled = () => true, now = () => Date.now(), log = () => {}, timers = globalThis }) {
+// timers: injected in tests (fake clock); the scheduling timer's handle is unref'd so it never keeps the process alive.
+// pace: the small gap between calls inside a round (injected as a no-op in tests).
+export function createPriceBook({ getProduct, enabled = () => true, now = () => Date.now(), log = () => {}, timers = globalThis, pace = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const cache = new Map() // slug -> { product, at }
   const inflight = new Map() // slug -> Promise<{ product, at }>
   let running = 0
@@ -57,48 +68,75 @@ export function createPriceBook({ getProduct, enabled = () => true, now = () => 
   // Health reports the age of this so the uptime monitor can see prices going stale.
   const lastRefreshAt = () => { let m = null; for (const { at } of cache.values()) if (m === null || at > m) m = at; return m }
 
-  // One background round: every product once, through the same lookup (4 at a time, shared with checkout).
-  // Never two rounds at once: a call during a round gets that round. A failure keeps the last good answer; a 429
-  // stops the round (no more calls until the next one). One log line per round.
+  // One background round: the stale products only, through the same lookup (two at a time with a small gap, shared with
+  // checkout). Never two rounds at once: a call during a round gets that round. A failure keeps the last good answer; a
+  // 429 stops the round (no more calls until the next one) and is reported so the caller can back off. One log line per
+  // round. Returns { rateLimited, retryAfterMs, refreshed, failed }.
   let round = null
   function refresh(slugs) {
-    if (!enabled()) return Promise.resolve()
+    if (!enabled()) return Promise.resolve({ rateLimited: false, retryAfterMs: null, refreshed: 0, failed: 0 })
     if (round) return round
-    // Stalest first: never fetched, then the oldest answer (12 Nov: a 429 stopped every round at the same place, so
-    // the products at the end of the catalogue were rarely refreshed). A stopped round resumes there next time,
-    // with no cursor to store. Ties keep the catalogue order (stable sort).
+    // Only the products that have gone stale: never fetched, or older than FRESH. Stalest first: never fetched, then the
+    // oldest answer (12 Nov: a 429 stopped every round at the same place, so the products at the end of the catalogue
+    // were rarely refreshed). A stopped round resumes there next time, with no cursor to store. Ties keep the catalogue
+    // order (stable sort). A product fresher than FRESH is never re-fetched.
     const age = (slug) => cache.get(slug)?.at ?? -Infinity
-    const list = [...new Set(slugs)].sort((a, b) => age(a) - age(b))
+    const due = (slug) => { const hit = cache.get(slug); return !hit || now() - hit.at >= FRESH_MS }
+    const list = [...new Set(slugs)].filter(due).sort((a, b) => age(a) - age(b))
     let next = 0
     let failed = 0
+    let refreshed = 0
     let first = null
     let stopped = false
+    let retryAfterMs = null
     const worker = async () => {
       while (!stopped && next < list.length) {
         const slug = list[next++]
-        try { await lookup(slug) } catch (e) {
+        try { await lookup(slug); refreshed++ } catch (e) {
           failed++
           first ??= e
-          if (/\b429\b|rate.?limit/i.test(e?.message || '')) stopped = true
+          if (is429(e)) { stopped = true; if (e.retryAfterMs) retryAfterMs = Math.max(retryAfterMs ?? 0, e.retryAfterMs) }
         }
+        if (!stopped && next < list.length) await pace(GAP_MS) // trickle: a small gap before the next call
       }
     }
     round = Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length) }, worker))
-      .then(() => { if (failed) log('refresh', new Error(`${failed} of ${list.length} product(s) not refreshed${stopped ? ' (rate limited, round stopped)' : ''}: ${first?.message || first}`)) })
+      .then(() => {
+        if (failed) log('refresh', new Error(`${failed} of ${list.length} product(s) not refreshed${stopped ? ' (rate limited, round stopped)' : ''}: ${first?.message || first}`))
+        return { rateLimited: stopped, retryAfterMs, refreshed, failed }
+      })
       .finally(() => { round = null })
     return round
   }
 
-  // After boot and then every REFRESH_MS. Nothing when the shop is not configured.
+  // A round at boot, then a self-scheduling timer: a clean round schedules the next at REFRESH_MS and clears the
+  // backoff; a round stopped by a 429 schedules it after Retry-After (if the shop gave one) or the growing backoff.
+  // Nothing when the shop is not configured.
   let boot = null
   let timer = null
-  function start(slugs) {
-    if (!enabled() || timer) return
-    boot = refresh(slugs())
-    timer = timers.setInterval(() => { refresh(slugs()) }, REFRESH_MS)
+  let active = false
+  let backoffStep = 0
+  async function cycle(slugs) {
+    if (!active) return
+    const res = await refresh(slugs())
+    if (!active) return
+    let delay
+    if (res.rateLimited) {
+      delay = res.retryAfterMs ?? BACKOFF_MS[Math.min(backoffStep, BACKOFF_MS.length - 1)]
+      backoffStep++
+    } else {
+      delay = REFRESH_MS
+      backoffStep = 0
+    }
+    timer = timers.setTimeout(() => cycle(slugs), delay)
     timer?.unref?.()
   }
-  const stop = () => { if (timer) timers.clearInterval(timer); timer = null }
+  function start(slugs) {
+    if (!enabled() || active) return
+    active = true
+    boot = cycle(slugs) // the boot round, which then schedules the next
+  }
+  const stop = () => { active = false; if (timer) timers.clearTimeout(timer); timer = null }
   // Resolves at once, except while the first round runs on a cold cache (the catalogue waits for it, once).
   const warm = () => boot || Promise.resolve()
 

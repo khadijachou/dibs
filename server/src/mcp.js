@@ -49,7 +49,14 @@ export async function callTool(name, args) {
     body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method: 'tools/call', params: { name, arguments: args } }),
   })
   const raw = await r.text()
-  if (r.status === 429) bumpOrders({ bitrefill_429: 1 }) // exact daily counter; any Bitrefill call that is rate limited
+  if (r.status === 429) {
+    bumpOrders({ bitrefill_429: 1 }) // exact daily counter; any Bitrefill call that is rate limited
+    // Same message as before (callers match /429/), plus Retry-After so the price book can wait exactly that long.
+    const err = new Error(`Bitrefill MCP HTTP 429: ${raw.slice(0, 200)}`)
+    const ms = retryAfterMs(r.headers.get('retry-after'))
+    if (ms != null) err.retryAfterMs = ms
+    throw err
+  }
   if (r.status === 401) { token = null; throw new Error('Bitrefill rejected the token') }
   if (!r.ok) throw new Error(`Bitrefill MCP HTTP ${r.status}: ${raw.slice(0, 200)}`)
   const msg = parseRpc(raw)
@@ -57,6 +64,15 @@ export async function callTool(name, args) {
   const text = msg.result?.content?.find((c) => c.type === 'text')?.text ?? ''
   if (msg.result?.isError) throw new Error(text.slice(0, 300) || 'Bitrefill tool error')
   return text
+}
+
+// A Retry-After header is seconds (a number) or an HTTP date. Returns ms to wait from now, or null if absent/unparseable.
+export function retryAfterMs(h) {
+  if (!h) return null
+  const secs = Number(h)
+  if (Number.isFinite(secs)) return Math.max(0, Math.round(secs * 1000))
+  const when = Date.parse(h)
+  return Number.isFinite(when) ? Math.max(0, when - Date.now()) : null
 }
 
 function parseRpc(raw) {
