@@ -15,6 +15,8 @@ import { listGoals } from '../lib/goals.js'
 import { covers, countedInWallet, needsWarning } from '../lib/instant.js'
 import { useCatalogReady } from '../lib/useCatalog.js'
 import { OCCASIONS } from '../lib/occasions.js'
+import { NotifyRow } from './NotifyRow.jsx'
+import { productKey } from '../lib/watch.js'
 
 // A white lightning bolt for the Get it now button (decorative; the button text carries the words).
 const BoltGlyph = ({ size = 14 }) => (
@@ -53,14 +55,16 @@ function GetItNowWarning({ goalName, nim, lang, t, onKeep, onUse }) {
 // show the code.
 // pref: Your accounts' version step (card face, Region card; no values, no delivery line, as before). onSave(versionKey)
 // saves it; onRemove (a brand already saved) removes it.
-export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove, changeGoal = null, occasion = null, onInstant = null }) {
+export default function BrandSheet({ brand, onClose, onPick, pref = false, onSave, onRemove, changeGoal = null, occasion = null, onInstant = null, initialRegion = null }) {
   const { t, lang, toast, prices, balance, address } = useApp()
   const { loaded } = useCatalogReady() // Get it now needs the real catalogue item; hide it until the catalogue lands
   const regions = brand.regions || []
   // The version the sheet opens on: today's logic (saved account, then currency, then USA), except in a Change card
   // flow (changeGoal set), where it opens on the goal's own card version so, say, an Amazon UK goal never opens on
   // Amazon USA. A chip still lets the user switch, exactly as before.
-  const [regionKey, setRegionKey] = useState(() => startVersion({ brand, versions: regions, goal: changeGoal, accounts: readPrefs(), currency: getCurrency() }))
+  // initialRegion (a Back in stock banner tap opens the sheet on that region): used when it is one of the brand's
+  // regions, else today's logic (saved account, then currency, then USA).
+  const [regionKey, setRegionKey] = useState(() => (initialRegion && regions.some((r) => r.key === initialRegion) ? initialRegion : startVersion({ brand, versions: regions, goal: changeGoal, accounts: readPrefs(), currency: getCurrency() })))
   const [valueId, setValueId] = useState(null) // null = the first value of the region
   const [missing, setMissing] = useState(false)
   // v2.1 "Get it now": for a gift/birthday occasion, "When is it?" is asked here (the date picker starts tomorrow).
@@ -69,6 +73,9 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
   const [warn, setWarn] = useState(null) // { goalName, nim } while the "counts toward a goal" sheet is open
   const saved = getPref(brand.key)
   const version = brandRegion(brand, regionKey)
+  // This region is sold out at the shop (every value out of stock): values greyed and unpickable, Call dibs disabled,
+  // Get it now hidden, a Notify row offered. Picking an in-stock region makes everything normal again.
+  const so = Boolean(version?.soldOut)
   const items = version?.items || brand.items || []
   const picked = items.find((it) => it.id === valueId) || items[0] || null
   const pickRegion = (key) => { setRegionKey(key); setValueId(null) }
@@ -88,7 +95,7 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
   // Re-evaluated every render, so a value or region chip updates it. Never in preferences mode or without an instant
   // route (onInstant). The occasion row shows only for a gift or birthday, and only when covered.
   const pickedNim = picked && prices ? valueNim(picked, prices.nimUsd) : null
-  const canInstant = loaded && !pref && Boolean(onInstant) && covers(balance, pickedNim)
+  const canInstant = loaded && !pref && Boolean(onInstant) && !so && covers(balance, pickedNim)
   const occInstant = canInstant && (occasion === 'gift' || occasion === 'birthday') && OCCASIONS.includes(occasion)
   const today = occInstant && when === 'today'
   const valueLabel = picked ? detailText(t, picked, { short: true }) : ''
@@ -164,19 +171,24 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
               const on = it.id === picked?.id
               const label = detailText(t, it, { short: true })
               return (
-                <button type="button" key={it.id} className={`bs2-choice${on ? ' on' : ''}${label.length > 7 ? ' long' : ''}`} aria-pressed={on} onClick={() => setValueId(it.id)}>
+                <button type="button" key={it.id} className={`bs2-choice${on && !so ? ' on' : ''}${so ? ' so' : ''}${label.length > 7 ? ' long' : ''}`} aria-pressed={on && !so} disabled={so} onClick={() => setValueId(it.id)}>
                   <b>{label}</b>
                   {nim != null && <small>{t('bs_nim', { nim: fmtNim(nim, lang) })}</small>}
                 </button>
               )
             })}
           </div>
-          {estimated && (
+          {so && <p className="so-line">{t('so_line')}</p>}
+          {!so && estimated && (
             <button type="button" className="bs-est" onClick={() => toast(t('price_checkout_info'))}>
               <i aria-hidden="true">i</i>{t('price_chip')}
             </button>
           )}
         </ChunkyCard>
+      )}
+      {/* Notify me when it's back: toggles the phone-only watch list (lib/watch.js). Above the delivery line. */}
+      {!pref && so && version && (
+        <NotifyRow product={productKey(brand.key, version.key)} label={`${brand.name} (${t(`region_${version.key}`)})`} />
       )}
       {!pref && brand.delivers && (
         <p className="bs-how">
@@ -227,8 +239,8 @@ export default function BrandSheet({ brand, onClose, onPick, pref = false, onSav
       ) : (
       <div className="bs-acts">
         {onPick && (
-          <ChunkyButton size={64} className="bs2-cta" onClick={() => onPick(version?.key || null, picked?.id || null)}>
-            {t('cat_cta', { brand: brand.name })}{picked && <small>{t('bs_cta_sub', { value: detailText(t, picked, { short: true }) })}</small>}
+          <ChunkyButton size={64} className="bs2-cta" disabled={so} onClick={() => onPick(version?.key || null, picked?.id || null)}>
+            {t('cat_cta', { brand: brand.name })}{picked && !so && <small>{t('bs_cta_sub', { value: detailText(t, picked, { short: true }) })}</small>}
           </ChunkyButton>
         )}
         <ChunkyButton variant="secondary" onClick={onClose}>{t('ob_close')}</ChunkyButton>

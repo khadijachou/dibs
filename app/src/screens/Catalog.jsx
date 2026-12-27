@@ -97,7 +97,7 @@ export function BrandChips({ brands, chip, onChip }) {
 export function GiftTile({ brand, big = false, style, onOpen, hearted = false, onHeart }) {
   const { t } = useApp()
   return (
-    <div className={`gtile-wrap${big ? ' big' : ''}`} style={style}>
+    <div className={`gtile-wrap${big ? ' big' : ''}${brand.soldOut ? ' so' : ''}`} style={style}>
       <button type="button" className={`gtile${big ? ' big' : ''}`} aria-haspopup="dialog"
         style={{ background: brandGrad(brand.key), '--tile-edge': brandEdge(brand.key) }} onClick={() => onOpen(brand)}>
         <i className="gift-sheen" aria-hidden="true" />
@@ -107,7 +107,8 @@ export function GiftTile({ brand, big = false, style, onOpen, hearted = false, o
         </span>
         <span className="gtile-bot">
           <b>{brand.name}</b>
-          <span>{fromText(t, brand)}</span>
+          {/* Sold out for now: the price line becomes a small dark pill; the tile greys (so.css). */}
+          {brand.soldOut ? <span className="so-tag">{t('so_tag')}</span> : <span>{fromText(t, brand)}</span>}
         </span>
       </button>
       {onHeart && (
@@ -177,7 +178,7 @@ function catDibText(sub, lang) {
 // A tile opens the brand sheet; its button starts the goal on Plan, on the value picked on the sheet (v1.1.8).
 // moveFrom: opened from Move > "A new goal"; passed on to Plan and then to the new goal.
 // changeFor: a goal id whose card is no longer available (components/CardIssue.jsx); Plan then swaps that goal's card.
-export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null, occasion = null, openBrand = null }) {
+export default function Catalog({ moveFrom = null, changeFor = null, chip: initialChip = null, occasion = null, openBrand = null, openRegion = null }) {
   const { t, go, back, canGoBack, address } = useApp()
   const reduced = useReducedMotion()
   const { loaded } = useCatalogReady() // 2.1.3: the catalogue loads after Home; show a loading state, not the fallback
@@ -206,7 +207,8 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
   // and every other view keep their usual order (lib/obCats.js).
   const filtered = filterBrands(brands, { q, chip })
   const shown = chip === 'all' ? orderByPicks(filtered, readObCats()) : filtered
-  const popular = POPULAR.map((k) => brands.find((b) => b.key === k)).filter(Boolean)
+  // Popular row leaves sold-out brands out (they would push in-stock ones away); they still show in the grid and search.
+  const popular = POPULAR.map((k) => brands.find((b) => b.key === k && !b.soldOut)).filter(Boolean)
   // Wishlist hearts: toggle locally, and only push to the Friends server when Wishlist is shared (friends/everyone).
   const wished = useWishlist()
   const onHeart = (brand) => {
@@ -306,7 +308,7 @@ export default function Catalog({ moveFrom = null, changeFor = null, chip: initi
           </p>
         </ChunkyCard>
       </main>
-      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} changeGoal={changeGoal} occasion={!changeFor && !moveFrom ? occ : null} onInstant={!changeFor && !moveFrom ? instant : null} />}
+      {sheetBrand && <BrandSheet brand={sheetBrand} onClose={() => setOpen(null)} onPick={pick} changeGoal={changeGoal} occasion={!changeFor && !moveFrom ? occ : null} onInstant={!changeFor && !moveFrom ? instant : null} initialRegion={sheetBrand.key === openBrand ? openRegion : null} />}
     </>
   )
 }

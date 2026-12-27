@@ -394,6 +394,18 @@ export const SOUNDS = {
   tickLow(ctx, out, t0) {
     return note(ctx, out, t0, { f: 1300, f1: 650, glide: 0.07, type: 'triangle', peak: 0.11, attack: 0.003, decay: 0.09 })
   },
+  // "Back in stock" banner (components/NotifyRow.jsx BackInStock): a soft two-note rising chime, C6 then E6, each with a
+  // quiet triangle octave. Gentler than the badge ting (A6/E7) so the two read apart. About 0.5 s.
+  backInStock(ctx, out, t0) {
+    let end = t0
+    ;[1046.5, 1318.5].forEach((f, i) => {
+      const at = t0 + i * 0.1
+      end = Math.max(end,
+        note(ctx, out, at, { f, peak: 0.09, attack: 0.008, decay: 0.38 }),
+        note(ctx, out, at, { f: f * 2, type: 'triangle', peak: 0.018, attack: 0.008, decay: 0.26 }))
+    })
+    return end
+  },
 }
 
 function playIfUnlocked(build) {
@@ -414,6 +426,9 @@ export const playClink = () => playIfUnlocked(SOUNDS.clink)
 export const playMilestone = () => playIfUnlocked(SOUNDS.milestone)
 export const playGoalDone = () => playIfUnlocked(SOUNDS.goalDone)
 export const playTing = () => playIfUnlocked(SOUNDS.ting)
+// The "Back in stock" banner (not started by a tap, like the badge band): plays only when an earlier tap unlocked
+// audio, and stays silent when dibs.sound === 'off'.
+export const playBackInStock = () => playIfUnlocked(SOUNDS.backInStock)
 // Onboarding tiles: select plays the high tick, unselect the lower one. Like every small sound they only play when a
 // tap in this session already unlocked audio (tapping the tile is that tap), and stay silent when dibs.sound is 'off'.
 export const playTick = (low = false) => playIfUnlocked(low ? SOUNDS.tickLow : SOUNDS.tick)

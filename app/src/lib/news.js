@@ -14,6 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.13: Sold out for now + Notify me (sold-out cards show greyed as "Sold out for now" and can be watched; the app
+  // tells you here when they are back). Display only, a sold-out card is never buyable. No sheet, so no pop-up.
+  { date: '2026-12-27', key: 'news_115', v: '2.1.13' },
   // v2.1.12: holiday touches (a hat for the avatar, snow on Home, two holiday gift banners). Display only, off by date.
   // No sheet, so no pop-up: a small release gets a line in What's new, not a one-time sheet (same as the rest of 2.1.x).
   { date: '2026-12-25', key: 'news_114', v: '2.1.12' },

@@ -4,7 +4,9 @@ import { itemLabel } from '../lib/itemName.js'
 import { BrandLogo, Header, Icon, Notice, useFiat } from '../components/ui.jsx'
 import { ChunkyButton, ChunkyCard, DibSays } from '../components/chunky.jsx'
 import { Dib } from '../components/Dib.jsx'
-import { brandOf, brandRegion, catalogBrands } from '../lib/brands.js'
+import { brandOf, brandRegion, catalogBrands, itemSoldOut } from '../lib/brands.js'
+import { NotifyRow } from '../components/NotifyRow.jsx'
+import { productKey } from '../lib/watch.js'
 import { findItem } from '../lib/catalog.js'
 import { useCatalogReady } from '../lib/useCatalog.js'
 import { cardTakenBy, createGoal, getGoal, listGoals, openGoalFor, savedNim, updateGoal } from '../lib/goals.js'
@@ -171,6 +173,10 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   }
 
   const estimated = item.live === false
+  // A sold-out card is never savable as a new goal, and never a Change-card target (spec section 0). Create / Switch
+  // stay disabled and a sold-out notice with Notify me shows. Reached only on a restored route or a preset landing on a
+  // value that went out of stock; the brand sheet already blocks Call dibs for a sold-out region.
+  const soldOut = itemSoldOut(item)
   const targetNim = usdToNim(targetUsdOf(item), prices.nimUsd)
   // The effective days: a holidays preset uses the days to the holidays date, a birthday preset the days to the picked
   // date (null until one is chosen), gift/none the pills. deadline, weeks and weekly come from it exactly as for the
@@ -193,6 +199,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   const regionKey = item.region || version?.key || null
 
   const switchCard = () => {
+    if (soldOut) return // a sold-out card is never a Change-card target
     const g = getGoal(address, changing.id)
     if (!g || payLockedFor(g.id) || cardTakenBy(listGoals(address), item.id, g.id)) return
     updateGoal(address, g.id, cardChangePatch(g, { item, targetNim, brand: b, nimUsd: prices.nimUsd }))
@@ -213,6 +220,7 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
   }
 
   const create = () => {
+    if (soldOut) return // a sold-out card is never savable as a new goal (the button is already disabled)
     // v1.11.2: never create a birthday goal without a valid date (days >= 1). The button is already disabled while
     // needDate is true; this is the belt-and-braces guard right before any goal is made.
     if (usePreset && occ === 'birthday' && !(Number(effDays) >= 1)) return
@@ -269,6 +277,12 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
           </div>
         </div>
         {!changing && giftFor && !giftErr && <p className="plan-gift-line">{t('frd_gift_for_line', { name: giftFor.name })}</p>}
+        {soldOut && (
+          <>
+            <Notice tone="info" title={t('so_tag')} sub={t('so_line')} />
+            {key && regionKey && <NotifyRow product={productKey(key, regionKey)} label={`${b?.name || itemLabel(t, item)} (${t(`region_${regionKey}`)})`} compact />}
+          </>
+        )}
         <div className="plan-meta">
           <div><span>{t('about_region')}</span><b>{regionKey ? t(`region_${regionKey}`) : '-'}</b></div>
           <div><span>{t('about_delivered')}</span><b>{b?.delivers ? t(`delivers_${b.delivers}`) : '-'}</b></div>
@@ -363,8 +377,8 @@ export default function Plan({ brandKey, region = null, itemId, moveFrom = null,
       {/* Dibs 2.0 part 16: the fixed bottom bar, reusing the Goal details bar (so the toast lifts above it the same way). */}
       <div className="gd-bar">
         {changing
-          ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn cap" disabled={Boolean(taken)} onClick={switchCard}><span>{t('change_cta')}</span><small>{t('change_cta_sub')}</small></ChunkyButton>
-          : <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={claiming || giftErr === 'taken' || needDate} onClick={create}>{claiming ? t('splash_loading') : t('plan_create')}</ChunkyButton>}
+          ? <ChunkyButton variant="primary" size={56} className="gd-bar-btn cap" disabled={Boolean(taken) || soldOut} onClick={switchCard}><span>{t('change_cta')}</span><small>{t('change_cta_sub')}</small></ChunkyButton>
+          : <ChunkyButton variant="primary" size={56} className="gd-bar-btn" disabled={claiming || giftErr === 'taken' || needDate || soldOut} onClick={create}>{claiming ? t('splash_loading') : t('plan_create')}</ChunkyButton>}
       </div>
     </>
   )

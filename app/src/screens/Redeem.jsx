@@ -6,8 +6,10 @@ import { ChunkyButton, ChunkyCard } from '../components/chunky.jsx'
 import { classify, lastLogText } from '../lib/errors.js'
 import { getGoal, savedNim, updateGoal, createInstant, dropInstant, payLockFor } from '../lib/goals.js'
 import { goalVersion } from '../lib/version.js'
-import { worksLine, catalogBrands } from '../lib/brands.js'
-import { findItem, refreshCatalog } from '../lib/catalog.js'
+import { worksLine, catalogBrands, itemSoldOut } from '../lib/brands.js'
+import { findItem, refreshCatalog, catalogFromServer } from '../lib/catalog.js'
+import { NotifyRow } from '../components/NotifyRow.jsx'
+import { productKey } from '../lib/watch.js'
 import { useCatalogReady } from '../lib/useCatalog.js'
 import { goalCardIssue } from '../lib/availability.js'
 import { CardIssue } from '../components/CardIssue.jsx'
@@ -176,7 +178,13 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
 
   // Card no longer available (catalogue check at launch, or the shop's answer at checkout): the same message and
   // choices as on the goal, instead of a generic error. Never while a payment outcome is unknown or an invoice exists.
-  const unavailable = !unknown && !order && (refused || !item || Boolean(goalCardIssue(goal)))
+  // soldOut also catches an instant buy (no saving goal, so goalCardIssue is null) whose card went out of stock: a
+  // sold-out card is never buyable, so the Pay bar is hidden before any order is requested.
+  const soldOut = catalogFromServer() && itemSoldOut(item)
+  const unavailable = !unknown && !order && (refused || !item || soldOut || Boolean(goalCardIssue(goal)))
+  // The phone-only watch list key for this card (the 409 Notify row); null for an old goal with no brand key.
+  const soProduct = goal?.brandKey ? productKey(goal.brandKey, goal.region) : null
+  const soLabel = goal ? `${goal.brandName || ''}${goal.region ? ` (${t(`region_${goal.region}`)})` : ''}` : ''
 
   const getInvoice = async () => {
     setError(null)
@@ -377,6 +385,8 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
           <Notice tone="info" title={t('err_GENERIC_title')} sub={t('err_GENERIC_sub')} safe={t('safe_nothingSent')}
             actions={[{ label: t('err_GENERIC_action2'), onClick: () => { navigator.clipboard?.writeText(lastLogText()); toast(t('err_copied')) } }]} />
         ) : null}
+        {/* Sold out at checkout (409): the same Notify row as the sheet, off by default, under the notice. */}
+        {problem === 'SHOP_OUT_OF_STOCK' && soProduct && <NotifyRow product={soProduct} label={soLabel} compact />}
         {!unknown && !problem && <ErrorBox error={error} />}
 
         {/* API: the two trust notes, above the button. Manual mode keeps its own refund line and summary. */}

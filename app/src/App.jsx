@@ -16,7 +16,8 @@ import { getGoal, listGoals, progress, tidyInstant } from './lib/goals.js'
 import { moveGoalsOnce } from './lib/goalsMove.js'
 import { initBurst, levelBandToAnnounce } from './lib/seen.js'
 import { markNewsSeen } from './lib/newsSeen.js'
-import { catalogFromServer, loadCatalog } from './lib/catalog.js'
+import { catalogFromServer, loadCatalog, subscribeCatalog } from './lib/catalog.js'
+import { bannerTarget, collectBackInStock } from './lib/watch.js'
 import { warmServer } from './lib/api.js'
 import { startupMark } from './lib/startup.js'
 import { migratePrefs, prunePrefs } from './lib/prefs.js'
@@ -69,6 +70,7 @@ import RewardMoment from './components/RewardMoment.jsx'
 import { enqueueMoment } from './lib/dibMoments.js'
 import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
+import { BackInStock } from './components/NotifyRow.jsx'
 import { check as checkBadges, getBadges } from './lib/badges.js'
 import { getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
@@ -258,6 +260,17 @@ export default function App() {
   // Badges (lib/badges.js): checked on the phone when the app is ready, after each route change, after refreshBalance
   // and when the goal ledger changes. New ones queue for the stamp (components/BadgeStamp.jsx), one at a time.
   const [stamps, setStamps] = useState([])
+  // Sold out for now: a watched product the catalogue now reports in stock raises the "Back in stock" banner, queued
+  // after the badge stamp. Checked whenever the catalogue loads (app open) or is refreshed (the Catalog retry flips
+  // fromServer and notifies). The diff and the watch list live on the phone (lib/watch.js); nothing leaves the device.
+  const [backBanner, setBackBanner] = useState(null)
+  useEffect(() => {
+    const check = () => {
+      try { if (catalogFromServer()) { const back = collectBackInStock(catalogBrands()); if (back.length) setBackBanner((cur) => cur || back) } } catch { /* display only */ }
+    }
+    check()
+    return subscribeCatalog(check)
+  }, [])
   const addressRef = useRef(null)
   addressRef.current = address
   const earnedCache = useRef({ address: null, at: 0, value: null })
@@ -791,6 +804,17 @@ export default function App() {
         <div className={`app${tabs ? ' with-tabs' : ''}${refreshing ? ' refreshing' : ''}`}><Screen {...route.params} />{tabs && <TabBar current={route.name} />}<BadgeStamp id={stamps[0] || null} isBlocked={isBlocked} onDone={endStamp} />{toastText && <div className="toast" role="status" onClick={closeToast}><i aria-hidden="true">i</i><span className="toast-tx">{toastText}</span><button type="button" className="toast-x" aria-label={t('ob_close')} onClick={closeToast}><Icon name="close" size={20} stroke={2} /></button></div>}</div>
       )}
       <RestakeWatcher />
+      {/* Back in stock banner (sold out + Notify me): a tap opens the goal if one watches it, else the brand sheet on
+          that region; several at once open the catalogue. Never during onboarding or the Lab. */}
+      {backBanner && !isLab && !intro && (
+        <BackInStock items={backBanner}
+          onTap={() => {
+            const { route, params } = bannerTarget(backBanner)
+            setBackBanner(null)
+            go(route, params)
+          }}
+          onClose={() => setBackBanner(null)} />
+      )}
       {backSheet && !isLab && <ProfileBackSheet onClose={() => setBackSheet(false)} />}
       {revealGift && !isLab && <GiftReveal gift={revealGift} onClose={closeReveal} />}
       {rankSheet && !isLab && <RankSheet level={rankSheet.level} rank={rankSheet.rank} onChoose={() => { closeRank(); go('myLook') }} onClose={closeRank} />}

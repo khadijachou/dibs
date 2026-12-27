@@ -1,0 +1,36 @@
+/* Sold out for now + Notify me (display only; a sold-out card is never buyable). Catalogue tile, brand sheet, goal
+   notice, checkout 409 Notify row, and the "Back in stock" banner. */
+
+/* Catalogue tile: greyed, with a small dark "Sold out for now" pill in place of the price line. */
+.gtile-wrap.so .gtile { filter: grayscale(0.85) brightness(0.8); }
+.so-tag { display: inline-block; margin-top: 2px; padding: 3px 8px; border-radius: 999px; background: rgba(27, 25, 32, .78); color: #FFF6EC; font: 700 11.5px/1.2 var(--font-body); }
+
+/* Brand sheet: greyed value chips, the muted "sold out" line, and the Notify row. */
+.bs2-choice.so { opacity: .45; cursor: default; }
+.so-line { margin: 10px 2px 0; font: 500 13.5px/1.4 var(--font-body); color: var(--muted); }
+
+.so-notify { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 12px 0; border-radius: 18px; }
+.so-notify.compact { margin: 10px 0 14px; }
+.so-bell { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; background: rgba(43, 196, 143, .15); color: #2BC48F; }
+:root[data-theme="light"] .so-bell { background: #E3F4EE; color: #15896A; }
+.so-notify.on .so-bell { background: #15896A; color: #fff; }
+.so-notify-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.so-notify-tx b { font: 600 15px/1.25 var(--font-display); color: var(--cream); }
+.so-notify-tx small { font: 500 12.5px/1.35 var(--font-body); color: var(--muted); }
+
+/* Goal notice (CardIssue, 'out'): the mint watch line with Stop / Notify me. */
+.so-watch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border-radius: 12px; background: rgba(43, 196, 143, .12); font: 500 12.5px/1.35 var(--font-body); color: var(--cream); }
+:root[data-theme="light"] .so-watch { background: #E3F4EE; color: #23212B; }
+.so-watch-ic { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: #15896A; color: #fff; flex: none; }
+.so-watch > span:nth-child(2) { flex: 1; min-width: 60%; }
+.so-stop { background: none; border: 0; color: var(--muted); font: 600 12.5px/1 var(--font-body); text-decoration: underline; cursor: pointer; padding: 4px; }
+
+/* Back in stock banner: fixed at the top, mint, white text, a white logo tile, butter caps label. */
+.so-back { position: fixed; z-index: 60; top: calc(10px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: #15896A; color: #fff; box-shadow: 0 5px 0 #0e6a51, 0 14px 30px rgba(0, 0, 0, .3); cursor: pointer; }
+.so-back-logo { width: 44px; height: 44px; border-radius: 12px; background: #fff; display: grid; place-items: center; flex: none; color: #15896A; overflow: hidden; }
+.so-back-logo img { width: 34px; height: 34px; object-fit: contain; }
+.so-back-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.so-back-tx small { font: 700 11px/1.2 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: #FFC94D; }
+.so-back-tx b { font: 700 16px/1.25 var(--font-display); }
+.so-back-tx em { font: 500 12.5px/1.3 var(--font-body); font-style: normal; opacity: .85; }
+.so-back-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; flex: none; cursor: pointer; }

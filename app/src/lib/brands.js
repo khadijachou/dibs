@@ -196,10 +196,12 @@ export const brandRegion = (brand, key) => brand?.regions?.find((r) => r.key ===
 //   items:   the default version's items, so screens that show one list (tiles, Home) keep working
 export function catalogBrands(all = getCatalog()) {
   const map = new Map()
-  for (const item of all) {
-    // Hidden: out of stock, or a value the shop does not sell (lib/availability.js notSold). Goals already on such a
-    // card keep working; they get the "not available" choices instead.
-    if (item.inStock === false || notSold(item, all)) continue
+  for (const raw of all) {
+    // A value the shop no longer sells (lib/availability.js notSold) stays hidden, as today. An out-of-stock value is
+    // KEPT and marked (_out): the tile, sheet and chips show it greyed as "Sold out for now" (sold out + Notify me,
+    // spec section 0). A goal already on such a card keeps working; it gets the "not available" choices and a watch.
+    if (notSold(raw, all)) continue
+    const item = { ...raw, _out: raw.inStock === false }
     const b = brandOf(item)
     if (!map.has(b.key)) map.set(b.key, { ...b, byRegion: new Map() })
     const r = item.region || 'USA'
@@ -211,9 +213,11 @@ export function catalogBrands(all = getCatalog()) {
   return [...map.values()]
     .map(({ byRegion, ...b }) => {
       const regions = [...byRegion.entries()]
+        // soldOut: every value of this product is out of stock (stock is per product, not per value), so the whole
+        // region greys together. A region with one in-stock value is not sold out.
         .map(([key, list]) => {
           const items = list.slice().sort(byValue)
-          return { key, currency: items[0].currency || CURRENCY_OF[key] || null, worksWith: items.find((i) => i.worksWith)?.worksWith || null, items }
+          return { key, currency: items[0].currency || CURRENCY_OF[key] || null, worksWith: items.find((i) => i.worksWith)?.worksWith || null, items, soldOut: items.every((i) => i._out) }
         })
         .sort((x, y) => regionRank(x.key) - regionRank(y.key))
       const brand = { ...b, regions }
@@ -221,10 +225,15 @@ export function catalogBrands(all = getCatalog()) {
       // estimated: at least one value has no live shop quote (live: false), so its price is the catalogue's
       // stored placeholder (server fallbackUsd) and is only confirmed at checkout.
       // Price line: lib/itemName.js fromText() formats items[0] in the user's language.
-      return { ...brand, region: regions.map((r) => r.key), defaultRegion: def.key, items: def.items, estimated: def.items.some((i) => i.live === false) }
+      // soldOut: the region the app would open on (defaultRegion) is sold out; a fully sold-out brand still gets a tile.
+      return { ...brand, region: regions.map((r) => r.key), defaultRegion: def.key, items: def.items, soldOut: Boolean(def.soldOut), estimated: def.items.some((i) => i.live === false) }
     })
     .sort((a, b) => order(a.key) - order(b.key))
 }
+
+// A single value out of stock at the shop (sold out for now, not withdrawn). Pure; the Plan and Redeem screens use it
+// to keep a sold-out card from reaching an order (spec: a sold-out card is never buyable).
+export const itemSoldOut = (item) => item?.inStock === false
 
 export function brandLogo(item) {
   return brandOf(item)?.logo || null

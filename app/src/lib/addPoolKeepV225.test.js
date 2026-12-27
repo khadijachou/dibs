@@ -87,10 +87,14 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // price or earned maths changed (the switch money logic in switchFlow.js / poolSwitch.js stays frozen, see getItNowV210).
 // Dibs 2.1.12 (holiday touch): holiday.js (pure date windows) and holidayState.js (the display gates) are display-only,
 // off by date with no release. No deposit, stake, unlock, price or earned maths changed.
+// Dibs 2.1.13 (Sold out for now + Notify me): the new watch.js is the phone-only "Notify me when it's back" list and
+// its back-in-stock diff (localStorage only, never sent anywhere); brands.js keeps out-of-stock values and marks them
+// (soldOut per region / brand) instead of hiding them; sound.js adds one chime for the Back in stock banner. Display
+// only: a sold-out card is never buyable. No deposit, stake, unlock, price or earned maths changed.
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js', '/holiday.js', '/holidayState.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
   '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js', '/splashTiming.js', '/badges.js',
-  '/pools.js', '/poolsApi.js']
+  '/pools.js', '/poolsApi.js', '/watch.js', '/sound.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)
