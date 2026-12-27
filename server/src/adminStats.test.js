@@ -61,6 +61,25 @@ test('optedRange buckets each metric into the week that holds the event, across 
   assert.equal(by['2027-01-04'].goalsReached, 2) // g2 and g3 reached (purchased) that week
 })
 
+test('optedRange unlocks: counts distinct goals whose final remove step landed in the bucket, not raw steps', () => {
+  const now = T('2027-01-01')
+  const evs = [
+    // g1: deactivate + retire in the 7 Dec week, then remove in the 14 Dec week -> one unlock, in the 14 Dec week only
+    ev('a', 'unlock_step', '2026-12-08T00:00:00Z', { goalId: 'g1', step: 'deactivate', mode: 'card' }),
+    ev('a', 'unlock_step', '2026-12-09T00:00:00Z', { goalId: 'g1', step: 'retire', mode: 'card' }),
+    ev('a', 'unlock_step', '2026-12-15T00:00:00Z', { goalId: 'g1', step: 'remove', mode: 'card' }),
+    // g2: a withdraw remove in the 14 Dec week -> also counts (the final step, either mode)
+    ev('b', 'unlock_step', '2026-12-16T00:00:00Z', { goalId: 'g2', step: 'remove', mode: 'withdraw' }),
+    // g3: deactivate only, never removed -> never counted
+    ev('a', 'unlock_step', '2026-12-15T00:00:00Z', { goalId: 'g3', step: 'deactivate', mode: 'card' }),
+  ]
+  const { buckets } = optedRange('2026-12-07', '2026-12-27', 'week', now, evs)
+  const by = Object.fromEntries(buckets.map((b) => [b.start, b.opted.unlocks]))
+  assert.equal(by['2026-12-07'], 0) // deactivate / retire are not the final step
+  assert.equal(by['2026-12-14'], 2) // g1 (card remove) + g2 (withdraw remove)
+  assert.equal(by['2026-12-21'], 0)
+})
+
 // ---- cohort math: w1/w2/w4/w8, null while the week is not over --------------------------------------------
 
 test('optedRange cohorts: w1/w2/w4/w8 counts, and null for a week that is not over yet', () => {

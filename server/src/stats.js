@@ -537,7 +537,7 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
   // One record per goal seen in the opted events. reachMs = first purchase or card unlock; ended = deleted, bought or
   // withdrawn (matches compute()'s "ended"); bought needs a verified purchase, like cardsBought.
   const goals = new Map()
-  const goal = (gk) => { let g = goals.get(gk); if (!g) { g = { createdMs: null, usd: null, reachMs: null, firstDep: false, unlocked: false, bought: false, ended: false }; goals.set(gk, g) } return g }
+  const goal = (gk) => { let g = goals.get(gk); if (!g) { g = { createdMs: null, usd: null, reachMs: null, removeMs: null, firstDep: false, unlocked: false, bought: false, ended: false }; goals.set(gk, g) } return g }
 
   for (const e of evs) {
     const atMs = Date.parse(e.at)
@@ -569,8 +569,8 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
       case 'unlock_step': {
         const g = goal(gk); g.unlocked = true
         if (d.mode === 'card' && (g.reachMs == null || atMs < g.reachMs)) g.reachMs = atMs
+        if (d.step === 'remove' && (g.removeMs == null || atMs < g.removeMs)) g.removeMs = atMs // the final unlock step
         if (d.mode === 'withdraw' && d.step === 'remove') g.ended = true
-        if (bi >= 0) op[bi].unlocks += 1
         break
       }
       case 'goal_deleted': goal(gk).ended = true; break
@@ -581,6 +581,8 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
   for (const ms of deviceFirst.values()) { const bi = findBucket(ms); if (bi >= 0) op[bi].newUsers += 1 }
   for (let i = 0; i < nb; i++) op[i].active = activeSets[i].size
   for (const g of goals.values()) { if (g.reachMs != null) { const bi = findBucket(g.reachMs); if (bi >= 0) op[bi].goalsReached += 1 } }
+  // unlocks = distinct goals whose final unlock step ('remove') landed in the bucket (removeMs is set once per goal).
+  for (const g of goals.values()) { if (g.removeMs != null) { const bi = findBucket(g.removeMs); if (bi >= 0) op[bi].unlocks += 1 } }
 
   // now (all time, current state) + funnel (all time). Funnel counts only goals we saw created.
   let activeGoals = 0, usdSum = 0, usdN = 0, reachedCount = 0
