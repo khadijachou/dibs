@@ -27,7 +27,10 @@ test('funnelPct: hidden under 10 in the step before, otherwise the share', () =>
   assert.equal(funnelPct(5, undefined), 'n<10')
 })
 
-test('retentionCell: fewer than 5 people, a week not over, and a heat-shaded percent', () => {
+test('retentionCell: nobody started, fewer than 5 people, a week not over, and a heat-shaded percent', () => {
+  assert.deepEqual(retentionCell(0, null), { cls: 'na', text: '–' }) // no one started -> muted dash, not a hidden count
+  assert.deepEqual(retentionCell(0, 0), { cls: 'na', text: '–' }) // still "–" even if a later week has a count of 0
+  assert.deepEqual(retentionCell(1, 0), { cls: 'few', text: 'n<5' }) // 1 to 4 people keep n<5
   assert.deepEqual(retentionCell(4, 3), { cls: 'few', text: 'n<5' })
   assert.deepEqual(retentionCell(6, null), { cls: 'na', text: '·' })
   const c = retentionCell(6, 4) // 4 of 6 = 67 %

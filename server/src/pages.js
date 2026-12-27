@@ -432,7 +432,7 @@ function render(d) {
   // legend
   const leg = E('div', { class: 'legend' })
   const l1 = E('span', { class: 'l' }); l1.append(srcChip('ex'), ' Counted for everyone by the servers, no personal data')
-  const l2 = E('span', { class: 'l' }); l2.append(srcChip('op'), ' Only from the ' + fmt(now.sharers) + ' of ' + fmt(now.people) + ' people who share stats: a floor, not the full total')
+  const l2 = E('span', { class: 'l' }); l2.append(srcChip('op'), ' Only from the ' + fmt(now.sharers) + ' people who share stats: a floor, not the full total')
   leg.append(l1, l2)
 
   // row1: hero + kpis
@@ -499,7 +499,7 @@ function render(d) {
     ;[c.w1, c.w2, c.w4, c.w8].forEach((w) => { const r = retentionCell(c.people, w); const td = E('td', { text: r.text }); if (r.cls !== 'heat') td.className = r.cls; else td.style.background = 'rgba(var(--heat),' + r.shade + ')'; tr.append(td) })
     table.append(tr)
   })
-  wrap.append(table); retCard.append(wrap, E('div', { class: 'foot', text: 'Share who opened Dibs again in that week. n<5: fewer than 5 people, no %. · not reached yet.' }))
+  wrap.append(table); retCard.append(wrap, E('div', { class: 'foot', text: 'Share who opened Dibs again in that week. – nobody started that week. n<5: fewer than 5 people, no %. · not reached yet.' }))
   row3.append(retCard)
 
   const workCard = E('div', { class: 'card g' })

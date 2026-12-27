@@ -161,7 +161,8 @@ test('optedRange funnel and now count distinct goals and devices, all time', () 
     ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1', usd: 50 }),
     ev('a', 'deposit', '2026-11-03T00:00:00Z', { goalId: 'g1', depositId: 'd1', nim: 200, verified: true }),
     ev('a', 'purchase', '2026-11-10T00:00:00Z', { goalId: 'g1', usd: 50, verified: true }),
-    // g2: created + card unlock -> created/reached/unlocked, still active (not ended)
+    // g2: created + card deactivate (reached 100%, release not finished) -> reached, still active. The nested funnel
+    // also credits it the earlier first-deposit step, so firstDeposit >= reached stays true.
     ev('a', 'goal_created', '2026-11-04T00:00:00Z', { goalId: 'g2', usd: 30 }),
     ev('a', 'unlock_step', '2026-11-20T00:00:00Z', { goalId: 'g2', step: 'deactivate', mode: 'card' }),
     // consent from a second device -> sharers 2, people 2
@@ -170,12 +171,68 @@ test('optedRange funnel and now count distinct goals and devices, all time', () 
     ev('b', 'consent', '2026-11-05T00:00:00Z', { value: 'yes' }),
   ]
   const { funnel, now: cur } = optedRange('2026-11-02', '2026-11-30', 'week', now, evs)
-  assert.deepEqual(funnel, { goalCreated: 2, firstDeposit: 1, reached: 2, unlocked: 1, bought: 1 })
+  // g1 bought-after-saving sits at the last stage (and so is counted in every earlier one); g2 stops at reached.
+  assert.deepEqual(funnel, { goalCreated: 2, firstDeposit: 2, reached: 2, unlocked: 1, bought: 1 })
   assert.equal(cur.people, 2)
   assert.equal(cur.sharers, 2)
   assert.equal(cur.reachedCount, 2)
   assert.equal(cur.activeGoals, 1) // g1 ended (bought), g2 still active
   assert.equal(cur.avgGoalUsd, 30) // only the active goal g2 contributes
+})
+
+test('optedRange medianDaysToGoal ignores instant buys (no saving), counting only goals with a saved reach time', () => {
+  const now = T('2026-12-28')
+  const evs = [
+    // g1: saved the honest way, card unlock 12 days after creation -> reach = 12 days
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
+    ev('a', 'unlock_step', '2026-11-14T00:00:00Z', { goalId: 'g1', step: 'deactivate', mode: 'card' }),
+    // g2: saved, non-instant purchase 8 days after creation -> reach = 8 days
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g2' }),
+    ev('a', 'purchase', '2026-11-10T00:00:00Z', { goalId: 'g2', verified: true }),
+    // g3 and g4: instant buys, goal created and bought the same moment -> no saved reach time, excluded from the median
+    ev('b', 'goal_created', '2026-11-05T00:00:00Z', { goalId: 'g3' }),
+    ev('b', 'purchase', '2026-11-05T00:00:00Z', { goalId: 'g3', verified: true, instant: true }),
+    ev('b', 'goal_created', '2026-11-06T00:00:00Z', { goalId: 'g4' }),
+    ev('b', 'purchase', '2026-11-06T00:00:00Z', { goalId: 'g4', verified: true, instant: true }),
+  ]
+  const { now: cur } = optedRange('2026-11-02', '2026-12-28', 'week', now, evs)
+  assert.equal(cur.reachedCount, 2) // only g1 and g2, the two saved reaches
+  assert.equal(cur.medianDaysToGoal, 10) // median of 8 and 12 days; the instant buys' 0 days are not in the set
+})
+
+test('optedRange medianDaysToGoal: "–" / no reached goal when only instant buys exist', () => {
+  const now = T('2026-12-28')
+  const { now: cur } = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    ev('a', 'goal_created', '2026-11-05T00:00:00Z', { goalId: 'g1' }),
+    ev('a', 'purchase', '2026-11-05T00:00:00Z', { goalId: 'g1', verified: true, instant: true }),
+  ])
+  assert.equal(cur.medianDaysToGoal, null) // the page renders null as "–" with "No goal reached yet"
+  assert.equal(cur.reachedCount, 0)
+})
+
+test('optedRange funnel never grows step to step, and excludes withdraw-mode unlocks and not-removed goals', () => {
+  const now = T('2026-12-28')
+  const evs = [
+    // g1: full saved path, card unlock finished (remove) then bought -> reaches every stage
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
+    ev('a', 'deposit', '2026-11-03T00:00:00Z', { goalId: 'g1', depositId: 'd1', nim: 100, verified: true }),
+    ev('a', 'unlock_step', '2026-11-10T00:00:00Z', { goalId: 'g1', step: 'deactivate', mode: 'card' }),
+    ev('a', 'unlock_step', '2026-11-12T00:00:00Z', { goalId: 'g1', step: 'remove', mode: 'card' }),
+    ev('a', 'purchase', '2026-11-12T00:00:00Z', { goalId: 'g1', verified: true }),
+    // g2: withdraw-mode unlock (money back). Not a step toward a card -> counts only as goal created (+ first deposit).
+    ev('b', 'goal_created', '2026-11-04T00:00:00Z', { goalId: 'g2' }),
+    ev('b', 'deposit', '2026-11-05T00:00:00Z', { goalId: 'g2', depositId: 'd2', nim: 100, verified: true }),
+    ev('b', 'unlock_step', '2026-11-20T00:00:00Z', { goalId: 'g2', step: 'deactivate', mode: 'withdraw' }),
+    ev('b', 'unlock_step', '2026-11-22T00:00:00Z', { goalId: 'g2', step: 'remove', mode: 'withdraw' }),
+    // g3: reached (card deactivate) but never finished the release -> reached, not unlocked
+    ev('c', 'goal_created', '2026-11-06T00:00:00Z', { goalId: 'g3' }),
+    ev('c', 'unlock_step', '2026-11-25T00:00:00Z', { goalId: 'g3', step: 'deactivate', mode: 'card' }),
+  ]
+  const { funnel } = optedRange('2026-11-02', '2026-12-28', 'week', now, evs)
+  assert.deepEqual(funnel, { goalCreated: 3, firstDeposit: 3, reached: 2, unlocked: 1, bought: 1 })
+  // the hard guarantee: every step is <= the step before it
+  const order = ['goalCreated', 'firstDeposit', 'reached', 'unlocked', 'bought']
+  for (let i = 1; i < order.length; i++) assert.ok(funnel[order[i]] <= funnel[order[i - 1]], `${order[i]} <= ${order[i - 1]}`)
 })
 
 // ---- rangeStats: params, legacy, exact merge, Friends, cache, shape ---------------------------------------

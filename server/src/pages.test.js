@@ -51,6 +51,12 @@ test('the admin page never writes server data as HTML and shares its helpers wit
   for (const fn of ['function deltaText', 'function pctParts', 'function funnelPct', 'function retentionCell']) assert.ok(script.includes(fn), fn)
 })
 
+test('the admin page legend says the sharers are a floor, without the meaningless "of {people}"', () => {
+  // The page only sees people who share stats, so "36 of 36" would say nothing: the sharer count stands on its own.
+  assert.ok(adminPage.includes(" people who share stats: a floor, not the full total'"))
+  assert.ok(!/of ' \+ fmt\(now\.people\)/.test(adminPage), 'the "of {people}" part is gone from the legend')
+})
+
 test('the admin page follows the Week/Month switch in its wording', () => {
   assert.ok(adminPage.includes('Weekly active'))
   assert.ok(adminPage.includes('Monthly active'))

@@ -27,9 +27,11 @@ export function funnelPct(v, prev) {
   return Math.round(v / prev * 100) + '%'
 }
 
-// A retention cell. Fewer than 5 people -> dashed "n<5"; a week not over yet (w null) -> "·"; else a heat-shaded percent.
+// A retention cell. No one started that week -> muted "–" (nobody to retain, not a hidden count); 1 to 4 people ->
+// dashed "n<5"; a week not over yet (w null) -> "·"; else a heat-shaded percent.
 export function retentionCell(people, w) {
-  if (typeof people !== 'number' || people < 5) return { cls: 'few', text: 'n<5' }
+  if (typeof people !== 'number' || !isFinite(people) || people <= 0) return { cls: 'na', text: '–' }
+  if (people < 5) return { cls: 'few', text: 'n<5' }
   if (w == null) return { cls: 'na', text: '·' }
   const p = Math.round(w / people * 100)
   return { cls: 'heat', text: p + '%', shade: (0.12 + p / 100 * 0.6).toFixed(2) }

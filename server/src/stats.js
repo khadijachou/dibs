@@ -535,10 +535,13 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
   const openWeeks = new Map() // h -> Set(Monday ms) of weeks with an app_open
   const devices = new Set()
   const sharers = new Set()
-  // One record per goal seen in the opted events. reachMs = first purchase or card unlock; ended = deleted, bought or
-  // withdrawn (matches compute()'s "ended"); bought needs a verified purchase, like cardsBought.
+  // One record per goal seen in the opted events. ended = deleted, bought or withdrawn (matches compute()'s "ended").
+  // reachMs feeds the per-bucket goalsReached (any purchase or card unlock, instant included). savedReachMs is the
+  // honest "reached 100% by saving" moment (a card-mode unlock or a non-instant purchase; never an instant buy) and
+  // drives the funnel and medianDaysToGoal. cardRemoved = finished the release in card mode; savedBought = a card
+  // bought after saving. removeMs (set once, either mode) feeds the per-bucket unlocks.
   const goals = new Map()
-  const goal = (gk) => { let g = goals.get(gk); if (!g) { g = { createdMs: null, usd: null, reachMs: null, removeMs: null, firstDep: false, unlocked: false, bought: false, ended: false }; goals.set(gk, g) } return g }
+  const goal = (gk) => { let g = goals.get(gk); if (!g) { g = { createdMs: null, usd: null, reachMs: null, savedReachMs: null, removeMs: null, firstDep: false, cardRemoved: false, savedBought: false, ended: false }; goals.set(gk, g) } return g }
 
   for (const e of evs) {
     const atMs = Date.parse(e.at)
@@ -564,13 +567,20 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
       case 'purchase': {
         const g = goal(gk); g.ended = true
         if (g.reachMs == null || atMs < g.reachMs) g.reachMs = atMs
-        if (d.verified) { g.bought = true; if (bi >= 0) { if (d.instant) op[bi].boughtInstant += 1; else op[bi].boughtSaved += 1 } }
+        // A saved (non-instant) purchase marks reaching 100% the honest way; instant buys skip saving and never set it.
+        if (!d.instant && (g.savedReachMs == null || atMs < g.savedReachMs)) g.savedReachMs = atMs
+        if (d.verified) { if (!d.instant) g.savedBought = true; if (bi >= 0) { if (d.instant) op[bi].boughtInstant += 1; else op[bi].boughtSaved += 1 } }
         break
       }
       case 'unlock_step': {
-        const g = goal(gk); g.unlocked = true
-        if (d.mode === 'card' && (g.reachMs == null || atMs < g.reachMs)) g.reachMs = atMs
-        if (d.step === 'remove' && (g.removeMs == null || atMs < g.removeMs)) g.removeMs = atMs // the final unlock step
+        const g = goal(gk)
+        if (d.mode === 'card') {
+          // A card-mode unlock means the goal reached 100% and the user started the release; the earliest step = reach.
+          if (g.reachMs == null || atMs < g.reachMs) g.reachMs = atMs
+          if (g.savedReachMs == null || atMs < g.savedReachMs) g.savedReachMs = atMs
+          if (d.step === 'remove') g.cardRemoved = true // finished the release toward a card
+        }
+        if (d.step === 'remove' && (g.removeMs == null || atMs < g.removeMs)) g.removeMs = atMs // per-bucket unlocks, any mode
         if (d.mode === 'withdraw' && d.step === 'remove') g.ended = true
         break
       }
@@ -586,16 +596,28 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
   for (const g of goals.values()) { if (g.removeMs != null) { const bi = findBucket(g.removeMs); if (bi >= 0) op[bi].unlocks += 1 } }
 
   // now (all time, current state) + funnel (all time). Funnel counts only goals we saw created.
+  // A nested funnel: each goal is scored at the highest stage it reached, then counted in that stage and every stage
+  // below it, so a later bar can never be larger than the one before (reaching 100% implies a first deposit, buying
+  // implies unlocking, and so on). Stages: 1 first deposit, 2 reached 100% (savedReachMs), 3 finished the release in
+  // card mode (cardRemoved), 4 bought a card after saving (savedBought). Instant buys skip saving and stop at stage 0
+  // (goal created only); withdraw-mode unlocks are a way out, not a step toward a card, so they never raise the stage.
   let activeGoals = 0, usdSum = 0, usdN = 0, reachedCount = 0
   const daysToGoal = []
   const funnel = { goalCreated: 0, firstDeposit: 0, reached: 0, unlocked: 0, bought: 0 }
   for (const g of goals.values()) {
     if (g.createdMs == null) continue
+    const reached = g.savedReachMs != null
+    let stage = 0
+    if (g.firstDep) stage = 1
+    if (reached) stage = Math.max(stage, 2)
+    if (g.cardRemoved) stage = Math.max(stage, 3)
+    if (g.savedBought) stage = Math.max(stage, 4)
     funnel.goalCreated += 1
-    if (g.firstDep) funnel.firstDeposit += 1
-    if (g.reachMs != null) { funnel.reached += 1; reachedCount += 1; daysToGoal.push((g.reachMs - g.createdMs) / DAY) }
-    if (g.unlocked) funnel.unlocked += 1
-    if (g.bought) funnel.bought += 1
+    if (stage >= 1) funnel.firstDeposit += 1
+    if (stage >= 2) funnel.reached += 1
+    if (stage >= 3) funnel.unlocked += 1
+    if (stage >= 4) funnel.bought += 1
+    if (reached) { reachedCount += 1; daysToGoal.push((g.savedReachMs - g.createdMs) / DAY) }
     if (!g.ended) { activeGoals += 1; if (g.usd != null) { usdSum += g.usd; usdN += 1 } }
   }
   // goalWithin7: of the people whose first event is inside the range and is old enough to have had a full 7-day window,
