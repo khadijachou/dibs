@@ -1,7 +1,7 @@
 // Pure low-data helpers for the /admin dashboard (spec section 4). These are the exact functions injected into the page.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { deltaText, funnelPct, pctParts, retentionCell } from './adminView.js'
+import { deltaText, funnelPct, medianDaysText, pctParts, retentionCell } from './adminView.js'
 
 test('deltaText: too few to compare, up, down (never red), same, unit and month wording', () => {
   assert.deepEqual(deltaText(2, 2, '', 'week'), { cls: 'low', text: 'Too few to compare' }) // 2+2 < 5
@@ -25,6 +25,17 @@ test('funnelPct: hidden under 10 in the step before, otherwise the share', () =>
   assert.equal(funnelPct(61, 99), '62%')
   assert.equal(funnelPct(7, 10), '70%')
   assert.equal(funnelPct(5, undefined), 'n<10')
+})
+
+test('medianDaysText: one decimal under 10 days, whole from 10 up, null stays null (a sub-day value never collapses to 0)', () => {
+  assert.equal(medianDaysText(0.4), '0.4') // the live bug: this used to Math.round to a bare 0
+  assert.equal(medianDaysText(2.5), '2.5')
+  assert.equal(medianDaysText(9.94), '9.9')
+  assert.equal(medianDaysText(10), '10') // 10 and up -> whole
+  assert.equal(medianDaysText(12.6), '13')
+  assert.equal(medianDaysText(23), '23')
+  assert.equal(medianDaysText(null), null) // too few reached goals -> the page shows "–"
+  assert.equal(medianDaysText(undefined), null)
 })
 
 test('retentionCell: nobody started, fewer than 5 people, a week not over, and a heat-shaded percent', () => {

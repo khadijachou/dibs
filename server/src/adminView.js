@@ -27,6 +27,13 @@ export function funnelPct(v, prev) {
   return Math.round(v / prev * 100) + '%'
 }
 
+// Median days to goal, formatted: one decimal under 10 days (so a real sub-day value like 0.4 is not flattened to a
+// bare 0 by rounding), whole days from 10 up. null (too few reached goals) -> null, and the page shows the "–" state.
+export function medianDaysText(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return null
+  return v < 10 ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v))
+}
+
 // A retention cell. No one started that week -> muted "–" (nobody to retain, not a hidden count); 1 to 4 people ->
 // dashed "n<5"; a week not over yet (w null) -> "·"; else a heat-shaded percent.
 export function retentionCell(people, w) {

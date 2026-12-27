@@ -1,11 +1,11 @@
 // Two small HTML pages served by the server: /stats (public, "Dibs in numbers") and /admin (needs ADMIN_KEY).
 // No framework, Dibs dark colours. Both only read the JSON endpoints; nothing here touches storage.
-import { deltaText, funnelPct, pctParts, retentionCell } from './adminView.js'
+import { deltaText, funnelPct, medianDaysText, pctParts, retentionCell } from './adminView.js'
 
 // The admin page's low-data helpers are defined once in adminView.js (and unit-tested there). Their source is injected
 // into the page script with Function.toString, so the browser runs the exact same code. The helpers are self-contained
 // (parameters and built-ins only), so toString gives a complete, callable definition.
-const ADMIN_HELPERS = [deltaText, pctParts, funnelPct, retentionCell].map((f) => f.toString()).join('\n')
+const ADMIN_HELPERS = [deltaText, pctParts, funnelPct, retentionCell, medianDaysText].map((f) => f.toString()).join('\n')
 
 const HEAD = (title) => `<!doctype html>
 <html lang="en">
@@ -456,7 +456,7 @@ function render(d) {
   { const k = kpiShell('Average goal', 'op'); if (isNum(now.avgGoalUsd)) { k._v.textContent = '$' + fmt(round(now.avgGoalUsd)); k.append(E('span', { class: 'd low', text: 'Active goals, USD' })) } else { k._v.textContent = '–'; k.append(E('span', { class: 'd low', text: 'Not collected yet' })) } kpis.append(k) }
   { const k = kpiShell('Delivered orders', 'ex'); const od = colx('ordersDelivered'); k._v.append(fmt(last(od)), small('$' + fmt(round(last(usdCol))))); k.append(deltaEl(last(od), prev(od))); kpis.append(k) }
   { const k = kpiShell('Gifts sent', 'ex'); if (friendsOk) { const gs = colx('giftsSent'); k._v.textContent = fmt(last(gs)); k.append(deltaEl(last(gs), prev(gs))) } else { k._v.textContent = '–'; k.append(E('span', { class: 'd low', text: 'Friends server did not answer' })) } kpis.append(k) }
-  { const k = kpiShell('Median days to goal', 'op'); if (isNum(now.medianDaysToGoal)) { k._v.textContent = fmt(round(now.medianDaysToGoal)); k.append(E('span', { class: 'd low', text: 'From ' + fmt(now.reachedCount) + ' reached goals' })) } else { k._v.textContent = '–'; k.append(E('span', { class: 'd low', text: 'No goal reached yet' })) } kpis.append(k) }
+  { const k = kpiShell('Median days to goal', 'op'); const md = medianDaysText(now.medianDaysToGoal); if (md != null) { k._v.textContent = md; k.append(E('span', { class: 'd low', text: 'From ' + fmt(now.reachedCount) + ' reached goals' })) } else { k._v.textContent = '–'; k.append(E('span', { class: 'd low', text: 'Too few reached goals yet' })) } kpis.append(k) }
   row1.append(hero, kpis)
 
   // groups: four charts + funnel

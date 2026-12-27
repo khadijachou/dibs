@@ -28,6 +28,10 @@ const STAKING_CONTRACT = 'NQ77 0000 0000 0000 0000 0000 0000 0000 0001'
 const LUNA = 100_000
 const DAY = 864e5
 const HOUR = 36e5
+// Median days to goal (optedRange): a created->reached gap under this is a same-session / same-upload artifact, not a
+// real saving duration, so it is excluded; and the median is shown only once at least this many real-gap goals remain.
+const MEANINGFUL_GAP_MS = HOUR
+const MIN_MEDIAN_GOALS = 3
 
 const upstashUrl = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '')
 const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN || ''
@@ -617,7 +621,11 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
     if (stage >= 2) funnel.reached += 1
     if (stage >= 3) funnel.unlocked += 1
     if (stage >= 4) funnel.bought += 1
-    if (reached) { reachedCount += 1; daysToGoal.push((g.savedReachMs - g.createdMs) / DAY) }
+    // Days to goal only means something when a goal was created and reached at genuinely different times. A gap under
+    // an hour is a same-session or same-backfill-upload artifact (created and reached carry the same original moment, so
+    // they say nothing about how long someone saved): it is left out of both the median and the "From N reached goals"
+    // count. The median needs at least 3 such goals to be shown at all (below that it is too thin to mean anything).
+    if (reached && g.savedReachMs - g.createdMs >= MEANINGFUL_GAP_MS) { reachedCount += 1; daysToGoal.push((g.savedReachMs - g.createdMs) / DAY) }
     if (!g.ended) { activeGoals += 1; if (g.usd != null) { usdSum += g.usd; usdN += 1 } }
   }
   // goalWithin7: of the people whose first event is inside the range and is old enough to have had a full 7-day window,
@@ -637,7 +645,7 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
   const nowObj = {
     activeGoals,
     avgGoalUsd: usdN ? round(usdSum / usdN, 2) : null,
-    medianDaysToGoal: daysToGoal.length ? round(median(daysToGoal), 1) : null,
+    medianDaysToGoal: daysToGoal.length >= MIN_MEDIAN_GOALS ? round(median(daysToGoal), 1) : null,
     reachedCount,
     sharers: sharers.size,
     people: devices.size,

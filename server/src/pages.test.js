@@ -48,13 +48,21 @@ test('the admin page never writes server data as HTML and shares its helpers wit
   assert.ok(!script.includes('insertAdjacentHTML'))
   assert.ok(!script.includes('document.write'))
   // the low-data helpers are injected from adminView.js (Function.toString), so the browser runs the tested code
-  for (const fn of ['function deltaText', 'function pctParts', 'function funnelPct', 'function retentionCell']) assert.ok(script.includes(fn), fn)
+  for (const fn of ['function deltaText', 'function pctParts', 'function funnelPct', 'function retentionCell', 'function medianDaysText']) assert.ok(script.includes(fn), fn)
 })
 
 test('the admin page legend says the sharers are a floor, without the meaningless "of {people}"', () => {
   // The page only sees people who share stats, so "36 of 36" would say nothing: the sharer count stands on its own.
   assert.ok(adminPage.includes(" people who share stats: a floor, not the full total'"))
   assert.ok(!/of ' \+ fmt\(now\.people\)/.test(adminPage), 'the "of {people}" part is gone from the legend')
+})
+
+test('the admin page shows the median in days (not Math.round) and the too-few state', () => {
+  // the median is formatted with medianDaysText (one decimal under 10 days), so a sub-day value is no longer shown as 0
+  assert.ok(adminPage.includes('medianDaysText(now.medianDaysToGoal)'))
+  assert.ok(adminPage.includes('Too few reached goals yet'))
+  assert.ok(!adminPage.includes('No goal reached yet')) // replaced by the clearer too-few wording
+  assert.ok(!adminPage.includes('fmt(round(now.medianDaysToGoal))')) // the old whole-day rounding is gone
 })
 
 test('the admin page follows the Week/Month switch in its wording', () => {

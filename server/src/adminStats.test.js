@@ -103,31 +103,67 @@ test('optedRange cohorts: w1/w2/w4/w8 counts, and null for a week that is not ov
   assert.equal(row.w8, null) // the 28 Dec week is not over yet at `now`
 })
 
-// ---- medianDaysToGoal: 0, 1 and even counts ----------------------------------------------------------------
+// ---- medianDaysToGoal: the 3-goal floor, the median math, and the no-gap filter ----------------------------
 
-test('optedRange medianDaysToGoal: null with no reached goal, the value with one, the mean of the middle two when even', () => {
+test('optedRange medianDaysToGoal: null until at least 3 real-gap goals, then the median (even count = mean of the middle two)', () => {
   const now = T('2026-12-28')
-  const none = optedRange('2026-11-02', '2026-12-28', 'week', now, [
-    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1', usd: 30 }),
-  ])
+  const created = (g) => ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: g })
+  const bought = (g, at) => ev('a', 'purchase', at, { goalId: g, verified: true })
+
+  // no reached goal -> null, and nothing counted
+  const none = optedRange('2026-11-02', '2026-12-28', 'week', now, [created('g1')])
   assert.equal(none.now.medianDaysToGoal, null)
   assert.equal(none.now.reachedCount, 0)
 
-  const one = optedRange('2026-11-02', '2026-12-28', 'week', now, [
-    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
-    ev('a', 'purchase', '2026-11-12T00:00:00Z', { goalId: 'g1', verified: true }),
+  // two reached goals -> still below the 3-goal floor: null, but both are counted in reachedCount
+  const two = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    created('g1'), bought('g1', '2026-11-12T00:00:00Z'), // 10 days
+    created('g2'), bought('g2', '2026-11-22T00:00:00Z'), // 20 days
   ])
-  assert.equal(one.now.medianDaysToGoal, 10)
-  assert.equal(one.now.reachedCount, 1)
+  assert.equal(two.now.medianDaysToGoal, null) // "Too few reached goals yet"
+  assert.equal(two.now.reachedCount, 2)
 
-  const even = optedRange('2026-11-02', '2026-12-28', 'week', now, [
-    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
-    ev('a', 'purchase', '2026-11-12T00:00:00Z', { goalId: 'g1', verified: true }), // 10 days
-    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g2' }),
-    ev('a', 'purchase', '2026-11-22T00:00:00Z', { goalId: 'g2', verified: true }), // 20 days
+  // three reached goals -> the middle one (10, 15, 20 -> 15)
+  const three = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    created('g1'), bought('g1', '2026-11-12T00:00:00Z'), // 10 days
+    created('g2'), bought('g2', '2026-11-17T00:00:00Z'), // 15 days
+    created('g3'), bought('g3', '2026-11-22T00:00:00Z'), // 20 days
   ])
-  assert.equal(even.now.medianDaysToGoal, 15) // (10 + 20) / 2
-  assert.equal(even.now.reachedCount, 2)
+  assert.equal(three.now.medianDaysToGoal, 15)
+  assert.equal(three.now.reachedCount, 3)
+
+  // four reached goals -> the mean of the middle two (10, 15, 20, 30 -> (15 + 20) / 2 = 17.5)
+  const four = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    created('g1'), bought('g1', '2026-11-12T00:00:00Z'), // 10 days
+    created('g2'), bought('g2', '2026-11-17T00:00:00Z'), // 15 days
+    created('g3'), bought('g3', '2026-11-22T00:00:00Z'), // 20 days
+    created('g4'), bought('g4', '2026-12-02T00:00:00Z'), // 30 days
+  ])
+  assert.equal(four.now.medianDaysToGoal, 17.5)
+  assert.equal(four.now.reachedCount, 4)
+})
+
+test('optedRange medianDaysToGoal: drops goals with no real gap (created and reached the same session)', () => {
+  const now = T('2026-12-28')
+  const evs = [
+    // three same-moment goals: created and reached within minutes (a same-session / same-upload artifact) -> excluded
+    ev('a', 'goal_created', '2026-11-05T10:00:00Z', { goalId: 'z1' }),
+    ev('a', 'purchase', '2026-11-05T10:00:30Z', { goalId: 'z1', verified: true }), // 30 s
+    ev('a', 'goal_created', '2026-11-06T10:00:00Z', { goalId: 'z2' }),
+    ev('a', 'purchase', '2026-11-06T10:05:00Z', { goalId: 'z2', verified: true }), // 5 min
+    ev('a', 'goal_created', '2026-11-07T10:00:00Z', { goalId: 'z3' }),
+    ev('a', 'unlock_step', '2026-11-07T10:20:00Z', { goalId: 'z3', step: 'deactivate', mode: 'card' }), // 20 min
+    // three real-gap goals -> the only ones that count
+    ev('b', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
+    ev('b', 'purchase', '2026-11-05T00:00:00Z', { goalId: 'g1', verified: true }), // 3 days
+    ev('b', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g2' }),
+    ev('b', 'purchase', '2026-11-06T12:00:00Z', { goalId: 'g2', verified: true }), // 4.5 days
+    ev('b', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g3' }),
+    ev('b', 'purchase', '2026-11-08T00:00:00Z', { goalId: 'g3', verified: true }), // 6 days
+  ]
+  const { now: cur } = optedRange('2026-11-02', '2026-12-28', 'week', now, evs)
+  assert.equal(cur.reachedCount, 3) // only the three real-gap goals; the three same-moment ones say nothing
+  assert.equal(cur.medianDaysToGoal, 4.5) // median of 3, 4.5, 6
 })
 
 test('optedRange goalWithin7: base = new users in range with a full 7-day window, count = those who made a goal in 7 days', () => {
@@ -196,17 +232,17 @@ test('optedRange medianDaysToGoal ignores instant buys (no saving), counting onl
     ev('b', 'purchase', '2026-11-06T00:00:00Z', { goalId: 'g4', verified: true, instant: true }),
   ]
   const { now: cur } = optedRange('2026-11-02', '2026-12-28', 'week', now, evs)
-  assert.equal(cur.reachedCount, 2) // only g1 and g2, the two saved reaches
-  assert.equal(cur.medianDaysToGoal, 10) // median of 8 and 12 days; the instant buys' 0 days are not in the set
+  assert.equal(cur.reachedCount, 2) // only g1 and g2, the two saved reaches; the two instant buys are not counted
+  assert.equal(cur.medianDaysToGoal, null) // 2 saved reaches is below the 3-goal floor -> "Too few reached goals yet"
 })
 
-test('optedRange medianDaysToGoal: "–" / no reached goal when only instant buys exist', () => {
+test('optedRange medianDaysToGoal: "–" when only instant buys exist (no saved reach at all)', () => {
   const now = T('2026-12-28')
   const { now: cur } = optedRange('2026-11-02', '2026-12-28', 'week', now, [
     ev('a', 'goal_created', '2026-11-05T00:00:00Z', { goalId: 'g1' }),
     ev('a', 'purchase', '2026-11-05T00:00:00Z', { goalId: 'g1', verified: true, instant: true }),
   ])
-  assert.equal(cur.medianDaysToGoal, null) // the page renders null as "–" with "No goal reached yet"
+  assert.equal(cur.medianDaysToGoal, null) // the page renders null as "–" with "Too few reached goals yet"
   assert.equal(cur.reachedCount, 0)
 })
 
