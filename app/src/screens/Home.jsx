@@ -1,8 +1,8 @@
-import { CardIssue } from '../components/CardIssue.jsx'
+import { CardIssue, CardIssueCompact } from '../components/CardIssue.jsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { detailText, itemLabel, keepTail } from '../lib/itemName.js'
-import { BrandLogo, Header, Icon, useFiat } from '../components/ui.jsx'
+import { BrandLogo, Header, Icon, Sheet, useFiat } from '../components/ui.jsx'
 import { Dib } from '../components/Dib.jsx'
 import HowPath from '../components/HowPath.jsx'
 import { popularPicks, launchSeed } from '../lib/popularPicks.js'
@@ -455,6 +455,7 @@ function GoalHero({ goal, earned, switching = false }) {
   // scales and bursts sparkles (chunky.css), once per threshold per goal. Reduced motion records the percent but never
   // pops: the node just shows done. Display only.
   const [pop, setPop] = useState([])
+  const [issueOpen, setIssueOpen] = useState(false) // the compact card-issue strip's sheet (full CardIssue inside)
   useEffect(() => {
     if (reducedMotion()) { takePathCrossings(goal.id, pct * 100); return undefined }
     const crossed = takePathCrossings(goal.id, pct * 100)
@@ -560,7 +561,15 @@ function GoalHero({ goal, earned, switching = false }) {
           </div>
         </div>
         <MilestonePath percent={pct * 100} pop={pop} />
-        <CardIssue goal={goal} />
+        <CardIssueCompact goal={goal} onOpen={() => setIssueOpen(true)} />
+        {issueOpen && (
+          <Sheet label={t('avail_title')} onClose={() => setIssueOpen(false)}>
+            <div className="ci-sheet">
+              <div className="ci-sheet-logo"><BrandLogo brand={brand} /></div>
+              <CardIssue goal={goal} force />
+            </div>
+          </Sheet>
+        )}
         <div className="acts" ref={acts}>
           {main}
           {saving && <ChunkyButton variant="secondary" onClick={details}>{t('home_details')}</ChunkyButton>}

@@ -7,6 +7,34 @@ import { useCatalogReady } from '../lib/useCatalog.js'
 import { autoWatchGoal, isWatched, productKey, watchAdd, watchRemove } from '../lib/watch.js'
 import { fmtNim } from '../lib/format.js'
 
+// Compact "card not available" strip for the Home goal card (Dibs 2.1.15). Shown only when goalCardIssue(goal) is 'out'
+// or 'gone': an icon tile, a title, one muted line and a chevron. One tap (onOpen) opens the full CardIssue in a sheet.
+// Display only, and like CardIssue it starts the auto-watch for 'out', so the watch still begins when the user only ever
+// sees Home. The watched / after-Stop content follows isWatched, re-read on every render (Home re-renders when the sheet
+// closes, so Stop / Notify me inside the sheet updates the strip).
+export function CardIssueCompact({ goal, onOpen }) {
+  const { t } = useApp()
+  useCatalogReady() // availability is judged only from the server catalogue; re-check when it lands (2.1.3)
+  const issue = goalCardIssue(goal)
+  const out = issue === 'out'
+  const product = goal?.brandKey ? productKey(goal.brandKey, goal.region) : null
+  const label = goal ? `${goal.brandName || ''}${goal.region ? ` (${t(`region_${goal.region}`)})` : ''}` : ''
+  // Watch the sold-out product without asking, once per goal, exactly as CardIssue does (a later Stop is respected on
+  // remount, lib/watch.js): the watch starts even when the user only ever sees the compact strip on Home.
+  useEffect(() => { if (out && product) autoWatchGoal({ goalId: goal.id, product, label }) }, [out, product]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!issue) return null
+  const watching = out && product ? isWatched(product) : false
+  const title = out ? t('so_tag') : t('ci_gone_short')
+  const line = out ? t(watching ? 'ci_watch_short' : 'ci_keep_short') : t('ci_gone_sub')
+  return (
+    <button type="button" className={`ci-strip${out ? '' : ' gone'}`} onClick={onOpen}>
+      <span className={`ci-ic${out ? '' : ' gone'}${watching ? ' on' : ''}`} aria-hidden="true"><Icon name={watching ? 'bell' : 'info'} size={14} stroke={2.6} /></span>
+      <span className="ci-strip-tx"><b>{title}</b><small>{line}</small></span>
+      <Icon name="chevron" size={16} />
+    </button>
+  )
+}
+
 // "This card isn't available right now." on the goal card, the goal screen and at checkout, with two ways out:
 //   Change card     → catalogue in change mode (Catalog changeFor → Plan), no transaction, NIM and history kept
 //   Get my NIM back → the existing withdraw flow (Unlock mode 'withdraw'); a goal already unlocked (ready) has its NIM

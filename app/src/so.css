@@ -34,3 +34,22 @@
 .so-back-tx b { font: 700 16px/1.25 var(--font-display); }
 .so-back-tx em { font: 500 12.5px/1.3 var(--font-body); font-style: normal; opacity: .85; }
 .so-back-x { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; flex: none; cursor: pointer; }
+
+/* Compact card-issue strip on the Home goal card (components/CardIssue.jsx CardIssueCompact). A full-width button: an
+   icon tile, a title that never wraps, one muted line (may wrap to 2 lines at 320 px in French) and a muted chevron.
+   Tapping it opens a sheet with the 56 px brand logo and the full CardIssue. */
+.ci-strip { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 4px; padding: 9px 10px; border-radius: 14px; border: 0; background: var(--chunk-track); color: var(--muted); text-align: left; cursor: pointer; }
+.ci-strip-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ci-strip-tx b { font: 600 14px/1.2 var(--font-display); color: var(--cream); white-space: nowrap; }
+.ci-strip-tx small { font: 500 12px/1.3 var(--font-body); color: var(--muted); }
+.ci-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; background: rgba(255, 201, 77, .18); color: #FFC94D; }
+.ci-ic.on { background: #15896A; color: #fff; }
+.ci-ic.gone { background: rgba(169, 164, 179, .18); color: var(--muted); }
+:root[data-theme="light"] .ci-ic { background: #FFF1CC; color: #946a00; }
+:root[data-theme="light"] .ci-ic.on { background: #15896A; color: #fff; }
+
+/* The sheet the strip opens: the brand logo tile as sent (BrandLogo, sized to 56 px here, never redrawn) over the full
+   CardIssue notice. */
+.ci-sheet { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ci-sheet-logo .blogo { width: 56px; height: 56px; border-radius: 16px; }
+.ci-sheet .notice { width: 100%; }
