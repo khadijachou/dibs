@@ -33,7 +33,7 @@ test('the 10 Nov case: a failed lookup never makes one value of a product live a
   for (const v of ['5', '20', '50']) assert.equal(priceOf(item(v, 1), again).live, true, v)
 })
 
-test('the last good answer is used up to 24 h, never after: the price becomes an estimate (live:false)', async () => {
+test('the last good answer is used up to 24 h, never after: past 24 h the value is sold out for now (no fresh entry)', async () => {
   let fail = false
   const c = clock()
   const book = createPriceBook({ getProduct: async () => { if (fail) throw new Error('down'); return STEAM }, now: c.now })
@@ -43,14 +43,35 @@ test('the last good answer is used up to 24 h, never after: the price becomes an
   assert.equal(priceOf(item('20', 22.48), await book.product('steam-usa')).live, true)
   c.t += 2
   const p = priceOf(item('20', 22.48), await book.product('steam-usa'))
-  assert.deepEqual([p.live, p.usd, p.sold, p.inStock], [false, 22.48, null, true])
+  // No fresh answer at all: not buyable (live:false, inStock:false), but never hidden (sold stays null).
+  assert.deepEqual([p.live, p.usd, p.sold, p.inStock], [false, 22.48, null, false])
 })
 
-test('never read: estimate, not hidden; read and the value missing: sold:false', () => {
-  assert.deepEqual(priceOf(item('20', 22.48), null), { usd: 22.48, live: false, sold: null, inStock: true, pricedAt: null })
+test('no fresh entry: sold out for now, not hidden (sold:null, inStock:false)', () => {
+  // No answer at all (never read, or over 24 h old): never hidden (sold:null), but not buyable (inStock:false).
+  assert.deepEqual(priceOf(item('20', 22.48), null), { usd: 22.48, live: false, sold: null, inStock: false, pricedAt: null })
+})
+
+test('in stock and listing packages, this value missing: no longer sold (sold:false, hidden)', () => {
+  // Riot Access 24.99: the shop sells package "25" (priced 24.99), not "24.99". That exact value is gone, so it hides.
   const riot = { product: { inStock: true, packages: [{ value: '25', price: 24.99 }] }, at: 0 }
-  assert.equal(priceOf({ packageValue: '24.99', fallbackUsd: 24.99 }, riot).sold, false)
+  assert.deepEqual([priceOf({ packageValue: '24.99', fallbackUsd: 24.99 }, riot).sold, priceOf({ packageValue: '24.99', fallbackUsd: 24.99 }, riot).inStock], [false, true])
   assert.equal(priceOf({ packageValue: '25', fallbackUsd: 24.99 }, riot).sold, true)
+})
+
+test('out of stock with no packages (Steam USA, 27 Dec): every value sold out for now, never hidden', () => {
+  // The shop reports in_stock false and lists no packages. Before the fix this hid the whole product (sold:false).
+  const steam = { product: { inStock: false, packages: [] }, at: 0 }
+  for (const v of ['5', '20', '50']) {
+    const p = priceOf(item(v, 22.48), steam)
+    assert.deepEqual([p.sold, p.inStock, p.live], [null, false, false], `steam ${v}`)
+  }
+})
+
+test('listing no packages counts as sold out even if the shop still says in stock', () => {
+  const empty = { product: { inStock: true, packages: [] }, at: 0 }
+  const p = priceOf(item('20', 22.48), empty)
+  assert.deepEqual([p.sold, p.inStock], [null, false])
 })
 
 test('fresh (checkout) asks the shop again even with a recent answer', async () => {

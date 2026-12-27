@@ -14,16 +14,20 @@ const BASE = 'main'
 
 // The frozen files: deposit, stake, unstake, unlock, release, switch-pool, keep-in-wallet, price maths, earned maths,
 // the Lightning invoice check (amount tolerance), payLightningInvoice, order polling, and gift sealing / sending. Each
-// must be byte-identical to main; nothing under server/ changes either (no server change for instant buy).
+// must be byte-identical to main; the orders server (money and invoices) does not change either.
 const FROZEN = [
   'app/src/lib/deposit.js', 'app/src/lib/nimiq.js', 'app/src/lib/unlock.js', 'app/src/lib/unlockFlow.js',
   'app/src/lib/release.js', 'app/src/lib/switchFlow.js', 'app/src/lib/poolSwitch.js', 'app/src/lib/keepPick.js',
   'app/src/lib/stakeGap.js', 'app/src/lib/price.js', 'app/src/lib/earned.js', 'app/src/lib/invoice.js',
   'app/src/lib/orderWait.js', 'app/src/lib/gifts.js', 'app/src/lib/giftBox.js',
 ]
+// The server stays frozen too, except the reviewed 2.1.14 fix: a product the shop reports out of stock, or cannot be
+// priced, now reads as "sold out for now" (greyed, never buyable) instead of hidden. It touches only the price
+// classification (server/src/prices.js and its test), never the money or invoice path (index.js, bitrefill.js, mcp.js).
+const SERVER_EXCEPT = ["':(exclude)server/src/prices.js'", "':(exclude)server/src/prices.test.js'"]
 
 test('the frozen money files are byte-identical to main', () => {
-  const out = execSync(`git -C ${ROOT} diff --name-only ${BASE} -- ${FROZEN.join(' ')} server`, { encoding: 'utf8' })
+  const out = execSync(`git -C ${ROOT} diff --name-only ${BASE} -- ${FROZEN.join(' ')} server ${SERVER_EXCEPT.join(' ')}`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)
   assert.deepEqual(changed, [], `frozen files changed: ${changed.join(', ')}`)
 })

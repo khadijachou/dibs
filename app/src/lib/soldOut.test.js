@@ -36,6 +36,21 @@ test('catalogBrands keeps a fully sold-out product, gives it a tile, and marks t
   assert.ok(usa.items.every((i) => i._out), 'each kept value is marked _out')
 })
 
+test('a Steam-USA-like out-of-stock product (server: sold:null, inStock:false, live:false) is kept and greyed, not dropped', () => {
+  // What the server now emits for an out-of-stock product with no packages (prices.js priceOf). The old data was
+  // sold:false, which notSold dropped: the whole brand vanished. sold:null keeps it; inStock:false greys it.
+  const brands = catalogBrands([
+    item('steam-5', 'steam-usa', 'USA', { sold: null, inStock: false, live: false }),
+    item('steam-usa-30', 'steam-usa', 'USA', { sold: null, inStock: false, live: false }),
+  ])
+  const steam = brands.find((b) => b.key === 'steam')
+  assert.ok(steam, 'the sold-out Steam USA brand still has a tile')
+  assert.equal(steam.soldOut, true)
+  const usa = steam.regions.find((r) => r.key === 'USA')
+  assert.equal(usa.items.length, 2, 'both out-of-stock values are kept')
+  assert.ok(usa.items.every((i) => i._out), 'each value is marked sold out for now')
+})
+
 test('a value the shop no longer sells (sold:false) still drops, and does not make the brand sold out', () => {
   const steam = catalogBrands([
     item('steam-5', 'steam-usa', 'USA', { inStock: true }),

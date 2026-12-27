@@ -106,14 +106,26 @@ export function createPriceBook({ getProduct, enabled = () => true, now = () => 
 }
 
 // One catalogue item's price from its product's answer.
-//   live: true   the shop's price, read within the last 24 h
-//   live: false  no usable answer: the price is an estimate (≈, "Price confirmed at checkout")
-//   sold: false  the shop's list was read and does not have this value (the app hides it)
-//   sold: null   unknown (no answer): never hidden for that reason
+//   live: true    the shop's price, read within the last 24 h
+//   live: false   no usable price: the fallback price shows, the value is not buyable
+//   sold: false   the shop was read, the product is in stock and lists packages, and this value is not one of them:
+//                 the shop no longer sells this exact value (the app hides it). Riot Access 24.99 (package "25").
+//   sold: null    not "no longer sold": no answer, or the product is out of stock, or it lists no packages.
+//   inStock: false  sold out for now: the app keeps the value, greys it and offers Notify me (never hidden, never bought).
+//
+// 27 Dec: a product out of stock reports in_stock false with no packages, so every value fell into the no-package
+// branch and was marked sold: false (hidden) instead of out of stock (greyed). Steam USA and others vanished. A value
+// is "no longer sold" only when the product is in stock AND lists packages AND this value is not among them. Out of
+// stock, no packages, or no fresh answer at all all mean "sold out for now": sold stays null and inStock is false.
 export function priceOf(item, entry) {
-  if (!entry) return { usd: item.fallbackUsd, live: false, sold: null, inStock: true, pricedAt: null }
+  if (!entry) return { usd: item.fallbackUsd, live: false, sold: null, inStock: false, pricedAt: null }
   const { product, at } = entry
   const pkg = product.packages.find((p) => p.value === item.packageValue)
-  if (!pkg) return { usd: item.fallbackUsd, live: false, sold: false, inStock: product.inStock, pricedAt: null }
+  if (!pkg) {
+    const listed = product.inStock && product.packages.length > 0
+    return listed
+      ? { usd: item.fallbackUsd, live: false, sold: false, inStock: true, pricedAt: null }
+      : { usd: item.fallbackUsd, live: false, sold: null, inStock: false, pricedAt: null }
+  }
   return { usd: pkg.price, live: true, sold: true, inStock: product.inStock, pricedAt: new Date(at).toISOString() }
 }
