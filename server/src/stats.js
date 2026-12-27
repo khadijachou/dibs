@@ -529,7 +529,8 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
   const op = buckets.map(() => ({ newUsers: 0, active: 0, goalsCreated: 0, deposits: 0, nimDeposited: 0, goalsReached: 0, unlocks: 0, boughtSaved: 0, boughtInstant: 0 }))
   const activeSets = buckets.map(() => new Set())
 
-  const deviceFirst = new Map() // h -> earliest event time (any kind): drives "new user"
+  const deviceFirst = new Map() // h -> earliest event time (any kind): drives "new user" and goalWithin7
+  const deviceFirstGoal = new Map() // h -> earliest goal_created time: drives goalWithin7
   const deviceFirstOpen = new Map() // h -> earliest app_open time: drives cohorts
   const openWeeks = new Map() // h -> Set(Monday ms) of weeks with an app_open
   const devices = new Set()
@@ -556,7 +557,7 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
         break
       }
       case 'consent': sharers.add(h); break
-      case 'goal_created': { const g = goal(gk); g.createdMs = atMs; if (d.usd != null) g.usd = d.usd; if (bi >= 0) op[bi].goalsCreated += 1; break }
+      case 'goal_created': { const g = goal(gk); g.createdMs = atMs; if (d.usd != null) g.usd = d.usd; if (!deviceFirstGoal.has(h) || atMs < deviceFirstGoal.get(h)) deviceFirstGoal.set(h, atMs); if (bi >= 0) op[bi].goalsCreated += 1; break }
       case 'deposit':
         if (d.verified) { goal(gk).firstDep = true; if (bi >= 0) { op[bi].deposits += 1; op[bi].nimDeposited += d.nim } }
         break
@@ -597,6 +598,20 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
     if (g.bought) funnel.bought += 1
     if (!g.ended) { activeGoals += 1; if (g.usd != null) { usdSum += g.usd; usdN += 1 } }
   }
+  // goalWithin7: of the people whose first event is inside the range and is old enough to have had a full 7-day window,
+  // how many created a goal within 7 days of that first event. base is the denominator (people with the window),
+  // count the numerator. Recent first-timers (first event less than 7 days before `now`) are left out of both.
+  const g7FromMs = Date.parse(`${from}T00:00:00Z`)
+  const g7ToMs = Date.parse(`${to}T00:00:00Z`) + DAY // end of the `to` day, exclusive
+  let g7base = 0, g7count = 0
+  for (const [h, fe] of deviceFirst) {
+    if (fe < g7FromMs || fe >= g7ToMs) continue // first event not in the range
+    if (fe > now - 7 * DAY) continue // the 7-day window is not over yet
+    g7base += 1
+    const fg = deviceFirstGoal.get(h)
+    if (fg != null && fg - fe <= 7 * DAY) g7count += 1
+  }
+
   const nowObj = {
     activeGoals,
     avgGoalUsd: usdN ? round(usdSum / usdN, 2) : null,
@@ -604,6 +619,7 @@ export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
     reachedCount,
     sharers: sharers.size,
     people: devices.size,
+    goalWithin7: { base: g7base, count: g7count },
   }
 
   // Weekly retention cohorts: one row per ISO week in the range. wN = members (first app_open in the cohort week) who

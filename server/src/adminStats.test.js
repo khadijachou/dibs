@@ -130,6 +130,28 @@ test('optedRange medianDaysToGoal: null with no reached goal, the value with one
   assert.equal(even.now.reachedCount, 2)
 })
 
+test('optedRange goalWithin7: base = new users in range with a full 7-day window, count = those who made a goal in 7 days', () => {
+  const now = T('2026-12-01')
+  const evs = [
+    // A: first event 2 Nov (in range, 29 days old), goal 3 days later -> base + count
+    ev('a', 'app_open', '2026-11-02T00:00:00Z'),
+    ev('a', 'goal_created', '2026-11-05T00:00:00Z', { goalId: 'ga' }),
+    // B: first event 3 Nov, goal 12 days later (> 7) -> base only
+    ev('b', 'app_open', '2026-11-03T00:00:00Z'),
+    ev('b', 'goal_created', '2026-11-15T00:00:00Z', { goalId: 'gb' }),
+    // C: first event 4 Nov, no goal -> base only
+    ev('c', 'app_open', '2026-11-04T00:00:00Z'),
+    // D: first event 28 Nov, only 3 days before now -> window not over, excluded
+    ev('d', 'app_open', '2026-11-28T00:00:00Z'),
+    ev('d', 'goal_created', '2026-11-28T06:00:00Z', { goalId: 'gd' }),
+    // E: first event 20 Oct, before the range -> excluded
+    ev('e', 'app_open', '2026-10-20T00:00:00Z'),
+    ev('e', 'goal_created', '2026-10-21T00:00:00Z', { goalId: 'ge' }),
+  ]
+  const { now: cur } = optedRange('2026-11-02', '2026-11-30', 'week', now, evs)
+  assert.deepEqual(cur.goalWithin7, { base: 3, count: 1 }) // base A,B,C; count A only
+})
+
 // ---- funnel and now (all time, opted-in) -------------------------------------------------------------------
 
 test('optedRange funnel and now count distinct goals and devices, all time', () => {
@@ -251,7 +273,8 @@ test('rangeStats returns counts only: no field outside the spec shape (no ids, n
     ['active', 'boughtInstant', 'boughtSaved', 'deposits', 'goalsCreated', 'goalsReached', 'newUsers', 'nimDeposited', 'unlocks'])
   assert.deepEqual(Object.keys(r.buckets[0].exact).sort(),
     ['bitrefill429', 'boardJoins', 'catalogAnswers', 'catalogFallback', 'friendsRegistered', 'giftsExpired', 'giftsOpened', 'giftsSent', 'ordersCreated', 'ordersDelivered', 'ordersFailed', 'slow', 'usdCentsDelivered', 'wishlistAdds'])
-  assert.deepEqual(Object.keys(r.now).sort(), ['activeGoals', 'avgGoalUsd', 'medianDaysToGoal', 'people', 'reachedCount', 'sharers'])
+  assert.deepEqual(Object.keys(r.now).sort(), ['activeGoals', 'avgGoalUsd', 'goalWithin7', 'medianDaysToGoal', 'people', 'reachedCount', 'sharers'])
+  assert.deepEqual(Object.keys(r.now.goalWithin7).sort(), ['base', 'count'])
   assert.deepEqual(Object.keys(r.funnel).sort(), ['bought', 'firstDeposit', 'goalCreated', 'reached', 'unlocked'])
   assert.deepEqual(Object.keys(r.cohorts[0]).sort(), ['people', 'start', 'w1', 'w2', 'w4', 'w8'])
 })

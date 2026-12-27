@@ -449,8 +449,7 @@ function render(d) {
   const kDelta = (label, chip, series, unit) => { const k = kpiShell(label, chip); k._v.textContent = fmt(last(series)); k.append(deltaEl(last(series), prev(series), unit)); return k }
   kpis.append(kDelta('New users', 'op', col('newUsers')))
   kpis.append(kDelta(bucket === 'month' ? 'Monthly active' : 'Weekly active', 'op', col('active')))
-  // Goal within 7 days: needs a per-user join->goal field the endpoint does not return -> not collected yet
-  { const k = kpiShell('Goal within 7 days', 'op'); k._v.textContent = '–'; k.append(E('span', { class: 'd low', text: 'Not collected yet' })); kpis.append(k) }
+  { const k = kpiShell('Goal within 7 days', 'op'); const g7 = now.goalWithin7 || {}; pctInto(k._v, g7.count, g7.base); k.append(E('span', { class: 'd low', text: 'New users with a 7-day window' })); kpis.append(k) }
   { const k = kpiShell('First deposit', 'op'); pctInto(k._v, funnel.firstDeposit, funnel.goalCreated); k.append(E('span', { class: 'd low', text: 'Of goals created' })); kpis.append(k) }
   { const k = kpiShell('NIM deposited', 'op'); k._v.append((last(nimK) || 0) + 'k', small('NIM')); k.append(deltaEl(last(nimK), prev(nimK), 'k')); kpis.append(k) }
   { const k = kpiShell('Active goals', 'op'); k._v.textContent = fmt(now.activeGoals); k.append(E('span', { class: 'd low', text: 'Right now' })); kpis.append(k) }
@@ -516,11 +515,13 @@ function render(d) {
   const health = E('div', { class: 'card health' })
   const ht = E('div', { class: 't' }); const hchip = srcChip('ex'); hchip.style.marginTop = '4px'; ht.append(E('h2', { text: 'Health' }), hchip); health.append(ht)
   const healthTile = (value, label, bad) => { const hs = E('div', { class: 'hs' }); hs.append(E('span', { class: 's' + (bad ? ' w' : '') }), E('div', null, [E('div', { class: 'v', text: value }), E('div', { class: 'l', text: label })])); return hs }
-  const failed = last(colx('ordersFailed'))
+  // All four read the latest bucket ("this week" / "this month" by the switch).
+  const failed = last(colx('ordersFailed')), slow = last(colx('slow')), b429 = last(colx('bitrefill429'))
+  const ans = last(colx('catalogAnswers')), fb = last(colx('catalogFallback'))
   health.append(healthTile(fmt(failed), 'Failed orders this ' + bw, failed > 0))
-  health.append(healthTile(fmt(sumx('slow')), 'Slow orders (over 10 min)', sumx('slow') > 0))
-  health.append(healthTile(fmt(sumx('bitrefill429')), 'Bitrefill 429s', sumx('bitrefill429') > 0))
-  { const ans = sumx('catalogAnswers'), fb = sumx('catalogFallback'); let val, bad; if (ans > 0) { const rate = Math.round(fb / ans * 1000) / 10; val = rate + '%'; bad = rate >= 5 } else { val = fmt(fb); bad = fb > 0 } health.append(healthTile(val, 'Catalogue answers with fallback prices', bad)) }
+  health.append(healthTile(fmt(slow), 'Slow orders (over 10 min) this ' + bw, slow > 0))
+  health.append(healthTile(fmt(b429), 'Bitrefill 429s this ' + bw, b429 > 0))
+  { let val, bad; if (ans > 0) { const rate = Math.round(fb / ans * 1000) / 10; val = rate + '%'; bad = rate >= 5 } else { val = fmt(fb); bad = fb > 0 } health.append(healthTile(val, 'Catalogue answers with fallback prices this ' + bw, bad)) }
 
   dash.replaceChildren(top, leg, row1, groups, row3, health)
 }
