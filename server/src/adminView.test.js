@@ -1,0 +1,37 @@
+// Pure low-data helpers for the /admin dashboard (spec section 4). These are the exact functions injected into the page.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { deltaText, funnelPct, pctParts, retentionCell } from './adminView.js'
+
+test('deltaText: too few to compare, up, down (never red), same, unit and month wording', () => {
+  assert.deepEqual(deltaText(2, 2, '', 'week'), { cls: 'low', text: 'Too few to compare' }) // 2+2 < 5
+  assert.deepEqual(deltaText(3, 2, '', 'week'), { cls: 'up', text: '+1 vs last week' })
+  assert.deepEqual(deltaText(5, 5, '', 'week'), { cls: 'flat', text: 'Same as last week' })
+  assert.deepEqual(deltaText(2, 5, '', 'week'), { cls: 'dn', text: '−3 vs last week' }) // minus is U+2212, muted not red
+  assert.deepEqual(deltaText(10, 3, 'k', 'week'), { cls: 'up', text: '+7k vs last week' })
+  assert.deepEqual(deltaText(6, 2, '', 'month'), { cls: 'up', text: '+4 vs last month' })
+  assert.deepEqual(deltaText(undefined, 3, '', 'week'), { cls: 'low', text: 'Too few to compare' })
+})
+
+test('pctParts: base under 10 shows a of b, base 10+ shows the percent, a missing value is not collected', () => {
+  assert.deepEqual(pctParts(3, 5), { main: '3 of 5', small: 'too few for %' })
+  assert.deepEqual(pctParts(23, 34), { main: '68%', small: '23 of 34' })
+  assert.deepEqual(pctParts(0, 10), { main: '0%', small: '0 of 10' })
+  assert.deepEqual(pctParts(null, 34), { main: '–', small: 'Not collected yet' })
+})
+
+test('funnelPct: hidden under 10 in the step before, otherwise the share', () => {
+  assert.equal(funnelPct(3, 4), 'n<10')
+  assert.equal(funnelPct(61, 99), '62%')
+  assert.equal(funnelPct(7, 10), '70%')
+  assert.equal(funnelPct(5, undefined), 'n<10')
+})
+
+test('retentionCell: fewer than 5 people, a week not over, and a heat-shaded percent', () => {
+  assert.deepEqual(retentionCell(4, 3), { cls: 'few', text: 'n<5' })
+  assert.deepEqual(retentionCell(6, null), { cls: 'na', text: '·' })
+  const c = retentionCell(6, 4) // 4 of 6 = 67 %
+  assert.equal(c.cls, 'heat')
+  assert.equal(c.text, '67%')
+  assert.equal(c.shade, '0.52') // 0.12 + 0.67*0.6
+})

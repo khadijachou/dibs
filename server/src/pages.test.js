@@ -1,11 +1,9 @@
-// The two HTML pages: /stats (public) and /admin. The admin page must stay exactly as it was before the
-// stats page redesign (v1.1.11): its sha256 below was taken from GET /admin before that change.
+// The two HTML pages: /stats (public) and /admin (the stats dashboard). /stats stays unchanged; the admin page is the
+// new dashboard. The admin-page tests are static (string) checks; its low-data helpers are unit-tested in
+// adminView.test.js, and its wrong-key / Friends-down behaviour is captured in the screenshot step.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { adminPage, statsPage } from './pages.js'
-
-const ADMIN_SHA256 = 'ec071913012a51ceefe30df724072b9043980b904685d0b4a2c7fbec2e498850'
 
 test('pages.js gives statsPage and adminPage as non-empty strings', () => {
   for (const p of [statsPage, adminPage]) {
@@ -37,8 +35,32 @@ test('the stats page never writes API data as HTML', () => {
   assert.ok(!script.includes('document.write'))
 })
 
-test('the admin page is byte for byte what it was', () => {
-  assert.equal(createHash('sha256').update(adminPage, 'utf8').digest('hex'), ADMIN_SHA256)
+test('the admin page is noindex, shows the wrong-key message, and uses no em dash', () => {
+  assert.ok(adminPage.includes('<meta name="robots" content="noindex" />'))
+  assert.ok(adminPage.includes('Not found. Check the key.'))
+  assert.ok(adminPage.includes('dash.replaceChildren()')) // wrong key clears the dashboard, leaving only the message
+  assert.ok(!adminPage.includes('—'), 'no em dash')
+})
+
+test('the admin page never writes server data as HTML and shares its helpers with the tests', () => {
+  const script = adminPage.slice(adminPage.indexOf('<script>'))
+  assert.ok(!script.includes('innerHTML'))
+  assert.ok(!script.includes('insertAdjacentHTML'))
+  assert.ok(!script.includes('document.write'))
+  // the low-data helpers are injected from adminView.js (Function.toString), so the browser runs the tested code
+  for (const fn of ['function deltaText', 'function pctParts', 'function funnelPct', 'function retentionCell']) assert.ok(script.includes(fn), fn)
+})
+
+test('the admin page follows the Week/Month switch in its wording', () => {
+  assert.ok(adminPage.includes('Weekly active'))
+  assert.ok(adminPage.includes('Monthly active'))
+  assert.ok(adminPage.includes("bucket === 'month' ? 'month' : 'week'"))
+})
+
+test('the admin page keeps the no-key-in-source and sessionStorage rules', () => {
+  assert.ok(adminPage.includes("'dibs.adminKey'"))
+  assert.ok(adminPage.includes("x-admin-key"))
+  assert.ok(!/ADMIN_KEY|STATS_SALT/.test(adminPage)) // no env name or value is written into the page
 })
 
 test('v1.1.12: the live line is the dot and "Live" only, and the Follow on X button is gone', () => {
