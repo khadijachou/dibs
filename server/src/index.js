@@ -7,8 +7,9 @@ import { pathToFileURL } from 'node:url'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { bitrefillEnabled, createLightningInvoice, getInvoice, getProduct } from './bitrefill.js'
-import { adminStats, catalogFallbackByDay, countCatalogFallback, forget, intake, publicStats, statsEnabled } from './stats.js'
+import { adminStats, catalogFallbackByDay, countCatalogAnswer, countCatalogFallback, forget, intake, publicStats, statsEnabled } from './stats.js'
 import { bump as bumpOrders, read as readCounters } from './counters.js'
+import { rangeStats } from './adminStats.js'
 import { adminPage, statsPage } from './pages.js'
 import { createPriceBook, priceOf } from './prices.js'
 import { listed, sellable } from './catalogRules.js'
@@ -90,6 +91,7 @@ app.get('/api/catalog', async (c) => {
       region: i.region || 'USA', currency: i.currency || null, worksWith: i.worksWith || null, shopUrl: `https://www.bitrefill.com/${i.slug}/`,
     }
   })
+  countCatalogAnswer() // admin view: daily count of every answer (the fallback-rate denominator)
   if (out.some((i) => !i.live)) countCatalogFallback() // admin view: daily count of answers with fallback prices
   return c.json(out)
 })
@@ -216,10 +218,18 @@ function adminOk(given) {
   const b = Buffer.from(key)
   return a.length === b.length && timingSafeEqual(a, b)
 }
+// Admin stats. Without from/to/bucket it keeps the original all-time answer (compatibility). With any of them it is the
+// bucketed dashboard answer (adminStats.js): a bad range or bucket gets 400, the admin-key gate still 404s a bad key.
 app.get('/api/admin/stats', async (c) => {
   if (!adminOk(c.req.header('x-admin-key'))) return c.json({ error: 'Not found' }, 404)
   c.header('cache-control', 'no-store')
-  return c.json(await adminStats())
+  const from = c.req.query('from')
+  const to = c.req.query('to')
+  const bucket = c.req.query('bucket')
+  if (from == null && to == null && bucket == null) return c.json(await adminStats())
+  const answer = await rangeStats({ from, to, bucket: bucket || 'week' })
+  if (!answer) return c.json({ error: 'Bad range' }, 400)
+  return c.json(answer)
 })
 
 // Exact daily order counters for a date range (admin only, same x-admin-key gate). ?from=YYYY-MM-DD&to=YYYY-MM-DD,

@@ -16,9 +16,11 @@ import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 const MAX_EVENTS = 200_000
 const LIST = 'dibs:events'
 const FALLBACK_KEY = 'dibs:catalog_fallback' // hash day -> count of /api/catalog answers with live: false items
+const ANSWERS_KEY = 'dibs:catalog_answers' // hash day -> count of every /api/catalog answer (the fallback-rate denominator)
 const DATA_DIR = new URL('../data/', import.meta.url)
 const EVENTS_FILE = new URL('../data/events.ndjson', import.meta.url)
 const FALLBACK_FILE = new URL('../data/catalog_fallback.json', import.meta.url)
+const ANSWERS_FILE = new URL('../data/catalog_answers.json', import.meta.url)
 const RPC_URL = process.env.NIMIQ_RPC_URL || 'https://rpc.nimiqwatch.com'
 // Recipient of every add-stake transaction: the staking contract. Taken from the known add-stake tx
 // f653ab2a5c8beb7f4a075aa1977729b0db26ff2bf5f70c793295527104772f64 (getTransactionByHash, field "to").
@@ -36,7 +38,8 @@ export const durable = Boolean(upstashUrl && upstashToken)
 const queue = [] // pending chain checks, in memory only (see the chain check section)
 let events = [] // oldest first: { h, kind, at, data, backfill?, recv }
 const raw = new WeakMap() // event -> the exact JSON string stored (Upstash LREM needs it)
-let fallbackDays = {} // 'YYYY-MM-DD' -> count
+let fallbackDays = {} // 'YYYY-MM-DD' -> count of answers with fallback prices
+let answerDays = {} // 'YYYY-MM-DD' -> count of every /api/catalog answer
 
 async function redis(commands) {
   const r = await fetch(`${upstashUrl}/pipeline`, {
@@ -59,13 +62,15 @@ function parse(line) {
 export const ready = (async () => {
   try {
     if (durable) {
-      const [list, days] = await redis([['LRANGE', LIST, 0, -1], ['HGETALL', FALLBACK_KEY]])
+      const [list, days, ans] = await redis([['LRANGE', LIST, 0, -1], ['HGETALL', FALLBACK_KEY], ['HGETALL', ANSWERS_KEY]])
       events = (list || []).map(parse).filter(Boolean).reverse()
       for (let i = 0; i + 1 < (days || []).length; i += 2) fallbackDays[days[i]] = Number(days[i + 1]) || 0
+      for (let i = 0; i + 1 < (ans || []).length; i += 2) answerDays[ans[i]] = Number(ans[i + 1]) || 0
     } else {
       const text = await readFile(EVENTS_FILE, 'utf8').catch(() => '')
       events = text.split('\n').filter(Boolean).map(parse).filter(Boolean).slice(-MAX_EVENTS)
       fallbackDays = JSON.parse(await readFile(FALLBACK_FILE, 'utf8').catch(() => '{}')) || {}
+      answerDays = JSON.parse(await readFile(ANSWERS_FILE, 'utf8').catch(() => '{}')) || {}
     }
   } catch (e) {
     console.error('stats storage unreadable:', e.message)
@@ -319,9 +324,21 @@ export function countCatalogFallback() {
   write.catch((e) => console.error('catalog counter write failed:', e.message))
 }
 
-// The catalogue-fallback counts by UTC day ({ 'YYYY-MM-DD': count }), kept in memory in both storage modes. Read-only
-// copy for the admin counters route, so dibs:orders and dibs:catalog_fallback are reported together per day.
+// Count every /api/catalog answer (numbers only), the denominator for the fallback rate (fallback / answers). Mirrors
+// countCatalogFallback: one HINCRBY per UTC day on dibs:catalog_answers, 400-day TTL; an in-memory map in both modes.
+export function countCatalogAnswer() {
+  const day = new Date().toISOString().slice(0, 10)
+  answerDays[day] = (answerDays[day] || 0) + 1
+  const write = durable
+    ? redis([['HINCRBY', ANSWERS_KEY, day, 1], ['EXPIRE', ANSWERS_KEY, String(FALLBACK_TTL_SECONDS)]])
+    : mkdir(DATA_DIR, { recursive: true }).then(() => writeFile(ANSWERS_FILE, JSON.stringify(answerDays)))
+  write.catch((e) => console.error('catalog answer counter write failed:', e.message))
+}
+
+// The catalogue-fallback and catalogue-answer counts by UTC day ({ 'YYYY-MM-DD': count }), kept in memory in both
+// storage modes. Read-only copies for the admin stats routes, so the exact counters are reported together per day.
 export function catalogFallbackByDay() { return { ...fallbackDays } }
+export function catalogAnswersByDay() { return { ...answerDays } }
 
 // ---- numbers ----------------------------------------------------------------------------------------------
 
@@ -458,4 +475,154 @@ export async function publicStats() {
 export async function adminStats() {
   await ready
   return compute().admin
+}
+
+// ---- bucketed numbers for the admin dashboard (stats dashboard, part A) ------------------------------------
+// Opted-in only (events). The exact daily counters and the Friends numbers are merged in by adminStats.js.
+// Everything here is a count: no address, name, email, code, hash or id ever leaves these functions.
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10)
+// Monday 00:00 UTC of the ISO week that holds ms.
+function mondayUTC(ms) {
+  const d = new Date(ms)
+  const dow = (d.getUTCDay() + 6) % 7 // Mon = 0 ... Sun = 6
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)
+}
+
+// The buckets that cover [from, to]: ISO weeks (Monday start, UTC) or calendar months (UTC). Each is a half-open
+// window [startMs, endMs). The first week may start a few days before `from` (its Monday); the page sends Monday- and
+// month-aligned ranges, so in practice the edges line up. Each has { start (ISO), end (ISO, exclusive), startMs, endMs,
+// label }. `from`/`to` are trusted here (adminStats.js validates them before calling).
+export function makeBuckets(from, to, bucket) {
+  const fromMs = Date.parse(`${from}T00:00:00Z`)
+  const toMs = Date.parse(`${to}T00:00:00Z`)
+  const out = []
+  if (bucket === 'month') {
+    let cur = Date.UTC(new Date(fromMs).getUTCFullYear(), new Date(fromMs).getUTCMonth(), 1)
+    while (cur <= toMs) {
+      const d = new Date(cur); const y = d.getUTCFullYear(); const m = d.getUTCMonth()
+      const end = Date.UTC(y, m + 1, 1)
+      out.push({ startMs: cur, endMs: end, start: isoDay(cur), end: isoDay(end), label: `${MON[m]} ${y}` })
+      cur = end
+    }
+  } else {
+    let cur = mondayUTC(fromMs)
+    while (cur <= toMs) {
+      const end = cur + 7 * DAY
+      const d = new Date(cur)
+      out.push({ startMs: cur, endMs: end, start: isoDay(cur), end: isoDay(end), label: `${d.getUTCDate()} ${MON[d.getUTCMonth()]}` })
+      cur = end
+    }
+  }
+  return out
+}
+
+// Opted-in dashboard numbers for a range: per-bucket counts, the all-time `now` state, the all-time funnel, and the
+// weekly retention cohorts. `now`, `funnel` and `cohorts` do not depend on from/to except that cohort rows are the
+// weeks inside the range. Returns plain counts only.
+export function optedRange(from, to, bucket, now = Date.now(), evs = events) {
+  const buckets = makeBuckets(from, to, bucket)
+  const nb = buckets.length
+  const findBucket = (ms) => { for (let i = 0; i < nb; i++) if (ms >= buckets[i].startMs && ms < buckets[i].endMs) return i; return -1 }
+
+  const op = buckets.map(() => ({ newUsers: 0, active: 0, goalsCreated: 0, deposits: 0, nimDeposited: 0, goalsReached: 0, unlocks: 0, boughtSaved: 0, boughtInstant: 0 }))
+  const activeSets = buckets.map(() => new Set())
+
+  const deviceFirst = new Map() // h -> earliest event time (any kind): drives "new user"
+  const deviceFirstOpen = new Map() // h -> earliest app_open time: drives cohorts
+  const openWeeks = new Map() // h -> Set(Monday ms) of weeks with an app_open
+  const devices = new Set()
+  const sharers = new Set()
+  // One record per goal seen in the opted events. reachMs = first purchase or card unlock; ended = deleted, bought or
+  // withdrawn (matches compute()'s "ended"); bought needs a verified purchase, like cardsBought.
+  const goals = new Map()
+  const goal = (gk) => { let g = goals.get(gk); if (!g) { g = { createdMs: null, usd: null, reachMs: null, firstDep: false, unlocked: false, bought: false, ended: false }; goals.set(gk, g) } return g }
+
+  for (const e of evs) {
+    const atMs = Date.parse(e.at)
+    const h = e.h
+    devices.add(h)
+    if (!deviceFirst.has(h) || atMs < deviceFirst.get(h)) deviceFirst.set(h, atMs)
+    const d = e.data || {}
+    const gk = d.goalId ? `${h}|${d.goalId}` : null
+    const bi = findBucket(atMs)
+    switch (e.kind) {
+      case 'app_open': {
+        if (!deviceFirstOpen.has(h) || atMs < deviceFirstOpen.get(h)) deviceFirstOpen.set(h, atMs)
+        let s = openWeeks.get(h); if (!s) { s = new Set(); openWeeks.set(h, s) }
+        s.add(mondayUTC(atMs))
+        if (bi >= 0) activeSets[bi].add(h)
+        break
+      }
+      case 'consent': sharers.add(h); break
+      case 'goal_created': { const g = goal(gk); g.createdMs = atMs; if (d.usd != null) g.usd = d.usd; if (bi >= 0) op[bi].goalsCreated += 1; break }
+      case 'deposit':
+        if (d.verified) { goal(gk).firstDep = true; if (bi >= 0) { op[bi].deposits += 1; op[bi].nimDeposited += d.nim } }
+        break
+      case 'purchase': {
+        const g = goal(gk); g.ended = true
+        if (g.reachMs == null || atMs < g.reachMs) g.reachMs = atMs
+        if (d.verified) { g.bought = true; if (bi >= 0) { if (d.instant) op[bi].boughtInstant += 1; else op[bi].boughtSaved += 1 } }
+        break
+      }
+      case 'unlock_step': {
+        const g = goal(gk); g.unlocked = true
+        if (d.mode === 'card' && (g.reachMs == null || atMs < g.reachMs)) g.reachMs = atMs
+        if (d.mode === 'withdraw' && d.step === 'remove') g.ended = true
+        if (bi >= 0) op[bi].unlocks += 1
+        break
+      }
+      case 'goal_deleted': goal(gk).ended = true; break
+      default: break
+    }
+  }
+
+  for (const ms of deviceFirst.values()) { const bi = findBucket(ms); if (bi >= 0) op[bi].newUsers += 1 }
+  for (let i = 0; i < nb; i++) op[i].active = activeSets[i].size
+  for (const g of goals.values()) { if (g.reachMs != null) { const bi = findBucket(g.reachMs); if (bi >= 0) op[bi].goalsReached += 1 } }
+
+  // now (all time, current state) + funnel (all time). Funnel counts only goals we saw created.
+  let activeGoals = 0, usdSum = 0, usdN = 0, reachedCount = 0
+  const daysToGoal = []
+  const funnel = { goalCreated: 0, firstDeposit: 0, reached: 0, unlocked: 0, bought: 0 }
+  for (const g of goals.values()) {
+    if (g.createdMs == null) continue
+    funnel.goalCreated += 1
+    if (g.firstDep) funnel.firstDeposit += 1
+    if (g.reachMs != null) { funnel.reached += 1; reachedCount += 1; daysToGoal.push((g.reachMs - g.createdMs) / DAY) }
+    if (g.unlocked) funnel.unlocked += 1
+    if (g.bought) funnel.bought += 1
+    if (!g.ended) { activeGoals += 1; if (g.usd != null) { usdSum += g.usd; usdN += 1 } }
+  }
+  const nowObj = {
+    activeGoals,
+    avgGoalUsd: usdN ? round(usdSum / usdN, 2) : null,
+    medianDaysToGoal: daysToGoal.length ? round(median(daysToGoal), 1) : null,
+    reachedCount,
+    sharers: sharers.size,
+    people: devices.size,
+  }
+
+  // Weekly retention cohorts: one row per ISO week in the range. wN = members (first app_open in the cohort week) who
+  // also sent an app_open in the week N weeks later; null while that later week is not over yet (now before its end).
+  const cohortWeeks = makeBuckets(from, to, 'week')
+  const Ns = [1, 2, 4, 8]
+  const byWeek = new Map()
+  for (const [h, ms] of deviceFirstOpen) { const wk = mondayUTC(ms); const a = byWeek.get(wk) || []; a.push(h); byWeek.set(wk, a) }
+  const cohorts = cohortWeeks.map((w) => {
+    const members = byWeek.get(w.startMs) || []
+    const row = { start: w.start, people: members.length }
+    for (const N of Ns) {
+      const weekN = w.startMs + N * 7 * DAY
+      if (now < weekN + 7 * DAY) { row[`w${N}`] = null; continue } // that week is not over yet
+      let c = 0
+      for (const h of members) { const s = openWeeks.get(h); if (s && s.has(weekN)) c += 1 }
+      row[`w${N}`] = c
+    }
+    return row
+  })
+
+  const outBuckets = buckets.map((b, i) => ({ start: b.start, label: b.label, opted: { ...op[i], nimDeposited: round(op[i].nimDeposited, 2) } }))
+  return { buckets: outBuckets, now: nowObj, funnel, cohorts }
 }

@@ -1,0 +1,275 @@
+// Bucketed admin stats (stats dashboard, part A). Memory mode (no Upstash): nothing touches disk, Render or any server.
+// optedRange/makeBuckets are pure (events injected). rangeStats is tested with the module's own (empty) event store,
+// controlled order counters, and a mocked or absent Friends server (fetch is never allowed to hit the network here).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { makeBuckets, optedRange } from './stats.js'
+import { bump } from './counters.js'
+import { rangeStats, clearRangeCache } from './adminStats.js'
+
+const ev = (h, kind, at, data = {}) => ({ h, kind, at, data })
+const T = (s) => Date.parse(`${s}T00:00:00Z`)
+
+// ---- makeBuckets: ISO week (Monday, UTC) and calendar month (UTC), across the year change ------------------
+
+test('makeBuckets groups ISO weeks (Monday, UTC) across the 2026->2027 year change', () => {
+  const w = makeBuckets('2026-12-14', '2027-01-10', 'week')
+  assert.deepEqual(w.map((b) => b.start), ['2026-12-14', '2026-12-21', '2026-12-28', '2027-01-04'])
+  assert.deepEqual(w.map((b) => b.label), ['14 Dec', '21 Dec', '28 Dec', '4 Jan'])
+  // The week of 28 Dec runs 28 Dec..3 Jan: it owns 30 Dec and 2 Jan (half-open [start, end)).
+  const wk = w[2]
+  assert.equal(wk.start, '2026-12-28')
+  assert.equal(wk.end, '2027-01-04')
+  assert.ok('2026-12-30' >= wk.start && '2026-12-30' < wk.end)
+  assert.ok('2027-01-02' >= wk.start && '2027-01-02' < wk.end)
+})
+
+test('makeBuckets groups calendar months (UTC) across the year change', () => {
+  const m = makeBuckets('2026-12-01', '2027-01-31', 'month')
+  assert.deepEqual(m.map((b) => b.start), ['2026-12-01', '2027-01-01'])
+  assert.deepEqual(m.map((b) => b.label), ['Dec 2026', 'Jan 2027'])
+  assert.equal(m[0].end, '2027-01-01') // December ends at 1 Jan
+  assert.equal(m[1].end, '2027-02-01')
+})
+
+// ---- optedRange: events land in the right bucket -----------------------------------------------------------
+
+test('optedRange buckets each metric into the week that holds the event, across the year change', () => {
+  const now = T('2027-01-11')
+  const evs = [
+    // device a: first event (new user) + active in the 28 Dec week; a verified deposit there too
+    ev('a', 'app_open', '2026-12-30T10:00:00Z'),
+    ev('a', 'goal_created', '2026-12-30T10:01:00Z', { goalId: 'g1', usd: 40 }),
+    ev('a', 'deposit', '2026-12-30T10:02:00Z', { goalId: 'g1', depositId: 'd1', nim: 100, verified: true }),
+    // device b: active in the 4 Jan week (new year), with a verified saved purchase and an instant one
+    ev('b', 'app_open', '2027-01-05T09:00:00Z'),
+    ev('b', 'goal_created', '2027-01-05T09:01:00Z', { goalId: 'g2', usd: 25 }),
+    ev('b', 'purchase', '2027-01-06T09:00:00Z', { goalId: 'g2', itemId: 'steam-25', usd: 25, verified: true }),
+    ev('b', 'purchase', '2027-01-06T09:05:00Z', { goalId: 'g3', itemId: 'steam-10', usd: 10, verified: true, instant: true }),
+  ]
+  const { buckets } = optedRange('2026-12-14', '2027-01-10', 'week', now, evs)
+  const by = Object.fromEntries(buckets.map((b) => [b.start, b.opted]))
+  assert.equal(by['2026-12-28'].newUsers, 1) // device a's first event
+  assert.equal(by['2026-12-28'].active, 1)
+  assert.equal(by['2026-12-28'].goalsCreated, 1)
+  assert.equal(by['2026-12-28'].deposits, 1)
+  assert.equal(by['2026-12-28'].nimDeposited, 100)
+  assert.equal(by['2027-01-04'].newUsers, 1) // device b's first event, next year
+  assert.equal(by['2027-01-04'].active, 1)
+  assert.equal(by['2027-01-04'].boughtSaved, 1)
+  assert.equal(by['2027-01-04'].boughtInstant, 1)
+  assert.equal(by['2027-01-04'].goalsReached, 2) // g2 and g3 reached (purchased) that week
+})
+
+// ---- cohort math: w1/w2/w4/w8, null while the week is not over --------------------------------------------
+
+test('optedRange cohorts: w1/w2/w4/w8 counts, and null for a week that is not over yet', () => {
+  const now = T('2026-12-28') // the 28 Dec week (w8 of the 2 Nov cohort) is only just starting
+  const evs = [
+    // device a: first open 2 Nov -> cohort week 2 Nov. Returns in week 1 (9 Nov) and week 4 (30 Nov).
+    ev('a', 'app_open', '2026-11-02T08:00:00Z'),
+    ev('a', 'app_open', '2026-11-09T08:00:00Z'),
+    ev('a', 'app_open', '2026-11-30T08:00:00Z'),
+    // device b: first open 3 Nov -> same cohort. Returns in week 1 (10 Nov) and week 2 (16 Nov).
+    ev('b', 'app_open', '2026-11-03T08:00:00Z'),
+    ev('b', 'app_open', '2026-11-10T08:00:00Z'),
+    ev('b', 'app_open', '2026-11-16T08:00:00Z'),
+  ]
+  const { cohorts } = optedRange('2026-11-02', '2026-12-28', 'week', now, evs)
+  const row = cohorts.find((c) => c.start === '2026-11-02')
+  assert.equal(row.people, 2)
+  assert.equal(row.w1, 2) // a (9 Nov) + b (10 Nov, same ISO week)
+  assert.equal(row.w2, 1) // only b (16 Nov)
+  assert.equal(row.w4, 1) // only a (30 Nov)
+  assert.equal(row.w8, null) // the 28 Dec week is not over yet at `now`
+})
+
+// ---- medianDaysToGoal: 0, 1 and even counts ----------------------------------------------------------------
+
+test('optedRange medianDaysToGoal: null with no reached goal, the value with one, the mean of the middle two when even', () => {
+  const now = T('2026-12-28')
+  const none = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1', usd: 30 }),
+  ])
+  assert.equal(none.now.medianDaysToGoal, null)
+  assert.equal(none.now.reachedCount, 0)
+
+  const one = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
+    ev('a', 'purchase', '2026-11-12T00:00:00Z', { goalId: 'g1', verified: true }),
+  ])
+  assert.equal(one.now.medianDaysToGoal, 10)
+  assert.equal(one.now.reachedCount, 1)
+
+  const even = optedRange('2026-11-02', '2026-12-28', 'week', now, [
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1' }),
+    ev('a', 'purchase', '2026-11-12T00:00:00Z', { goalId: 'g1', verified: true }), // 10 days
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g2' }),
+    ev('a', 'purchase', '2026-11-22T00:00:00Z', { goalId: 'g2', verified: true }), // 20 days
+  ])
+  assert.equal(even.now.medianDaysToGoal, 15) // (10 + 20) / 2
+  assert.equal(even.now.reachedCount, 2)
+})
+
+// ---- funnel and now (all time, opted-in) -------------------------------------------------------------------
+
+test('optedRange funnel and now count distinct goals and devices, all time', () => {
+  const now = T('2026-12-01')
+  const evs = [
+    // g1: created, verified deposit, verified saved purchase -> created/firstDeposit/reached/bought (ended)
+    ev('a', 'goal_created', '2026-11-02T00:00:00Z', { goalId: 'g1', usd: 50 }),
+    ev('a', 'deposit', '2026-11-03T00:00:00Z', { goalId: 'g1', depositId: 'd1', nim: 200, verified: true }),
+    ev('a', 'purchase', '2026-11-10T00:00:00Z', { goalId: 'g1', usd: 50, verified: true }),
+    // g2: created + card unlock -> created/reached/unlocked, still active (not ended)
+    ev('a', 'goal_created', '2026-11-04T00:00:00Z', { goalId: 'g2', usd: 30 }),
+    ev('a', 'unlock_step', '2026-11-20T00:00:00Z', { goalId: 'g2', step: 'deactivate', mode: 'card' }),
+    // consent from a second device -> sharers 2, people 2
+    ev('b', 'app_open', '2026-11-05T00:00:00Z'),
+    ev('a', 'consent', '2026-11-02T00:00:00Z', { value: 'yes' }),
+    ev('b', 'consent', '2026-11-05T00:00:00Z', { value: 'yes' }),
+  ]
+  const { funnel, now: cur } = optedRange('2026-11-02', '2026-11-30', 'week', now, evs)
+  assert.deepEqual(funnel, { goalCreated: 2, firstDeposit: 1, reached: 2, unlocked: 1, bought: 1 })
+  assert.equal(cur.people, 2)
+  assert.equal(cur.sharers, 2)
+  assert.equal(cur.reachedCount, 2)
+  assert.equal(cur.activeGoals, 1) // g1 ended (bought), g2 still active
+  assert.equal(cur.avgGoalUsd, 30) // only the active goal g2 contributes
+})
+
+// ---- rangeStats: params, legacy, exact merge, Friends, cache, shape ---------------------------------------
+
+test('rangeStats returns null for a bad bucket or a bad/too-wide range (the route turns null into 400)', async () => {
+  clearRangeCache()
+  assert.equal(await rangeStats({ from: '2026-11-02', to: '2026-12-28', bucket: 'day' }), null)
+  assert.equal(await rangeStats({ from: 'nope', to: '2026-12-28', bucket: 'week' }), null)
+  assert.equal(await rangeStats({ from: '2026-12-28', to: '2026-11-02', bucket: 'week' }), null) // from after to
+  assert.equal(await rangeStats({ from: '2025-01-01', to: '2026-12-31', bucket: 'week' }), null) // > 400 days
+})
+
+test('rangeStats merges the exact daily counters into the right bucket and exposes catalogAnswers', async () => {
+  clearRangeCache()
+  bump({ created: 3, delivered: 2, usd_cents_delivered: 5000 }, '2026-11-10') // a Tuesday -> the 9 Nov week
+  const r = await rangeStats({ from: '2026-11-02', to: '2026-11-15', bucket: 'week' }, T('2026-12-01'))
+  const wk = r.buckets.find((b) => b.start === '2026-11-09')
+  assert.equal(wk.exact.ordersCreated, 3)
+  assert.equal(wk.exact.ordersDelivered, 2)
+  assert.equal(wk.exact.usdCentsDelivered, 5000)
+  assert.equal(typeof wk.exact.catalogAnswers, 'number') // present even before the counter has data
+  assert.equal(typeof wk.exact.catalogFallback, 'number') // merged from the catalog-fallback map
+})
+
+test('rangeStats: Friends server did not answer -> friendsOk false, Friends fields null, the rest still loads', async () => {
+  clearRangeCache()
+  process.env.FRIENDS_ADMIN_URL = 'https://friends.invalid'
+  process.env.FRIENDS_ADMIN_KEY = 'x'
+  const origFetch = global.fetch
+  global.fetch = () => Promise.reject(new Error('network down'))
+  try {
+    const r = await rangeStats({ from: '2026-11-02', to: '2026-11-29', bucket: 'week' }, T('2026-12-01'))
+    assert.equal(r.friendsOk, false)
+    assert.ok(r.buckets.length > 0)
+    for (const b of r.buckets) {
+      assert.equal(b.exact.friendsRegistered, null)
+      assert.equal(b.exact.giftsSent, null)
+      assert.equal(b.exact.boardJoins, null)
+      assert.equal(typeof b.exact.ordersCreated, 'number') // the exact (non-Friends) side still answers
+    }
+  } finally {
+    global.fetch = origFetch
+    delete process.env.FRIENDS_ADMIN_URL
+    delete process.env.FRIENDS_ADMIN_KEY
+  }
+})
+
+test('rangeStats: when Friends answers, its daily counters land in the right bucket with our field names', async () => {
+  clearRangeCache()
+  process.env.FRIENDS_ADMIN_URL = 'https://friends.example'
+  process.env.FRIENDS_ADMIN_KEY = 'k'
+  const origFetch = global.fetch
+  let sentKey = null
+  global.fetch = (url, opts) => {
+    sentKey = opts?.headers?.['x-admin-key']
+    return Promise.resolve({ ok: true, json: () => Promise.resolve({ days: { '2026-11-10': { registered: 4, gifts_sent: 2, gifts_opened: 1, gifts_expired: 1, wishlist_adds: 3, board_joins: 1 } } }) })
+  }
+  try {
+    const r = await rangeStats({ from: '2026-11-02', to: '2026-11-15', bucket: 'week' }, T('2026-12-01'))
+    assert.equal(r.friendsOk, true)
+    assert.equal(sentKey, 'k') // the key is sent to Friends, never returned
+    const wk = r.buckets.find((b) => b.start === '2026-11-09')
+    assert.equal(wk.exact.friendsRegistered, 4)
+    assert.equal(wk.exact.giftsSent, 2)
+    assert.equal(wk.exact.giftsOpened, 1)
+    assert.equal(wk.exact.giftsExpired, 1)
+    assert.equal(wk.exact.wishlistAdds, 3)
+    assert.equal(wk.exact.boardJoins, 1)
+  } finally {
+    global.fetch = origFetch
+    delete process.env.FRIENDS_ADMIN_URL
+    delete process.env.FRIENDS_ADMIN_KEY
+  }
+})
+
+test('rangeStats caches per (from, to, bucket) for 10 minutes, and clears on demand', async () => {
+  clearRangeCache()
+  const args = { from: '2026-11-02', to: '2026-11-29', bucket: 'month' }
+  const base = T('2026-12-01')
+  const a = await rangeStats(args, base)
+  const b = await rangeStats(args, base + 9 * 60 * 1000) // within 10 min
+  assert.equal(a, b) // same cached object
+  assert.equal(b.updatedAt, a.updatedAt) // the stamp does not move on a cache hit
+  const c = await rangeStats(args, base + 11 * 60 * 1000) // past 10 min -> recomputed
+  assert.notEqual(c, a)
+  assert.equal(a.cachedFor, 600)
+})
+
+test('rangeStats returns counts only: no field outside the spec shape (no ids, names, hashes)', async () => {
+  clearRangeCache()
+  const r = await rangeStats({ from: '2026-11-02', to: '2026-12-27', bucket: 'week' }, T('2026-12-28'))
+  assert.deepEqual(Object.keys(r).sort(), ['buckets', 'cachedFor', 'cohorts', 'friendsOk', 'funnel', 'now', 'updatedAt'])
+  assert.deepEqual(Object.keys(r.buckets[0]).sort(), ['exact', 'label', 'opted', 'start'])
+  assert.deepEqual(Object.keys(r.buckets[0].opted).sort(),
+    ['active', 'boughtInstant', 'boughtSaved', 'deposits', 'goalsCreated', 'goalsReached', 'newUsers', 'nimDeposited', 'unlocks'])
+  assert.deepEqual(Object.keys(r.buckets[0].exact).sort(),
+    ['bitrefill429', 'boardJoins', 'catalogAnswers', 'catalogFallback', 'friendsRegistered', 'giftsExpired', 'giftsOpened', 'giftsSent', 'ordersCreated', 'ordersDelivered', 'ordersFailed', 'slow', 'usdCentsDelivered', 'wishlistAdds'])
+  assert.deepEqual(Object.keys(r.now).sort(), ['activeGoals', 'avgGoalUsd', 'medianDaysToGoal', 'people', 'reachedCount', 'sharers'])
+  assert.deepEqual(Object.keys(r.funnel).sort(), ['bought', 'firstDeposit', 'goalCreated', 'reached', 'unlocked'])
+  assert.deepEqual(Object.keys(r.cohorts[0]).sort(), ['people', 'start', 'w1', 'w2', 'w4', 'w8'])
+})
+
+// ---- the route: same adminOk gate, legacy compatibility, 400 on a bad range -------------------------------
+
+test('GET /api/admin/stats: 404 on a bad key, legacy answer without params, bucketed answer with params, 400 on a bad range', async () => {
+  process.env.ADMIN_KEY = 'test-admin-key'
+  delete process.env.FRIENDS_ADMIN_URL // no Friends network from the route test
+  delete process.env.FRIENDS_ADMIN_KEY
+  const { app } = await import('./index.js')
+  const key = { 'x-admin-key': 'test-admin-key' }
+
+  const noKey = await app.request('/api/admin/stats?from=2026-11-02&to=2026-12-27&bucket=week')
+  assert.equal(noKey.status, 404)
+  const wrong = await app.request('/api/admin/stats?from=2026-11-02&to=2026-12-27&bucket=week', { headers: { 'x-admin-key': 'nope' } })
+  assert.equal(wrong.status, 404)
+
+  // No params: the original all-time answer (has `people`, has no `buckets`).
+  const legacy = await app.request('/api/admin/stats', { headers: key })
+  assert.equal(legacy.status, 200)
+  const lb = await legacy.json()
+  assert.ok('people' in lb)
+  assert.equal('buckets' in lb, false)
+
+  // With params: the bucketed answer.
+  const ranged = await app.request('/api/admin/stats?from=2026-11-02&to=2026-12-27&bucket=week', { headers: key })
+  assert.equal(ranged.status, 200)
+  const rb = await ranged.json()
+  assert.ok(Array.isArray(rb.buckets))
+  assert.equal(rb.friendsOk, false)
+
+  // Bad range / bad bucket: 400.
+  const bad = await app.request('/api/admin/stats?from=2026-12-27&to=2026-11-02&bucket=week', { headers: key })
+  assert.equal(bad.status, 400)
+  const badBucket = await app.request('/api/admin/stats?from=2026-11-02&to=2026-12-27&bucket=day', { headers: key })
+  assert.equal(badBucket.status, 400)
+
+  delete process.env.ADMIN_KEY
+})
