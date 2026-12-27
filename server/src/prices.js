@@ -116,9 +116,10 @@ export function createPriceBook({ getProduct, enabled = () => true, now = () => 
 // 27 Dec: a product out of stock reports in_stock false with no packages, so every value fell into the no-package
 // branch and was marked sold: false (hidden) instead of out of stock (greyed). Steam USA and others vanished. A value
 // is "no longer sold" only when the product is in stock AND lists packages AND this value is not among them. Out of
-// stock, no packages, or no fresh answer at all all mean "sold out for now": sold stays null and inStock is false.
+// stock or no packages means "sold out for now": sold stays null and inStock is false. No fresh answer at all keeps the
+// older behaviour: an estimate (sold: null, inStock: true), shown with ≈ and "Price confirmed at checkout".
 export function priceOf(item, entry) {
-  if (!entry) return { usd: item.fallbackUsd, live: false, sold: null, inStock: false, pricedAt: null }
+  if (!entry) return { usd: item.fallbackUsd, live: false, sold: null, inStock: true, pricedAt: null }
   const { product, at } = entry
   const pkg = product.packages.find((p) => p.value === item.packageValue)
   if (!pkg) {

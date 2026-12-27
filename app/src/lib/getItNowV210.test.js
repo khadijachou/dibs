@@ -21,9 +21,9 @@ const FROZEN = [
   'app/src/lib/stakeGap.js', 'app/src/lib/price.js', 'app/src/lib/earned.js', 'app/src/lib/invoice.js',
   'app/src/lib/orderWait.js', 'app/src/lib/gifts.js', 'app/src/lib/giftBox.js',
 ]
-// The server stays frozen too, except the reviewed 2.1.14 fix: a product the shop reports out of stock, or cannot be
-// priced, now reads as "sold out for now" (greyed, never buyable) instead of hidden. It touches only the price
-// classification (server/src/prices.js and its test), never the money or invoice path (index.js, bitrefill.js, mcp.js).
+// The server stays frozen too, except the reviewed 2.1.14 fix: a product the shop reports out of stock (no packages)
+// now reads as "sold out for now" (greyed, never buyable) instead of hidden. It touches only the price classification
+// (server/src/prices.js and its test), never the money or invoice path (index.js, bitrefill.js, mcp.js).
 const SERVER_EXCEPT = ["':(exclude)server/src/prices.js'", "':(exclude)server/src/prices.test.js'"]
 
 test('the frozen money files are byte-identical to main', () => {

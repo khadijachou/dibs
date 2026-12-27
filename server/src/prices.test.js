@@ -33,7 +33,7 @@ test('the 10 Nov case: a failed lookup never makes one value of a product live a
   for (const v of ['5', '20', '50']) assert.equal(priceOf(item(v, 1), again).live, true, v)
 })
 
-test('the last good answer is used up to 24 h, never after: past 24 h the value is sold out for now (no fresh entry)', async () => {
+test('the last good answer is used up to 24 h, never after: past 24 h the price becomes an estimate (live:false)', async () => {
   let fail = false
   const c = clock()
   const book = createPriceBook({ getProduct: async () => { if (fail) throw new Error('down'); return STEAM }, now: c.now })
@@ -43,13 +43,13 @@ test('the last good answer is used up to 24 h, never after: past 24 h the value 
   assert.equal(priceOf(item('20', 22.48), await book.product('steam-usa')).live, true)
   c.t += 2
   const p = priceOf(item('20', 22.48), await book.product('steam-usa'))
-  // No fresh answer at all: not buyable (live:false, inStock:false), but never hidden (sold stays null).
-  assert.deepEqual([p.live, p.usd, p.sold, p.inStock], [false, 22.48, null, false])
+  // No fresh answer at all: an estimate (live:false), never hidden (sold:null), still buyable (inStock:true).
+  assert.deepEqual([p.live, p.usd, p.sold, p.inStock], [false, 22.48, null, true])
 })
 
-test('no fresh entry: sold out for now, not hidden (sold:null, inStock:false)', () => {
-  // No answer at all (never read, or over 24 h old): never hidden (sold:null), but not buyable (inStock:false).
-  assert.deepEqual(priceOf(item('20', 22.48), null), { usd: 22.48, live: false, sold: null, inStock: false, pricedAt: null })
+test('no fresh entry: an estimate, not hidden (sold:null, inStock:true)', () => {
+  // No answer at all (never read, or over 24 h old): never hidden (sold:null), still buyable as an estimate (inStock:true).
+  assert.deepEqual(priceOf(item('20', 22.48), null), { usd: 22.48, live: false, sold: null, inStock: true, pricedAt: null })
 })
 
 test('in stock and listing packages, this value missing: no longer sold (sold:false, hidden)', () => {
