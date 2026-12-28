@@ -20,7 +20,9 @@ const EXPECT = [
   [GOAL, 'const left = digitsBefore(el.value, el.selectionStart)'],
   [GOAL, 'setAmount(next)'],
   [GOAL, "onClick={() => setAmount(String(q.value))}"],
-  [GOAL, "className={`pill${amountNim === q.value ? ' on' : ''}`}"],
+  // Dibs 2.1.16 (first deposit): the first-time chip row adds a faded "above the wallet" marker (q.dim). The selected
+  // "on" state and the money-moving onClick above are unchanged.
+  [GOAL, "className={`pill${amountNim === q.value ? ' on' : ''}${q.dim ? ' fd-dim' : ''}`}"],
   [GOAL, 'onClick={() => setAmount(String(MIN_NEW_STAKER_NIM))}'],
   [GOAL, 'onClick={() => setAmount(String(Math.floor(balance)))}'],
   [GOAL, 'onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }}'],
@@ -91,10 +93,14 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // its back-in-stock diff (localStorage only, never sent anywhere); brands.js keeps out-of-stock values and marks them
 // (soldOut per region / brand) instead of hiding them; sound.js adds one chime for the Back in stock banner. Display
 // only: a sold-out card is never buyable. No deposit, stake, unlock, price or earned maths changed.
+// Dibs 2.1.16 (first deposit): the new firstStart.js (pure: the small-start amount, low-wallet and not-started rules)
+// and fdBack.js (the coming-back line's pure decision, session latch and dibs.fd.back store, display only) are added,
+// and quests.js moves a 0-NIM goal's Add quest to the front of pickDaily after the shuffle (same quest, same XP, and the
+// twice-a-week cap still applies in dailyPool before the reorder). No deposit, stake, unlock, price or earned maths changed.
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js', '/holiday.js', '/holidayState.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
   '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js', '/splashTiming.js', '/badges.js',
-  '/pools.js', '/poolsApi.js', '/watch.js', '/sound.js']
+  '/pools.js', '/poolsApi.js', '/watch.js', '/sound.js', '/firstStart.js', '/fdBack.js', '/quests.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

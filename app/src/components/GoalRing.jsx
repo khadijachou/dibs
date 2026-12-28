@@ -126,8 +126,10 @@ export function StyleRing({ value, size = 100, style = 'gold', stroke = 12 }) {
 }
 
 function ProgressRing({ goal, pct, milestone, size = 100, stroke = 12 }) {
-  const { address } = useApp()
+  const { address, t } = useApp()
   const full = pct >= 1
+  // First deposit (2.1.16): a saving goal with nothing saved shows "Not started" in the ring centre instead of "0%".
+  const notStarted = goal?.status === 'saving' && pct <= 0
   // A deposit this session that takes this goal to 100 % arms the one-time leaderboards offer (lib/boards.js decides
   // whether it is the first reached goal on this device).
   const phase = useGoalBurst(goal.id, full, () => armBoardsGoalOffer(goal.id, listGoals(address)))
@@ -139,7 +141,7 @@ function ProgressRing({ goal, pct, milestone, size = 100, stroke = 12 }) {
       {styled
         ? <StyleRing value={pct} size={size} style={ring} stroke={stroke} />
         : <Ring value={pct} size={size} stroke={stroke} label={`${Math.round(pct * 100)}%`} track="var(--ring-track)" color={mint ? MINT : CORAL} />}
-      <div className="pct">{Math.round(pct * 100)}%</div>
+      <div className={`pct${notStarted ? ' fd-ns' : ''}`}>{notStarted ? t('fd_not_started') : `${Math.round(pct * 100)}%`}</div>
       {phase === 'go' && (
         <div className="burst-dots" aria-hidden="true">
           {DOTS.map((d, i) => (

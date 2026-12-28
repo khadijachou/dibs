@@ -202,7 +202,12 @@ export function pickDaily(goals = [], now = Date.now()) {
   const grad = getGraduated()
   const graduated = Boolean(grad && grad.at < day)
   const need = graduated ? 3 : 2
-  const shuffled = shuffle(dailyPool(goals, now), seeded(day))
+  const shuffled0 = shuffle(dailyPool(goals, now), seeded(day))
+  // First deposit (2.1.16): a goal at 0 NIM has its Add quest moved to the front, so it is the add quest picked when one
+  // is allowed. Same quest, same XP: dailyPool already drops Add once it was offered twice this week, so reordering after
+  // the shuffle cannot get around the twice-a-week cap.
+  const zi = shuffled0.findIndex((q) => q.id === 'add' && savedNim(goals.find((g) => g.id === q.goalId) || { deposits: [] }) <= 0)
+  const shuffled = zi > 0 ? [shuffled0[zi], ...shuffled0.filter((_, i) => i !== zi)] : shuffled0
   const hasOther = shuffled.some((q) => !DAILY_ALWAYS.includes(q.id))
   const slots = []
   const ids = new Set()

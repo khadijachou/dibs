@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
-import { listGoals } from '../lib/goals.js'
+import { listGoals, savedNim } from '../lib/goals.js'
+import { notStarted } from '../lib/firstStart.js'
 import { currentDaily, dailyState, markDailyShown } from '../lib/quests.js'
 import { XP_EVENT } from '../lib/xp.js'
 import { playMilestone, playTing, playTick } from '../lib/sound.js'
@@ -67,7 +68,7 @@ export default function DailyQuests() {
     : s.id === 'history' ? t('dq_history')
     : s.id === 'badges' ? t('dq_badges')
     : s.id === 'insights' ? t('dq_insights')
-    : t('dq_add', { brand: brandName(s.goalId) })
+    : (() => { const g = listGoals(address).find((x) => x.id === s.goalId); return g && notStarted(g, savedNim(g)) ? t('fd_dq_first', { brand: brandName(s.goalId) }) : t('dq_add', { brand: brandName(s.goalId) }) })()
   const openSlot = (s) => {
     if (s.id === 'savings') go('stake')
     else if (s.id === 'catalog') go('catalog')

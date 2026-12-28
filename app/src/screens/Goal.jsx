@@ -14,6 +14,7 @@ import { planOf, poolName, shortAddress } from '../lib/pace.js'
 import { startUnlockBy } from '../lib/startBy.js'
 import { goalBrand, PaceLine } from './Home.jsx'
 import { MIN_NEW_STAKER_NIM } from '../lib/config.js'
+import { firstStartNim } from '../lib/firstStart.js'
 import { readStaker, stakeNim } from '../lib/nimiq.js'
 import { PoolRow } from '../components/PoolPicker.jsx'
 import { loadPools } from '../lib/poolsApi.js'
@@ -107,7 +108,11 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const savedShown = useCountUp(saved)
   const remainingShown = useCountUp(remaining)
   const suggested = goal ? Math.min(remaining, Math.ceil(goal.targetNim / weeksUntil(goal.deadline))) : 0
-  const [amount, setAmount] = useState(() => String(preset || Math.max(suggested, hasStaker ? 1 : MIN_NEW_STAKER_NIM)))
+  // First deposit (2.1.16): a brand-new goal with nothing saved opens the Add field at a small start, never above the
+  // wallet (lib/firstStart.js). A preset still wins; null (low wallet) falls back to today's value.
+  const firstTime = Boolean(created && goal && goal.deposits.length === 0)
+  const firstAmt = firstTime ? firstStartNim(balance, hasStaker, suggested) : null
+  const [amount, setAmount] = useState(() => String(preset || firstAmt || Math.max(suggested, hasStaker ? 1 : MIN_NEW_STAKER_NIM)))
   const mode = modeParam || (created ? 'add' : 'details')
   // Details -> Add reuses this screen: start the field from the preset or the weekly suggestion again.
   const lastMode = useRef(mode)
@@ -292,9 +297,17 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const withdrawing = goal.status === 'unlocking' && goal.unlockMode === 'withdraw'
   const returned = goal.status === 'withdrawn' ? goal.deposits.filter((d) => d.kind === 'withdraw').reduce((s, d) => s - d.nim, 0) : 0
   const rowLabel = (d) => d.kind === 'move' ? t(d.to ? 'row_moved_to' : 'row_moved_from', { name: localName(t, d.name || '', { title: true }) }) : d.kind === 'withdraw' ? t('row_returned') : d.kind === 'kept' ? t('row_kept') : null
-  const quick = [...new Set([suggested, Math.ceil(goal.targetNim / 4), remaining])]
+  const quickStd = [...new Set([suggested, Math.ceil(goal.targetNim / 4), remaining])]
     .filter((q) => q > 0 && q <= remaining)
     .map((q, i) => ({ value: q, label: q === remaining ? t('goal_rest') : i === 0 ? t('pill_week') : t('pill_quarter') }))
+  // First deposit: the three quick picks become amount-on-top chips [small start] [this week] [your wallet]. The week
+  // chip is faded (still tappable) when it is above the wallet; the wallet chip shows only when it differs and is lower.
+  const wal = balance != null ? Math.floor(balance) : null
+  const quick = firstTime && firstAmt
+    ? [{ value: firstAmt, label: fmtNim(firstAmt, lang), sub: t('fd_chip_small') },
+       { value: suggested, label: fmtNim(suggested, lang), sub: t('pill_week'), dim: wal != null && suggested > wal },
+       ...(wal != null && wal !== firstAmt && wal < suggested ? [{ value: Math.min(wal, remaining), label: fmtNim(Math.min(wal, remaining), lang), sub: t('fd_chip_wallet') }] : [])]
+    : quickStd
 
   // One tap = one transaction. The chain decides new staker vs add stake, and whether it worked.
   const add = async () => {
@@ -390,7 +403,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const createdBand = created && goal.deposits.length === 0 && (
     <>
       <Stamp />
-      <div className="dibs-band"><b>Dibs!</b><span>{t('goal_created')}</span></div>
+      <div className="dibs-band"><b>Dibs!</b><span>{t(firstTime ? 'fd_band' : 'goal_created')}</span></div>
     </>
   )
 
@@ -401,6 +414,8 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     // thousands separators; the value sent to Nimiq Pay stays the raw digits in `amount` (amountNim above).
     const amtDisplay = formatAmount(amount, lang)
     const prev = addPreview(saved, goal.targetNim, amountNim, balance)
+    // First deposit: a small added amount that rounds to 0 % shows "<1%" instead of "0%" (display only).
+    const fmtPctFd = (v) => (firstTime && v > 0 && v < 0.005 ? '<1%' : fmtPct(v, lang))
     return (
       <>
         <Header onBack={onBack} />
@@ -446,7 +461,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
                 </div>
                 <div className="addn-prev">
                   <div className="addn-prev-l">
-                    <div className="addn-pct"><span>{fmtPct(prev.p0 / 100, lang)}</span><span className="arr">{' → '}</span><span>{fmtPct(prev.p1 / 100, lang)}</span></div>
+                    <div className="addn-pct"><span>{fmtPctFd(prev.p0 / 100)}</span><span className="arr">{' → '}</span><span>{fmtPctFd(prev.p1 / 100)}</span></div>
                     <div className="addn-prev-sub">{t(tooMuch ? 'add_with_have' : 'add_after')}</div>
                   </div>
                   <div className="addn-prev-r">
@@ -457,11 +472,11 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
                 {underMin && <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_FIRST_UNDER_MIN_field', { min: MIN_NEW_STAKER_NIM })}</span></p>}
                 {emptyWallet && <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_EMPTY_field')}</span></p>}
                 {overBalance && <p className="addn-bad" role="alert"><i className="addn-bad-ic" aria-hidden="true">!</i><span>{t('err_DEP_ABOVE_BALANCE_field', { nim: fmtNim(balance, lang) })}</span></p>}
-                <div className="pills">
+                <div className={`pills${firstTime && firstAmt ? ' fd-chips' : ''}`}>
                   {underMin && <button type="button" className="pill fix" onClick={() => setAmount(String(MIN_NEW_STAKER_NIM))}>{MIN_NEW_STAKER_NIM} NIM</button>}
                   {overBalance && balance >= (hasStaker ? 1 : MIN_NEW_STAKER_NIM) && <button type="button" className="pill fix" onClick={() => setAmount(String(Math.floor(balance)))}>{fmtNim(balance, lang)}</button>}
                   {quick.map((q) => (
-                    <button type="button" key={q.value} className={`pill${amountNim === q.value ? ' on' : ''}`} onClick={() => setAmount(String(q.value))}>{q.label}</button>
+                    <button type="button" key={q.value} className={`pill${amountNim === q.value ? ' on' : ''}${q.dim ? ' fd-dim' : ''}`} onClick={() => setAmount(String(q.value))}>{q.label}{q.sub && <small>{q.sub}</small>}</button>
                   ))}
                 </div>
                 {balance == null && <p className="small">{t('goal_reading')}</p>}
@@ -473,7 +488,9 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
             <PoolRow pools={pools} value={poolChoice} disabled={busy || !!pend}
               onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }} />
           )}
-          <p className="addn-note"><span className="addn-note-ic" aria-hidden="true"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>
+          {firstTime
+            ? <p className="addn-note fd-safe"><span className="addn-note-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>{t('fd_safe', { pool })}</p>
+            : <p className="addn-note"><span className="addn-note-ic" aria-hidden="true"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>}
           {switchPaused && <SwitchPausedNotice gate={gate} which="add" />}
           {problemNotices}
         </main>
@@ -482,6 +499,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
             <span>{pend ? t('deposit_button_waiting') : cantOpen ? t('goal_add_min', { min: MIN_NEW_STAKER_NIM }) : t('goal_add', { nim: fmtNim(amountNim, lang) })}</span>
             {!pend && <small>{balance == null ? t('goal_waiting_balance') : cantOpen ? t('goal_add_min_sub', { amount: fmtNim(balance, lang) }) : p.pace.kind === 'ahead' && !flash ? t('add_extra') : t('confirm_hint')}</small>}
           </ChunkyButton>
+          {firstTime && <button type="button" className="fd-later" onClick={() => reset('home')}>{t('fd_later')}</button>}
         </div>
         {sheets}
       </>

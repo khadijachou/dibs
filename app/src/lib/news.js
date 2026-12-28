@@ -14,6 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.1.16: a smaller first step. A new goal can start with a little NIM (the Add field opens at a small start, never
+  // above the wallet), and Home shows goals that have not started yet. No sheet (no pop-up).
+  { date: '2026-12-28', key: 'news_118', v: '2.1.16' },
   // v2.1.15: a lighter Home when a card is unavailable. The goal card shows a compact strip instead of the full notice;
   // tapping it opens a sheet with the brand logo and the full card-issue options. Display only. No sheet (no pop-up).
   { date: '2026-12-27', key: 'news_117', v: '2.1.15' },

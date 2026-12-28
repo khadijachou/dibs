@@ -53,3 +53,20 @@
 .ci-sheet { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .ci-sheet-logo .blogo { width: 56px; height: 56px; border-radius: 16px; }
 .ci-sheet .notice { width: 100%; }
+
+/* First deposit (2.1.16): the Home low-wallet strip (mirrors .ci-strip above, reusing the butter .ci-ic tile), the
+   taller first-time chip row, the ring "Not started" readout, the shield "safe" note, the Details-only row when the
+   wallet is too low, the tappable coming-back bubble, and the "Later" text button. Like .ci-strip, these small sizes
+   stay off the --fs- scale so the three chips and the strip fit at 320 px. */
+.fd-low { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 4px; padding: 9px 10px; border-radius: 14px; background: var(--chunk-track); }
+.fd-low-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fd-low-tx b { font: 600 13.5px/1.25 var(--font-display); color: var(--cream); }
+.fd-low-tx small { font: 500 12px/1.3 var(--font-body); color: var(--muted); }
+/* Low wallet: no Add button, so Details takes the whole row (it keeps its own display, unlike .acts.solo). */
+.goal-card.gh2 .acts.fd-acts-solo .chunk-btn-secondary { flex: 1; }
+.pills.fd-chips .pill { height: auto; min-height: 48px; padding: 6px 4px; }
+.pill.fd-dim { opacity: .55; }
+.fd-ns { font: 600 13px/1.1 var(--font-display) !important; color: var(--muted); text-align: center; padding: 0 14px; }
+.fd-dibtap { all: unset; display: block; width: 100%; cursor: pointer; }
+.addn-note.fd-safe { color: var(--cream); }
+.fd-later { display: block; width: 100%; margin-top: 8px; padding: 6px; border: 0; background: none; color: var(--muted); font: 600 14px var(--font-body); cursor: pointer; }

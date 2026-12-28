@@ -9,7 +9,9 @@ import { popularPicks, launchSeed } from '../lib/popularPicks.js'
 import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
-import { listGoals, progress, savedNim, isSavingGoal } from '../lib/goals.js'
+import { listGoals, progress, savedNim, isSavingGoal, stakerFlag } from '../lib/goals.js'
+import { firstStartNim, lowWallet, notStarted } from '../lib/firstStart.js'
+import { takeFdBack, pruneFdBack } from '../lib/fdBack.js'
 import { giftOf } from '../lib/gifts.js'
 import { OccasionPill } from '../components/OccasionArt.jsx'
 import { BRANDS, catalogBrands, brandOf } from '../lib/brands.js'
@@ -100,7 +102,7 @@ function HolidayDibLine({ token, name, t, go, layout, size, className }) {
 }
 
 function DibLine({ goal }) {
-  const { t, go } = useApp()
+  const { t, go, address, balance } = useApp()
   const name = getName()
   const info = dibLine(goal, name)
   // The moment reaction is taken from the queue the event screens filled, for whatever goal is on the carousel (4c).
@@ -111,6 +113,11 @@ function DibLine({ goal }) {
   const [holTok] = useState(() => (momentsQueued() ? null : takeHolidayLine()))
   const [hol, setHol] = useState(() => Boolean(holTok))
   useEffect(() => { if (!hol) return undefined; const id = setTimeout(() => setHol(false), 4000); return () => clearTimeout(id) }, [hol])
+  // Coming back (2.1.16): a goal that never got its first NIM, seen 1+ day after the last visit, gets fd_dib_back in the
+  // welcome-back slot (wave, no voice; tappable, opens Add). Decided once at mount for the carousel's first goal, shown at
+  // most once per goal per 7 days (lib/fdBack.js). The holiday line and a queued moment still win.
+  const [fdb, setFdb] = useState(() => !holTok && !momentsQueued() && takeFdBack(goal, Date.now()))
+  useEffect(() => { if (!fdb) return undefined; const id = setTimeout(() => setFdb(false), 4000); return () => clearTimeout(id) }, [fdb])
   // Welcome back (13b): the first Dib line this session when the last visit was 3+ days ago, unless a moment is queued
   // (the moment wins) or the holiday line already owns the slot. Wave pose, no voice; it returns to the normal line after 4 s.
   const [wb, setWb] = useState(() => !holTok && takeWelcomeBack() && !momentsQueued())
@@ -118,17 +125,30 @@ function DibLine({ goal }) {
   if (!info) return null
   if (hol && !moment) return <HolidayDibLine token={holTok} name={name} t={t} go={go} layout="side" size={64} className="home-dib home-dib-hol" />
   const brand = goalBrand(goal).name
-  const showWb = wb && !moment
+  const curZero = notStarted(goal, savedNim(goal))
+  // Coming-back wins over the plain welcome back when the goal is at 0 NIM (its percent line would just say "0% there").
+  const showFd = !moment && curZero && (fdb || wb)
+  const showWb = wb && !moment && !showFd
   let text
-  if (showWb) {
+  if (showFd) {
+    text = t('fd_dib_back', { brand })
+  } else if (showWb) {
     text = pctText(t, 'home_dib_back', { brand }, Math.round(progress(goal) * 100))
   } else if (info.pct != null) {
     text = pctText(t, info.key, { brand, name }, info.pct)
   } else {
     text = t(info.key, { brand })
   }
-  const pose = showWb ? 'wave' : info.key === 'home_dib_ready' ? 'cheer' : info.key === 'home_dib_start' ? 'wave' : 'point'
-  return <DibSaysMoment moment={showWb ? null : moment} reduced={reduced} base={{ text, pose, voice: showWb ? null : info.key }} />
+  const slot = showFd || showWb
+  const pose = showFd || showWb ? 'wave' : info.key === 'home_dib_ready' ? 'cheer' : info.key === 'home_dib_start' ? 'wave' : 'point'
+  const node = <DibSaysMoment moment={slot ? null : moment} reduced={reduced} base={{ text, pose, voice: slot ? null : info.key }} />
+  if (showFd) {
+    const plan = planOf(goal)
+    const weekly = Math.max(1, Math.min(plan.remaining, plan.pace.amount || plan.weekly))
+    const first = firstStartNim(balance, stakerFlag.get(address), weekly)
+    return <button type="button" className="fd-dibtap" aria-label={text} onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: first })}>{node}</button>
+  }
+  return node
 }
 
 // A bubble line with a {hl}...{/hl} coral-highlighted span (the "call dibs" words). t() has already put {name} in;
@@ -309,6 +329,8 @@ function Hub({ goals }) {
     if (balance == null || !Number.isFinite(fiat?.rate) || !Number.isFinite(e)) return
     writeSnap({ balance, fiatRate: fiat.rate, earned: e, weeks: insights(listGoals(address), Date.now()).weeksSaved, at: Date.now() })
   }, [balance, fiat?.rate, earned?.earned, address])
+  // First deposit (2.1.16): keep the coming-back store to goals that still exist on this device.
+  useEffect(() => { pruneFdBack(goals.map((g) => g.id)) }, [goals.map((g) => g.id).join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
   const isPast = (g) => g.status === 'redeemed' || g.status === 'withdrawn'
   const live = goals.filter((g) => isSavingGoal(g) && !isPast(g)) // instant-buy records never show as a Home goal
   const [sheet, setSheet] = useState(null) // brand key whose sheet is open (promo banner)
@@ -446,7 +468,7 @@ function Goals({ goals, earned, switching = false }) {
 
 // earned: stakeSummary() (same figures as Stake and the goal screen), null while unknown. The chip shows this goal's share.
 function GoalHero({ goal, earned, switching = false }) {
-  const { t, lang, go } = useApp()
+  const { t, lang, go, address, balance } = useApp()
   const milestone = useGoalMilestone(goal)
   const p = planOf(goal)
   const pct = progress(goal)
@@ -476,6 +498,12 @@ function GoalHero({ goal, earned, switching = false }) {
   // v1.1.12: the main button says the next step. Each one opens a screen the old path opened (Details or Savings'
   // unlock button); nothing here sends anything.
   const saving = goal.status === 'saving'
+  // First deposit (2.1.16): a saving goal with nothing saved. The button becomes "Add your first NIM" with the small
+  // start; a wallet that cannot open a stake shows the low-wallet strip instead of a button (no pressure, no red).
+  const zero = notStarted(goal, p.saved)
+  const hasStk = stakerFlag.get(address)
+  const low = zero && lowWallet(balance, hasStk)
+  const first = zero ? firstStartNim(balance, hasStk, next) : null
   // 100 % reached: Start unlock keeps Details beside it only while its label stays on one line (fr at 360 px wraps:
   // Details then hides, as the spec allows). Checked before paint and when the card's width changes. Display only.
   const acts = useRef(null)
@@ -497,7 +525,11 @@ function GoalHero({ goal, earned, switching = false }) {
     ro.observe(el)
     return () => ro.disconnect()
   }, [startLabel])
-  const main = saving && pct < 1
+  const main = low
+    ? null
+    : zero
+    ? <AddButton label={t('fd_add_first')} caption={t('fd_cap_first', { amount: fmtNim(first, lang) })} onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: first })} />
+    : saving && pct < 1
     ? <AddButton label={t('goal_add', { nim: fmtNim(next, lang) })} caption={cap ? t(cap) : null} onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: next })} />
     : saving
       ? <ChunkyButton variant="primary" onClick={() => go('unlock', { goalId: goal.id })}>{t('home_start_unlock')}</ChunkyButton>
@@ -570,7 +602,13 @@ function GoalHero({ goal, earned, switching = false }) {
             </div>
           </Sheet>
         )}
-        <div className="acts" ref={acts}>
+        {low && (
+          <div className="fd-low" role="note">
+            <span className="ci-ic" aria-hidden="true"><Icon name="info" size={14} stroke={2.6} /></span>
+            <span className="fd-low-tx"><b>{hasStk ? t('fd_low_title_staker') : t('fd_low_title', { amount: fmtNim(Math.floor(balance), lang) })}</b><small>{t('err_DEP_NOT_ENOUGH_hint')}</small></span>
+          </div>
+        )}
+        <div className={`acts${low ? ' fd-acts-solo' : ''}`} ref={acts}>
           {main}
           {saving && <ChunkyButton variant="secondary" onClick={details}>{t('home_details')}</ChunkyButton>}
         </div>
@@ -612,7 +650,8 @@ function useReleaseDue(goal) {
 function DateLine({ goal, date, days }) {
   const { t } = useApp()
   const ref = useRef(null)
-  const pace = goalPace(goal)
+  // First deposit (2.1.16): no pace label at 0 NIM (the date line stays "{date} · {days left}", no "catch up").
+  const pace = savedNim(goal) <= 0 ? null : goalPace(goal)
   const tone = pace ? `${pace.tone}${pace.lagWeeks}` : ''
   useLayoutEffect(() => {
     const el = ref.current
@@ -640,7 +679,8 @@ function DateLine({ goal, date, days }) {
     return () => ro.disconnect()
   }, [date, days, tone])
   const gift = giftOf(goal.id)
-  return <div ref={ref} className="t2 dl">{gift ? <span className="gift-pill">{t('frd_gift_for', { name: gift.name })}</span> : <OccasionPill goalId={goal.id} />}{date}<span className="dl-days"> · {days}</span><GoalDotLabel goal={goal} /></div>
+  // First deposit (2.1.16): the dot's pace label is dropped at 0 NIM (no "catch up" before anything is saved).
+  return <div ref={ref} className="t2 dl">{gift ? <span className="gift-pill">{t('frd_gift_for', { name: gift.name })}</span> : <OccasionPill goalId={goal.id} />}{date}<span className="dl-days"> · {days}</span>{savedNim(goal) > 0 && <GoalDotLabel goal={goal} />}</div>
 }
 
 // The goal card's Add button with its small caption (v1.0.8, display only). The caption shows only when it fits on one

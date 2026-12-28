@@ -322,6 +322,20 @@ test('a completion moment is shown once: markDailyShown records it and it never 
   assert.deepEqual(dailyState(JSON.parse(store.get('dibs.daily')), [g]).shown, ['savings'])
 })
 
+// First deposit (2.1.16): a 0-NIM goal's Add quest is moved to the front after the shuffle, so it is the add quest
+// picked when one is allowed. The twice-a-week cap is applied in dailyPool (before the reorder), so it still holds.
+test('first deposit: a 0-NIM goal\'s Add quest is picked first, and the twice-a-week cap still blocks it', () => {
+  const start = at(2) - 21 * 864e5 // created three weeks ago, nothing saved: behind plan, so Add is in the pool
+  const zero = goal({ id: 'z', createdAt: iso(start), deadline: iso(start + 70 * 864e5), deposits: [] })
+  const set = pickDaily([zero], at(4))
+  assert.equal(set.slots[0].id, 'open') // the check-in stays first
+  assert.deepEqual([set.slots[1].id, set.slots[1].goalId], ['add', 'z']) // the Add quest is the first real slot
+  // Cap: two Add days already this week -> dailyPool drops Add, so the reorder cannot bring it back.
+  recordDailyDay('2026-11-02', { xp: 0, quests: 0, full: false, add: true })
+  recordDailyDay('2026-11-03', { xp: 0, quests: 0, full: false, add: true })
+  assert.ok(!pickDaily([zero], at(4)).slots.some((s) => s.id === 'add'), 'the cap still blocks Add')
+})
+
 // v1.2.11: a 'kept' entry is not a deposit for the quests that count deposits (two, week, add).
 test('a kept entry is not a deposit for the weekly quests', () => {
   const now = at(4) // Wednesday, the week of Monday at(2)
