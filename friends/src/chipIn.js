@@ -19,12 +19,18 @@ export const MAX_RECORDS = 20 // chip-in records one owner may hold (one per goa
 export const MAX_NOTICES = 100 // newest sent notices kept per owner; the oldest drop with their index entry (like gifts)
 export const MAX_SENT_PER_DAY = 20 // chip-in notices one friend may post per UTC day (like direct gifts)
 export const NOTICE_TTL_SEC = 30 * 24 * 60 * 60 // a notice not marked seen expires after 30 days (same as gifts' boxes)
+export const HASH_TTL_SEC = 400 * 24 * 60 * 60 // the dedupe marker outlives the notice: 400 days, like the counters
 const RATE_TTL_SEC = 2 * 24 * 60 * 60 // the daily counter only needs to outlive its own UTC day
 
 const chipKey = (ref) => `fr:chip:${ref}`
 const byOwnerKey = (ownerId) => `fr:chips:by:${ownerId}`
 const noteKey = (ownerId, hash) => `fr:chipnote:${ownerId}:${hash}`
 const notesKey = (ownerId) => `fr:chipnotes:${ownerId}`
+// A dedupe marker, kept apart from the notice: a notice is deleted on "seen" and expires after 30 days, but the marker
+// lives on (400 days, like counters) so a hash already credited can never be re-posted by another friend under their own
+// name. Indexed per owner so DELETE /v1/me can remove it.
+const hashKey = (ownerId, hash) => `fr:chiphash:${ownerId}:${hash}`
+const hashesKey = (ownerId) => `fr:chiphashes:${ownerId}`
 const rateKey = (friendId, day) => `fr:chiprate:${friendId}:${day}`
 const utcDay = (iso) => String(iso || '').slice(0, 10)
 
@@ -116,9 +122,10 @@ export async function addSentNotice(store, ownerId, friendId, { ref, hash, nim, 
   const day = utcDay(sentAt)
   const count = Number(await store.get(rateKey(friendId, day))) || 0
   if (count >= MAX_SENT_PER_DAY) return 'limit'
-  // dedupe on the owner+hash key: a hash already posted (by anyone) for this owner is rejected, so nobody can re-post
-  // another friend's transaction under their own name.
-  if (!(await store.setIfAbsent(noteKey(ownerId, hash), { pending: true }))) return 'dup'
+  // dedupe on the long-lived marker, not the notice: a hash already posted (by anyone) for this owner is rejected, so
+  // nobody can re-post another friend's transaction under their own name - even after the owner opened the first notice.
+  if (!(await store.setIfAbsent(hashKey(ownerId, hash), 1, HASH_TTL_SEC))) return 'dup'
+  await store.sadd(hashesKey(ownerId), hash)
   const note = { ref, friendId, hash, nim, sentAt }
   if (banner) note.banner = banner
   if (message) note.message = message
@@ -168,9 +175,11 @@ export async function seenNotice(store, ownerId, hash) {
   return 'ok'
 }
 
-// Delete account: drop every record the owner holds and every notice addressed to them, with both indexes.
+// Delete account: drop every record the owner holds, every notice addressed to them, and every dedupe marker, with all
+// three indexes. The markers go only on account delete, never on "seen" or the cap, so a live account keeps its history.
 export async function dropChipFor(store, ownerId) {
   for (const ref of await store.smembers(byOwnerKey(ownerId))) await store.del(chipKey(ref))
   for (const hash of await store.smembers(notesKey(ownerId))) await store.del(noteKey(ownerId, hash))
-  await store.del(byOwnerKey(ownerId), notesKey(ownerId))
+  for (const hash of await store.smembers(hashesKey(ownerId))) await store.del(hashKey(ownerId, hash))
+  await store.del(byOwnerKey(ownerId), notesKey(ownerId), hashesKey(ownerId))
 }

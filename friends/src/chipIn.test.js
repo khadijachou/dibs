@@ -198,13 +198,55 @@ test('DELETE /v1/me cleans up records, indexes and notices', async () => {
   await befriend(a, O, F)
   const ref = ref8()
   await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
-  await call(a, F, 'POST', `/v1/chip/${ref}/sent`, { hash: hash64(), nim: 100 })
+  const h = hash64()
+  await call(a, F, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 100 })
 
   await call(a, O, 'DELETE', '/v1/me')
-  // The record, its owner index, and the notice index are all gone.
+  // The record, its owner index, the notice index AND the dedupe markers are all gone.
   assert.equal(await store.get(`fr:chip:${ref}`), null)
   assert.deepEqual(await store.smembers(`fr:chips:by:${O.id}`), [])
   assert.deepEqual(await store.smembers(`fr:chipnotes:${O.id}`), [])
+  assert.equal(await store.get(`fr:chiphash:${O.id}:${h}`), null)
+  assert.deepEqual(await store.smembers(`fr:chiphashes:${O.id}`), [])
+})
+
+test('duplicate hash is still blocked after the owner marks the notice seen', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay'); const G = await user(a, 'Gil')
+  await befriend(a, O, F); await befriend(a, O, G)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  const h = hash64()
+
+  assert.equal((await call(a, F, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 1000 })).status, 201)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${h}/seen`)).status, 200)
+  // The notice is gone from the inbox, but another friend re-posting the same transaction is still refused.
+  assert.equal((await call(a, O, 'GET', '/v1/me')).body.chipIns.length, 0)
+  const again = await call(a, G, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 1000 })
+  assert.equal(again.status, 409)
+  assert.equal((await call(a, O, 'GET', '/v1/me')).body.chipIns.length, 0) // nothing re-credited
+})
+
+test('duplicate hash is still blocked after the notice is capped out', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay'); const G = await user(a, 'Gil')
+  await befriend(a, O, F); await befriend(a, O, G)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  // Seed the owner's inbox with 100 newer notices directly, so the next real post is the oldest and the cap evicts it.
+  for (let i = 0; i < 100; i++) {
+    const fake = hash64()
+    await store.set(`fr:chipnote:${O.id}:${fake}`, { ref, friendId: G.id, hash: fake, nim: 1, sentAt: `2099-01-01T00:00:${String(i % 60).padStart(2, '0')}.000Z` })
+    await store.sadd(`fr:chipnotes:${O.id}`, fake)
+  }
+  const h = hash64() // sentAt is "now", older than every seeded 2099 notice, so the cap drops this one
+  assert.equal((await call(a, F, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 1000 })).status, 201)
+  // The notice was evicted by the 100-notice cap, so it is not in the inbox...
+  assert.ok(!(await call(a, O, 'GET', '/v1/me')).body.chipIns.some((n) => n.hash === h))
+  // ...but the marker survives, so re-posting the same hash is still refused.
+  assert.equal((await call(a, G, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 1000 })).status, 409)
 })
 
 test('the 20-record cap', async () => {
