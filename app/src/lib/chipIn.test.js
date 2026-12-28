@@ -373,6 +373,33 @@ test('recheck: a null-hash pending with nothing on chain clears after 24 h', asy
   assert.ok(getChipPending(), 'still pending')
 })
 
+// 59b3: the owner's funded address rotated after the send; recheck verifies against the address actually paid
+// (p.recipient), not the now-rotated record address, so a real chip-in is confirmed (posts, grants XP once).
+test('recheck: verifies against the paid recipient even after the owner address rotated', async () => {
+  setChipPending({ hash: H, ref: 'abcd1234', nim: 1000, banner: '', message: '', recipient: 'NQ11 OWNER', at: Date.now(), posted: false, confirmed: false })
+  const posts = []
+  const deps = sendDeps({
+    getChip: async () => ({ ref: 'abcd1234', address: 'NQ77 ROTATED', pct: 10 }), // the record now carries a different (rotated) address
+    readTx: async () => okTx({ recipient: 'NQ11 OWNER' }), // the transaction paid the original address
+    postChipSent: async (ref, body) => { posts.push(body); return { ok: true } },
+  })
+  const res = await recheckChipPending(deps)
+  assert.equal(res, 'done')
+  assert.equal(chipSentCount(), 1, 'XP and badge granted once')
+  assert.equal(posts.length, 1, 'the notice was posted')
+  assert.equal(getChipPending(), null, 'pending cleared')
+})
+
+// 59b3: posting the notice 404s after confirmation (owner turned it off / deleted the goal). The NIM is theirs and XP was
+// granted at confirmation, so pending clears and the state is done, not stuck.
+test('recheck: a post 404 after confirmation clears pending and returns done', async () => {
+  setChipPending({ hash: H, ref: 'abcd1234', nim: 1000, banner: '', message: '', recipient: 'NQ11 OWNER', at: Date.now(), posted: false, confirmed: true })
+  const deps = sendDeps({ readTx: async () => okTx({ recipient: 'NQ11 OWNER' }), postChipSent: async () => { throw Object.assign(new Error('gone'), { status: 404 }) } })
+  const res = await recheckChipPending(deps)
+  assert.equal(res, 'done')
+  assert.equal(getChipPending(), null)
+})
+
 // Fix 6: from and chipHash reach the stored deposit and mark the inbox entry added (deposit flow plumbing).
 test('plumbing: from and chipHash on startPending reach the deposit and mark the inbox added', () => {
   putGoals([goal({ id: 'g1', deposits: [] })])

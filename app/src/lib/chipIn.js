@@ -10,10 +10,10 @@
 //   - the owner lifecycle (publish / delete a record as a goal's eligibility or pct changes), the receive path, and the
 //     friend's send flow
 //
-// Privacy: the only address kept here is the OWNER's own receiving address, inside the owner's record body on its way to
-// the server, and the friend's record read (rec.address) while a send is in flight. No friend address is ever stored
-// (the owner checks against its own addresses, sender: null), and no address goes into the inbox, the moment, stats or a
-// log. No gift code, PIN or email is ever touched.
+// Privacy: the only address kept here is the OWNER's own receiving address: inside the owner's record body on its way to
+// the server, and on the friend's phone in dibs.chip.pending (as `recipient`) while that one send is in flight, so a
+// recheck can verify the exact address paid. No friend address is ever stored (the owner checks against its own addresses,
+// sender: null), and no address goes into the inbox, the moment, stats, diagnostics or a log. No gift code, PIN or email.
 import { toLuna } from './config.js'
 import { isSavingGoal, progress, getGoal, listGoals } from './goals.js'
 import { giftOf, giftCardValue } from './gifts.js'
@@ -98,7 +98,7 @@ export const pctOf = (goal) => Math.max(0, Math.min(100, Math.floor(progress(goa
 const K = {
   goals: 'dibs.chip.goals', // owner: { [goalId]: { ref, on } }
   inbox: 'dibs.chip.inbox', // owner: [{ ref, goalId, friendId, nim, hash, banner, message, at, added }]
-  pending: 'dibs.chip.pending', // friend: { hash, ref, nim, at } (one at a time)
+  pending: 'dibs.chip.pending', // friend: { hash, ref, nim, banner, message, recipient, at, posted, confirmed } (one at a time)
   sent: 'dibs.chip.sent', // friend: { firstAt, total, days: { 'YYYY-MM-DD': n } } (for the badge and the daily XP)
 }
 const readJSON = (k, fb) => { try { const v = localStorage.getItem(k); return v == null ? fb : (JSON.parse(v) ?? fb) } catch { return fb } }
@@ -272,7 +272,9 @@ export function chipAdded(hash) {
 }
 
 // ---- friend sending ---------------------------------------------------------------------------------------------
-// The pending record is { hash, ref, nim, banner, message, at, posted, confirmed }: one chip-in in flight at a time.
+// The pending record is { hash, ref, nim, banner, message, recipient, at, posted, confirmed }: one chip-in in flight at a
+// time. `recipient` is the owner's address actually paid, kept so a recheck verifies against it even if the owner's funded
+// address has since rotated.
 // `confirmed` flips true the moment the chain confirms it (XP and the badge are granted once, there); `posted` flips true
 // once the notice reaches the server. Pending clears only when a definite outcome is reached: refused (clear at once) or
 // done AND posted. A confirmed-but-unposted send stays pending so a later open posts it, without ever resending or
@@ -290,21 +292,27 @@ function onSendError(x, base) {
 }
 
 // Verify a pending chip-in on chain, confirm it (XP + badge once), post the notice, and clear pending by the rules above.
-// Returns the sheet state. `rec` is the owner's record (carries the address); the sender is matched against ALL of the
-// friend's own addresses (the funded one can rotate).
+// Returns the sheet state. The recipient to verify against is the address actually paid (p.recipient), falling back to the
+// record's address for old pending records; the sender is matched against ALL of the friend's own addresses (the funded
+// one can rotate). `rec` may be null when p.recipient is set.
 async function settlePending(p, rec, deps) {
+  const recipient = p.recipient || rec?.address
   const owns = await deps.ownAddresses()
   const tx = await deps.readTx(p.hash)
-  const ok = owns.some((a) => checkChipTx(tx, { recipient: rec.address, nim: p.nim, ref: p.ref, sender: a }))
+  const ok = owns.some((a) => checkChipTx(tx, { recipient, nim: p.nim, ref: p.ref, sender: a }))
   if (!ok) {
     if (tx.status === 'unknown') { setChipPending(p); return 'unseen' } // not on the chain yet: keep pending
     clearChipPending(); return 'refused' // the chain refused it, or it does not match: a definite no
   }
   // Confirmed. Grant XP and the badge exactly once, at the first confirmation.
   if (!p.confirmed) { recordChipSent(); track('chip_in', { action: 'sent' }) } // no amount, no ids
-  // Post the notice if it has not gone through yet.
+  // Post the notice if it has not gone through yet. A 404 means the owner turned it off or deleted the goal: there is
+  // nothing to post, but the chain confirmed the payment and the NIM is already theirs, so this is done, not pending.
   let posted = Boolean(p.posted)
-  if (!posted) { try { await deps.postChipSent(p.ref, { hash: p.hash, nim: p.nim, banner: p.banner || '', message: p.message || '' }); posted = true } catch { posted = false } }
+  if (!posted) {
+    try { await deps.postChipSent(p.ref, { hash: p.hash, nim: p.nim, banner: p.banner || '', message: p.message || '' }); posted = true }
+    catch (e) { if (e?.status === 404) { clearChipPending(); return 'done' } posted = false }
+  }
   if (posted) { clearChipPending(); return 'done' }
   setChipPending({ ...p, confirmed: true, posted: false }) // confirmed; the post retries on the next open
   return 'done'
@@ -320,7 +328,9 @@ export async function chipIn({ friendId, ref, nim, banner = '', message = '' }, 
   try { rec = await deps.getChip(ref) } catch (e) { return e?.status === 404 ? 'off' : 'down' }
   if (!rec?.address) return 'off'
   // 2. send on chain. The result may be a hash string or an ErrorResponse value; a non-hash is handled like a throw.
-  const base = { ref, nim, banner, message }
+  // Store the address actually paid (recipient): the owner's funded address can rotate (syncChipRecords republishes it),
+  // so a later recheck verifies against what was paid, never against a re-fetched record that may have moved on.
+  const base = { ref, nim, banner, message, recipient: rec.address }
   let result
   try { result = await deps.sendChipIn({ recipient: rec.address, nim, ref }) } catch (e) { return onSendError(e, base) }
   const hash = normHash(result)
@@ -369,12 +379,14 @@ export async function recheckChipPending(deps = DEPS) {
     if (!hash) { if (Date.now() - (p.at || 0) > DAY_MS) { clearChipPending(); return 'refused' } return 'unseen' }
     setChipPending({ ...p, hash })
   }
-  // 2. read the record for the address (and to post). 404 means the owner turned it off since the send: there is nothing
-  // left to post, so clear pending (any XP/badge was already granted at confirmation) and show off. A network error keeps
-  // pending for the next open.
+  const cur = { ...getChipPending(), hash }
+  // 2. verify against the address actually paid (p.recipient). The owner's funded address can rotate between the send and
+  // this recheck, so a re-fetched record could no longer match the paid recipient. settlePending posts the notice and, if
+  // the owner turned it off (post 404), still clears as done (the NIM is theirs, XP was granted at confirmation).
+  if (cur.recipient) return settlePending(cur, null, deps)
+  // 3. Old pending with no recipient (pre-fix record): fall back to the server record for the address. 404 = owner off.
   let rec
-  try { rec = await deps.getChip(p.ref) } catch (e) { if (e?.status === 404) { clearChipPending(); return 'off' } return 'down' }
+  try { rec = await deps.getChip(cur.ref) } catch (e) { if (e?.status === 404) { clearChipPending(); return 'off' } return 'down' }
   if (!rec?.address) { clearChipPending(); return 'off' }
-  // 3. verify, confirm, post, clear.
-  return settlePending({ ...getChipPending(), hash }, rec, deps)
+  return settlePending(cur, rec, deps)
 }
