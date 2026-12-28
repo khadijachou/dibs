@@ -484,13 +484,15 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
               </>
             )}
           </ChunkyCard>
+          {/* First deposit: the reassurance note sits right under the amount card (below the 100 NIM staker hint) and
+              above the pool choice, so it is seen without scrolling. Outside firstTime, add_stake_note stays below the
+              pool row exactly as before. */}
+          {firstTime && <p className="addn-note fd-safe"><span className="addn-note-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>{t('fd_safe', { pool })}</p>}
           {stakerKnown && !hasStaker && !cantOpen && (
             <PoolRow pools={pools} value={poolChoice} disabled={busy || !!pend}
               onChange={(a) => { if (setChoice(a)) setPoolChoice(getChoice()) }} />
           )}
-          {firstTime
-            ? <p className="addn-note fd-safe"><span className="addn-note-ic" aria-hidden="true"><Icon name="shield" size={16} /></span>{t('fd_safe', { pool })}</p>
-            : <p className="addn-note"><span className="addn-note-ic" aria-hidden="true"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>}
+          {!firstTime && <p className="addn-note"><span className="addn-note-ic" aria-hidden="true"><Icon name="info" size={16} /></span>{t('add_stake_note', { pool })}</p>}
           {switchPaused && <SwitchPausedNotice gate={gate} which="add" />}
           {problemNotices}
         </main>

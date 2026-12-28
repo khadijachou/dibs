@@ -64,6 +64,10 @@
 .fd-low-tx small { font: 500 12px/1.3 var(--font-body); color: var(--muted); }
 /* Low wallet: no Add button, so Details takes the whole row (it keeps its own display, unlike .acts.solo). */
 .goal-card.gh2 .acts.fd-acts-solo .chunk-btn-secondary { flex: 1; }
+/* The chips are chunky (box-shadow: 0 3px 0) and .pills is a horizontal scroller (overflow-x: auto makes overflow-y
+   auto, which would clip that shadow): pad the bottom so the full chip and its 3D shadow show, and keep the usual gap
+   before the staker hint below. */
+.pills.fd-chips { padding-bottom: 8px; margin-bottom: 6px; }
 .pills.fd-chips .pill { height: auto; min-height: 48px; padding: 6px 4px; }
 .pill.fd-dim { opacity: .55; }
 .fd-ns { font: 600 13px/1.1 var(--font-display) !important; color: var(--muted); text-align: center; padding: 0 14px; }
