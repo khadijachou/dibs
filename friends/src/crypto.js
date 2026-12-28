@@ -71,6 +71,19 @@ export function addressOf(publicKeyHex) {
   return 'NQ' + check + body
 }
 
+// validAddress(address): a user-friendly Nimiq address, "NQ" + 2 check digits + 32 base32 body (36 chars), spaces
+// optional (Nimiq groups it in blocks of 4). Returns true only when the base32 alphabet and the IBAN checksum both hold.
+// Used by the chip-in record to accept the owner's wallet address (the one chip-ins are paid to). Never stored elsewhere.
+const ADDR_RE = /^NQ[0-9]{2}[0-9A-HJ-NP-VX-Y]{32}$/ // base32 alphabet 0-9 A-H J-N P-V X Y (no I,O,W,Z)
+export function validAddress(address) {
+  if (typeof address !== 'string') return false
+  const a = address.replace(/\s+/g, '').toUpperCase()
+  if (!ADDR_RE.test(a)) return false
+  const body = a.slice(4) // the 32 base32 chars after NQ + 2 check digits
+  const check = a.slice(2, 4)
+  return ibanCheck(body + 'NQ' + check) === 1 // standard IBAN: body, then country+check, mod 97 must be 1
+}
+
 // walletKey(address) = HMAC-SHA256 of the address with FRIENDS_SALT, hex. The only stored form of the wallet.
 const DEV_SALT = 'dibs-friends-dev-salt-not-for-production'
 const salt = () => process.env.FRIENDS_SALT || DEV_SALT

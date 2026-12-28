@@ -13,7 +13,7 @@ const isInt = (v, lo, hi) => typeof v === 'number' && Number.isInteger(v) && v >
 const TOTAL_MAX = 999_999_999_999 // whole NIM
 
 // A value string ("20 USD"): 1 to 24 chars, only the allowed characters.
-const validValue = (v) => typeof v === 'string' && v.length >= 1 && v.length <= 24 && VALUE_RE.test(v)
+export const validValue = (v) => typeof v === 'string' && v.length >= 1 && v.length <= 24 && VALUE_RE.test(v)
 // totals: { saved, earned? } whole NIM, saved required, earned optional. Extra keys are ignored (dropped).
 const validTotals = (v) => Boolean(v) && typeof v === 'object' && isInt(v.saved, 0, TOTAL_MAX) && (v.earned === undefined || isInt(v.earned, 0, TOTAL_MAX))
 // avatar: a data URL, one of two image types, base64 remainder, total length at most 12,288.

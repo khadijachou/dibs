@@ -25,11 +25,15 @@ import {
 import {
   BOARDS, boardsChoice, boardMembers, setBoards, dropBoardsFor, countDeposit, makeFetchTx, walletKeys,
 } from './boards.js'
+import {
+  REF_RE, HASH_RE, validNim, cleanChipFields, getChip, putChip, deleteChip,
+  annotateGoals, addSentNotice, listNotices, seenNotice, dropChipFor,
+} from './chipIn.js'
 import { sweepExpiredBoxes } from './giftBoxIndex.js'
 import { bump as bumpStats, read as readCounters } from './counters.js'
 
-// Bumped per app release that changes this service (gift box sweep + richer health in v1.9.5). Independent of app/package.json.
-export const VERSION = '1.9.5'
+// Bumped per app release that changes this service (chip in to a friend's goal, v2.2 Together). Independent of app/package.json.
+export const VERSION = '1.9.6'
 export const SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000 // every 6 h while the process is up (the free instance also sweeps at start)
 const STORE_PROBE_MS = 1500 // health: a real store read must answer within this, else storeOk:false
 const AVATAR_ROW_CAP = 50 // avatars travel on at most the first 50 friend rows (size guard)
@@ -337,7 +341,9 @@ export function makeApp(store, env = process.env, opts = {}) {
     const encPub = (u.encKeys || {})[c.get('devicePub')] || null
     const shared = await loadShared(u.id)
     const prof = visibleProfile({ id: u.id, name: u.name, visibility: u.visibility, shared, look: u.look }, 'self')
-    return c.json({ ...prof, code: u.code, gifts: await giftsReceived(u.id, encPub), boards: boardsChoice(u), wallets: walletKeys(u).length })
+    // Pending chip-in notices a friend sent to this owner (v2.2): each { ref, friendId, hash, nim, banner, message, sentAt },
+    // newest first, carried on the owner's own /v1/me exactly as gifts are. Cleared one at a time by .../chip-ins/:hash/seen.
+    return c.json({ ...prof, code: u.code, gifts: await giftsReceived(u.id, encPub), chipIns: await listNotices(store, u.id), boards: boardsChoice(u), wallets: walletKeys(u).length })
   })
 
   // Link another of the wallet's addresses (v1.7.11): on Nimiq Pay the address Friends was registered with and the one
@@ -378,7 +384,10 @@ export function makeApp(store, env = process.env, opts = {}) {
   app.get('/v1/me/as-friend', async (c) => {
     const u = c.get('user')
     const shared = await loadShared(u.id)
-    return c.json(visibleProfile({ id: u.id, name: u.name, visibility: u.visibility, shared, look: u.look }, 'friend'))
+    const prof = visibleProfile({ id: u.id, name: u.name, visibility: u.visibility, shared, look: u.look }, 'friend')
+    // A goal with a chip-in record gains chipIn: true + ref (never the address), so the owner previews what a friend sees.
+    if (Array.isArray(prof.goals)) prof.goals = await annotateGoals(store, u.id, prof.goals)
+    return c.json(prof)
   })
 
   app.patch('/v1/me', async (c) => {
@@ -443,6 +452,7 @@ export function makeApp(store, env = process.env, opts = {}) {
     for (const iid of await store.smembers(sentKey(id))) { const inv = await store.get(invKey(iid)); if (inv) { await store.srem(inboxKey(inv.to), iid); await store.del(pairKey(inv.from, inv.to)) } await store.del(invKey(iid)) }
     await dropAllFor(store, id) // every claim and gift where this user is giver or owner
     await dropDirectGiftsFor(store, id) // every direct gift where this user is giver or receiver (v1.7.4)
+    await dropChipFor(store, id) // every chip-in record this user owns and every chip-in notice sent to them (v2.2)
     await dropBoardsFor(store, id) // off every board, and every monthly XP record gone
     invalidateGlobal()
     for (const wk of walletKeys(u)) await store.del(wkKey(wk)) // every linked wallet key (v1.7.11)
@@ -734,6 +744,9 @@ export function makeApp(store, env = process.env, opts = {}) {
     if (rel === 'friend' && Array.isArray(prof.wishlist) && prof.wishlist.length) {
       prof.wishes = wishesFor(prof.wishlist, await ownerClaims(store, id), me)
     }
+    // A friend viewing the owner sees chipIn: true + ref on each active goal with a record (never the address, which is
+    // read only via GET /v1/chip/:ref). Only for a friend: a stranger has no goals, and the owner's own views need no ref.
+    if (rel === 'friend' && Array.isArray(prof.goals)) prof.goals = await annotateGoals(store, id, prof.goals)
     // The direct gifts THIS caller sent to this user (v1.7.4), giver-only delivered/opened/thanked flags, field by field.
     // Nobody else ever sees them; a caller who sent none (any stranger) gets no field at all, so other views are unchanged.
     if (id !== me) {
@@ -922,6 +935,82 @@ export function makeApp(store, env = process.env, opts = {}) {
     if (r === 'not_found') return c.json({ error: 'NOT_FOUND' }, 404)
     if (before && before.receiver === me && !before.openedAt) bumpStats({ gifts_opened: 1 })
     return c.json({ ok: true, opened: true })
+  })
+
+  // ---- chip in: a friend adds NIM to the owner's goal, paid on chain (v2.2 Together, part 1) ------------------
+  // The owner publishes one record per goal (address included) while the switch is on; accepted friends read the address
+  // only via GET /v1/chip/:ref and pay the owner directly. The server stores and relays, it never touches the chain: both
+  // phones verify the transaction (recipient, value, data, sender) themselves. No code, PIN, email, or friend address.
+
+  // Create or update the owner's record for a goal. Owner only; 20 records max.
+  app.put('/v1/me/chip/:ref', async (c) => {
+    const me = c.get('me')
+    const ref = c.req.param('ref')
+    if (!REF_RE.test(ref)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    const body = parseJson(c.get('rawBody'))
+    const fields = cleanChipFields(body || {})
+    if (!fields) return c.json({ error: 'BAD_REQUEST' }, 400)
+    const r = await putChip(store, ref, me, fields)
+    if (r === 'forbidden') return c.json({ error: 'FORBIDDEN' }, 403)
+    if (r === 'cap') return c.json({ error: 'LIMIT' }, 429)
+    return c.json({ ok: true, ref })
+  })
+
+  // Delete the owner's record at once (the switch turned off, the goal reached 100 %, is unlocking, deleted, or a gift).
+  app.delete('/v1/me/chip/:ref', async (c) => {
+    const me = c.get('me')
+    const ref = c.req.param('ref')
+    if (!REF_RE.test(ref)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    const r = await deleteChip(store, ref, me)
+    if (r === 'not_found') return c.json({ error: 'NOT_FOUND' }, 404)
+    if (r === 'forbidden') return c.json({ error: 'FORBIDDEN' }, 403)
+    return c.json({ ok: true })
+  })
+
+  // A friend reads a record (address included) to pay the chip-in. Accepted friends of the owner only; anyone else, or a
+  // missing record, gets the same 404 so the record's existence is never revealed. This is the ONLY route with the address.
+  app.get('/v1/chip/:ref', async (c) => {
+    const me = c.get('me')
+    const ref = c.req.param('ref')
+    if (!REF_RE.test(ref)) return c.json({ error: 'NOT_FOUND' }, 404)
+    const rec = await getChip(store, ref)
+    if (!rec) return c.json({ error: 'NOT_FOUND' }, 404)
+    if (!(await store.sismember(friendsKey(me), rec.ownerId))) return c.json({ error: 'NOT_FOUND' }, 404)
+    return c.json({ ref: rec.ref, brandKey: rec.brandKey, value: rec.value || '', pct: rec.pct, address: rec.address })
+  })
+
+  // A friend posts the sent notice after Nimiq Pay returns a hash and the friend's own app verified it on chain. Accepted
+  // friends only (same 404). The hash is deduped per owner (409) so nobody re-posts another friend's transaction. Rate
+  // limited per friend per UTC day. Stored for the owner with the friend's id; no friend address, no amount beyond nim.
+  app.post('/v1/chip/:ref/sent', async (c) => {
+    const me = c.get('me')
+    const ref = c.req.param('ref')
+    if (!REF_RE.test(ref)) return c.json({ error: 'NOT_FOUND' }, 404)
+    const rec = await getChip(store, ref)
+    if (!rec) return c.json({ error: 'NOT_FOUND' }, 404)
+    if (!(await store.sismember(friendsKey(me), rec.ownerId))) return c.json({ error: 'NOT_FOUND' }, 404)
+    const body = parseJson(c.get('rawBody'))
+    const hash = typeof body?.hash === 'string' ? body.hash.toLowerCase() : ''
+    if (!HASH_RE.test(hash)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    if (!validNim(body?.nim)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    const message = cleanGiftMessage(body.message)
+    if (message === null) return c.json({ error: 'BAD_MESSAGE' }, 400)
+    const banner = cleanGiftBanner(body.banner)
+    if (banner === null) return c.json({ error: 'BAD_BANNER' }, 400)
+    const r = await addSentNotice(store, rec.ownerId, me, { ref, hash, nim: body.nim, banner, message })
+    if (r === 'dup') return c.json({ error: 'DUPLICATE' }, 409)
+    if (r === 'limit') return c.json({ error: 'LIMIT' }, 429)
+    bumpStats({ chip_in_sent: 1 }) // an anonymous daily total: no ids, no amount
+    return c.json({ ok: true }, 201)
+  })
+
+  // The owner marks a chip-in notice seen after the app read it: delete it. Idempotent.
+  app.post('/v1/me/chip-ins/:hash/seen', async (c) => {
+    const me = c.get('me')
+    const hash = String(c.req.param('hash') || '').toLowerCase()
+    if (!HASH_RE.test(hash)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    await seenNotice(store, me, hash)
+    return c.json({ ok: true })
   })
 
   // ---- admin: exact daily Friends counters ------------------------------------------------------------------
