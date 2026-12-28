@@ -14,8 +14,14 @@ const {
   getChipPending, setChipPending, clearChipPending,
   recordChipSent, chipSentCount, chipSentFirstAt, clearChipAll,
   setChipSwitch, syncChipRecords, receiveChipIns, chipIn, chipAdded,
+  recheckChipPending, findChipTx,
 } = await import('./chipIn.js')
 const { getChipDays, xpEvents, XP } = await import('./xp.js')
+const { startPending, confirmPending } = await import('./deposit.js')
+
+// A 64-hex transaction hash (sends that are not one of these are treated as an error, fix 1).
+const H = 'a'.repeat(64)
+const hex = (s) => Array.from(new TextEncoder().encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
 
 // A goal straight into the ledger (lib/goals.js reads dibs.goals), minimal shape for the chip-in rules.
 const putGoals = (goals) => localStorage.setItem('dibs.goals', JSON.stringify(goals))
@@ -245,12 +251,14 @@ test('chipAdded marks the inbox entry added (its NIM stops waiting)', () => {
 })
 
 // ---- friend send: the happy path and the states ---------------------------------------------------------------
+const UNSEEN_TX = { status: 'unknown', recipient: null, sender: null, valueNim: null, data: null }
 const sendDeps = (over = {}) => ({
   getChip: async () => ({ ref: 'abcd1234', address: 'NQ11 OWNER', pct: 10, brandKey: 'steam' }),
-  sendChipIn: async () => 'h1',
+  sendChipIn: async () => H,
   postChipSent: async () => ({ ok: true }),
-  getAccount: async () => 'NQ22 FRIEND',
+  ownAddresses: async () => ['NQ22 FRIEND'],
   readTx: async () => okTx(),
+  listStakerTransactions: async () => [],
   ...over,
 })
 
@@ -273,12 +281,110 @@ test('chipIn: a server error before sending is down', async () => {
   assert.equal(res, 'down')
 })
 
-test('chipIn: sent but not yet on the chain -> unseen, pending kept', async () => {
-  const unseen = { status: 'unknown', recipient: null, sender: null, valueNim: null, data: null }
-  const res = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ readTx: async () => unseen }))
+test('chipIn: sent but not yet on the chain -> unseen, pending kept with the real hash', async () => {
+  const res = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ readTx: async () => UNSEEN_TX }))
   assert.equal(res, 'unseen')
-  assert.equal(getChipPending().hash, 'h1', 'pending kept so it is never resent')
+  assert.equal(getChipPending().hash, H, 'pending kept so it is never resent')
   assert.equal(chipSentCount(), 0, 'no XP or badge until it is confirmed')
+})
+
+// Fix 1: a result that is an ErrorResponse value (not a throw, not a 64-hex hash) is handled like a thrown error.
+test('chipIn: an ErrorResponse value is unseen (unknown) or refused, never stored as the hash', async () => {
+  const unknownVal = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ sendChipIn: async () => ({ error: { type: 'TRANSACTION_OUTCOME_UNKNOWN', message: 'x' } }) }))
+  assert.equal(unknownVal, 'unseen')
+  assert.equal(getChipPending().hash, null, 'the object is never stored as the hash')
+  clearChipPending()
+  const refusedVal = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ sendChipIn: async () => ({ error: { type: 'PERMISSION_DENIED', message: 'x' } }) }))
+  assert.equal(refusedVal, 'refused')
+  assert.equal(getChipPending(), null, 'nothing pending after a value-style refusal')
+  // a non-hex string is also not a hash
+  clearChipPending()
+  const junk = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ sendChipIn: async () => 'not-a-hash' }))
+  assert.equal(junk, 'refused')
+})
+
+// Fix 2: the sender is matched against ALL of the friend's own addresses (the funded one rotates).
+test('chipIn: the sender matches any of the friend own addresses, not only the first', async () => {
+  const deps = sendDeps({ ownAddresses: async () => ['NQ00 ROTATED', 'NQ22 FRIEND'], readTx: async () => okTx({ sender: 'NQ22 FRIEND' }) })
+  assert.equal(await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, deps), 'done')
+})
+
+// Fix 3: a definite refusal clears pending.
+test('chipIn: the chain refused it (or it does not match) -> refused, pending cleared', async () => {
+  const refused = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ readTx: async () => okTx({ status: 'refused' }) }))
+  assert.equal(refused, 'refused')
+  assert.equal(getChipPending(), null)
+})
+
+// Fix 3: a failed post keeps pending confirmed-but-unposted; recheck posts it and does not grant XP twice.
+test('chipIn: a failed post keeps pending; recheck posts it without a second XP grant', async () => {
+  const res = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ postChipSent: async () => { throw new Error('server down') } }))
+  assert.equal(res, 'done', 'confirmed on chain, so done for the friend')
+  assert.equal(chipSentCount(), 1, 'XP and badge granted once at confirmation')
+  const pend = getChipPending()
+  assert.ok(pend && pend.confirmed === true && pend.posted === false && pend.hash === H, 'kept to post later')
+  // recheck with a working post
+  const posts = []
+  const res2 = await recheckChipPending(sendDeps({ postChipSent: async (ref, body) => { posts.push(body); return { ok: true } } }))
+  assert.equal(res2, 'done')
+  assert.equal(getChipPending(), null, 'posted now, pending cleared')
+  assert.equal(posts.length, 1)
+  assert.equal(chipSentCount(), 1, 'no second XP grant on recheck')
+})
+
+// Fix 4/5: an unknown outcome leaves hash null; findChipTx locates it on chain and recheck carries on.
+test('recheck: a null-hash pending is found by findChipTx, then confirmed', async () => {
+  // the send gave an unknown outcome (no hash)
+  const r1 = await chipIn({ friendId: 'f', ref: 'abcd1234', nim: 1000 }, sendDeps({ sendChipIn: async () => { throw Object.assign(new Error('x'), { error: { type: 'TRANSACTION_OUTCOME_UNKNOWN' } }) } }))
+  assert.equal(r1, 'unseen')
+  assert.equal(getChipPending().hash, null)
+  // the transaction is on chain under the friend's address, tagged dibs:ci:abcd1234
+  const list = [{ from: 'NQ22 FRIEND', recipientData: hex('dibs:ci:abcd1234'), timestamp: Date.now(), hash: H }]
+  const res = await recheckChipPending(sendDeps({ listStakerTransactions: async () => list }))
+  assert.equal(res, 'done')
+  assert.equal(chipSentCount(), 1)
+  assert.equal(getChipPending(), null)
+})
+
+test('findChipTx: finds an outgoing dibs:ci tx after sinceAt, ignores others', async () => {
+  const now = Date.now()
+  const deps = {
+    ownAddresses: async () => ['NQ22 FRIEND'],
+    listStakerTransactions: async () => [
+      { from: 'NQ99 OTHER', recipientData: hex('dibs:ci:abcd1234'), timestamp: now, hash: H }, // not from us
+      { from: 'NQ22 FRIEND', recipientData: hex('dibs:ci:zzzzzzzz'), timestamp: now, hash: 'b'.repeat(64) }, // wrong ref
+      { from: 'NQ22 FRIEND', recipientData: hex('dibs:ci:abcd1234'), timestamp: now - 10_000, hash: 'c'.repeat(64) }, // before sinceAt
+      { from: 'NQ22 FRIEND', recipientData: hex('dibs:ci:abcd1234'), timestamp: now, hash: H }, // the one
+    ],
+  }
+  assert.equal(await findChipTx('abcd1234', now - 1000, deps), H)
+  assert.equal(await findChipTx('abcd1234', now + 1000, deps), null) // nothing after a later sinceAt
+})
+
+// Fix 4: a null-hash pending still not on chain after 24 h clears.
+test('recheck: a null-hash pending with nothing on chain clears after 24 h', async () => {
+  setChipPending({ hash: null, ref: 'abcd1234', nim: 1000, banner: '', message: '', at: Date.now() - 25 * 60 * 60 * 1000, posted: false, confirmed: false })
+  const res = await recheckChipPending(sendDeps({ listStakerTransactions: async () => [] }))
+  assert.equal(res, 'refused')
+  assert.equal(getChipPending(), null)
+  // younger than 24 h with nothing found stays unseen
+  setChipPending({ hash: null, ref: 'abcd1234', nim: 1000, banner: '', message: '', at: Date.now() - 60 * 1000, posted: false, confirmed: false })
+  assert.equal(await recheckChipPending(sendDeps({ listStakerTransactions: async () => [] })), 'unseen')
+  assert.ok(getChipPending(), 'still pending')
+})
+
+// Fix 6: from and chipHash reach the stored deposit and mark the inbox entry added (deposit flow plumbing).
+test('plumbing: from and chipHash on startPending reach the deposit and mark the inbox added', () => {
+  putGoals([goal({ id: 'g1', deposits: [] })])
+  addInboxEntry({ ref: 'abcd1234', goalId: 'g1', friendId: 'lina', nim: 1000, hash: H })
+  assert.equal(waitingNim('g1'), 1000)
+  const p = startPending({ address: 'NQ00', goalId: 'g1', nim: 1000, beforeLuna: 0, newStaker: false, from: 'lina', chipHash: H })
+  assert.equal(p.from, 'lina')
+  assert.equal(p.chipHash, H)
+  const g = confirmPending({ ...p, tx: 'txhash' }, 'NQ00')
+  const d = g.deposits.find((x) => x.id === p.id)
+  assert.equal(d.from, 'lina', 'the friend id is stored on the deposit')
+  assert.equal(waitingNim('g1'), 0, 'the inbox entry is marked added')
 })
 
 test('clearChipAll removes every chip-in key', () => {

@@ -18,13 +18,33 @@ import { toLuna } from './config.js'
 import { isSavingGoal, progress, getGoal, listGoals } from './goals.js'
 import { giftOf, giftCardValue } from './gifts.js'
 import { request } from './friends.js'
-import { sendChipIn, readTx, getAccount, sharedAccounts, describeError } from './nimiq.js'
+import { sendChipIn, readTx, getAccount, sharedAccounts, describeError, listStakerTransactions } from './nimiq.js'
 import { enqueueMoment } from './dibMoments.js'
 import { recordChipDay } from './xp.js'
 import { track } from './stats.js'
 
 export const REF_RE = /^[0-9a-z]{8}$/
+export const HASH_RE = /^[0-9a-f]{64}$/ // a transaction hash (lowercased before the test)
+const DAY_MS = 24 * 60 * 60 * 1000 // give up on a hash-less unknown outcome after this long
 const REF_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789' // [0-9a-z], 36 symbols
+
+// A send can resolve to a hash string or, per the SDK types, to an ErrorResponse value instead of throwing. Normalize the
+// result the way the app already does (lib/history.js txHash) and keep only a real 64-hex hash; anything else is ''.
+const normHash = (result) => {
+  const h = (typeof result === 'string' ? result : result?.hash || result?.transactionHash || '') || ''
+  const low = String(h).toLowerCase()
+  return HASH_RE.test(low) ? low : ''
+}
+
+// A basic transaction's data as text: a node returns recipientData as hex, so decode even-length hex to a UTF-8 string;
+// anything else is returned as-is. Used by findChipTx over the transaction list.
+const decodeData = (d) => {
+  const s = typeof d === 'string' ? d : ''
+  if (s && s.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(s)) {
+    try { const b = new Uint8Array(s.length / 2); for (let i = 0; i < b.length; i++) b[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16); return new TextDecoder().decode(b) } catch { /* not UTF-8 */ }
+  }
+  return s
+}
 
 // An 8-char record id from the device CSPRNG. Not the goal id: it is what rides in the on-chain tag, so it never leaks
 // the goal. Modulo 36 is a hair biased, which does not matter for a non-secret label.
@@ -172,7 +192,7 @@ async function receivingAddress() { try { return await getAccount() } catch { re
 
 // The external calls each flow makes, injectable so the tests drive the records and the chain without a server or a
 // wallet. The defaults are the real API client and wallet reads above.
-const DEPS = { putChip, deleteChip, getChip, postChipSent, markChipSeen, sendChipIn, readTx, getAccount, receivingAddress, ownAddresses }
+const DEPS = { putChip, deleteChip, getChip, postChipSent, markChipSeen, sendChipIn, readTx, getAccount, receivingAddress, ownAddresses, listStakerTransactions }
 
 // Turn the switch on or off for a goal. On: publish a record (a new ref or the kept one) and remember it locally; the
 // PUT throws on failure so nothing is stored on a refusal. Off: delete the record and forget it. Returns the ref (on) or
@@ -252,44 +272,109 @@ export function chipAdded(hash) {
 }
 
 // ---- friend sending ---------------------------------------------------------------------------------------------
+// The pending record is { hash, ref, nim, banner, message, at, posted, confirmed }: one chip-in in flight at a time.
+// `confirmed` flips true the moment the chain confirms it (XP and the badge are granted once, there); `posted` flips true
+// once the notice reaches the server. Pending clears only when a definite outcome is reached: refused (clear at once) or
+// done AND posted. A confirmed-but-unposted send stays pending so a later open posts it, without ever resending or
+// re-granting. A hash-less unknown outcome (TRANSACTION_OUTCOME_UNKNOWN) stays pending until findChipTx locates the tx or
+// 24 h passes.
+
+// Turn a send error (thrown, or an ErrorResponse value) into a state. Unknown outcome: keep pending with no hash (never
+// resend), show unseen. Anything else (cancelled, insufficient funds, ...): nothing we can confirm was sent, refused.
+function onSendError(x, base) {
+  if (describeError(x).type === 'TRANSACTION_OUTCOME_UNKNOWN') {
+    setChipPending({ hash: null, ...base, at: Date.now(), posted: false, confirmed: false })
+    return 'unseen'
+  }
+  return 'refused'
+}
+
+// Verify a pending chip-in on chain, confirm it (XP + badge once), post the notice, and clear pending by the rules above.
+// Returns the sheet state. `rec` is the owner's record (carries the address); the sender is matched against ALL of the
+// friend's own addresses (the funded one can rotate).
+async function settlePending(p, rec, deps) {
+  const owns = await deps.ownAddresses()
+  const tx = await deps.readTx(p.hash)
+  const ok = owns.some((a) => checkChipTx(tx, { recipient: rec.address, nim: p.nim, ref: p.ref, sender: a }))
+  if (!ok) {
+    if (tx.status === 'unknown') { setChipPending(p); return 'unseen' } // not on the chain yet: keep pending
+    clearChipPending(); return 'refused' // the chain refused it, or it does not match: a definite no
+  }
+  // Confirmed. Grant XP and the badge exactly once, at the first confirmation.
+  if (!p.confirmed) { recordChipSent(); track('chip_in', { action: 'sent' }) } // no amount, no ids
+  // Post the notice if it has not gone through yet.
+  let posted = Boolean(p.posted)
+  if (!posted) { try { await deps.postChipSent(p.ref, { hash: p.hash, nim: p.nim, banner: p.banner || '', message: p.message || '' }); posted = true } catch { posted = false } }
+  if (posted) { clearChipPending(); return 'done' }
+  setChipPending({ ...p, confirmed: true, posted: false }) // confirmed; the post retries on the next open
+  return 'done'
+}
+
 // Send a chip-in. Returns a state the sheet (59c) shows: 'off' (owner turned it off), 'down' (Friends unreachable),
 // 'checking' (a send is already pending), 'done' (confirmed on chain), 'unseen' (sent but not on the chain yet), or
-// 'refused' (cancelled or the chain refused it). The payment is never sent twice: a pending hash blocks a second send,
-// and TRANSACTION_OUTCOME_UNKNOWN is never retried.
+// 'refused' (cancelled or the chain refused it). The payment is never sent twice: a pending record blocks a second send.
 export async function chipIn({ friendId, ref, nim, banner = '', message = '' }, deps = DEPS) {
-  if (getChipPending()) return 'checking' // one at a time: never a second send while a hash is in flight
+  if (getChipPending()) return 'checking' // one at a time: never a second send while one is in flight
   // 1. read the record (the address is fetched only now). 404 means the owner turned it off.
   let rec
   try { rec = await deps.getChip(ref) } catch (e) { return e?.status === 404 ? 'off' : 'down' }
   if (!rec?.address) return 'off'
-  // 2. send on chain
-  let hash
-  try {
-    hash = await deps.sendChipIn({ recipient: rec.address, nim, ref })
-  } catch (e) {
-    const type = describeError(e).type
-    if (type === 'TRANSACTION_OUTCOME_UNKNOWN') { setChipPending({ hash: null, ref, nim, at: Date.now() }); return 'unseen' } // never resend
-    return 'refused' // PERMISSION_DENIED (cancelled) or any other wallet error: nothing was sent that we can confirm
-  }
-  // 3. save pending (blocks a second send until it clears)
-  setChipPending({ hash, ref, nim, at: Date.now() })
-  // 4. post the notice. If it fails, keep pending and let a later open retry the post; never resend the payment.
-  try { await deps.postChipSent(ref, { hash, nim, banner, message }) } catch { /* retry the post later */ }
-  // 5. verify on chain, sender = the friend's current account
-  const sender = await deps.getAccount().catch(() => null)
-  const tx = await deps.readTx(hash)
-  if (!checkChipTx(tx, { recipient: rec.address, nim, ref, sender })) return tx.status === 'unknown' ? 'unseen' : 'refused'
-  // 6. confirmed
-  clearChipPending()
-  recordChipSent() // XP like a deposit (once a day, lib/xp.js) + the dibs.chip.sent count the badge reads
-  track('chip_in', { action: 'sent' }) // no amount, no ids
-  return 'done'
+  // 2. send on chain. The result may be a hash string or an ErrorResponse value; a non-hash is handled like a throw.
+  const base = { ref, nim, banner, message }
+  let result
+  try { result = await deps.sendChipIn({ recipient: rec.address, nim, ref }) } catch (e) { return onSendError(e, base) }
+  const hash = normHash(result)
+  if (!hash) return onSendError(result, base)
+  // 3. save pending, then settle it (verify, confirm, post, clear).
+  const p = { hash, ...base, at: Date.now(), posted: false, confirmed: false }
+  setChipPending(p)
+  return settlePending(p, rec, deps)
 }
 
-// Retry posting the sent notice after a confirmed-but-unposted send (step 7.4): the hash is kept in pending. Returns true
-// when the post went through (or there was nothing to do). Never resends the payment.
-export async function retryChipPost({ banner = '', message = '' } = {}, deps = DEPS) {
+// Look for the chip-in's transaction on chain when the send gave no usable hash (an unknown outcome). Scans each of the
+// friend's own addresses' recent transactions (the same getTransactionsByAddress listStakerTransactions uses) for an
+// OUTGOING transaction carrying dibs:ci:<ref> on or after `sinceAt`. Returns its hash, or null. Never throws.
+export async function findChipTx(ref, sinceAt = 0, deps = DEPS) {
+  let expected
+  try { expected = chipData(ref) } catch { return null }
+  let owns = []
+  try { owns = await deps.ownAddresses() } catch { return null }
+  for (const a of owns) {
+    let txs
+    try { txs = await deps.listStakerTransactions(a) } catch { continue }
+    for (const raw of (Array.isArray(txs) ? txs : [])) {
+      const from = raw?.from || raw?.sender || raw?.fromAddress || ''
+      if (!sameAddr(from, a)) continue // must be sent BY one of the friend's own addresses
+      if (decodeData(raw?.recipientData) !== expected) continue
+      const ts = Number(raw?.timestamp ?? raw?.time ?? 0)
+      const at = ts > 0 && ts < 1e12 ? ts * 1000 : ts // seconds or ms, like lib/payouts.js normalizeTx
+      if (sinceAt && at && at < sinceAt) continue
+      const h = String(raw?.hash || raw?.transactionHash || '').toLowerCase()
+      if (HASH_RE.test(h)) return h
+    }
+  }
+  return null
+}
+
+// Recheck a pending chip-in: used by Check again (59c) and run quietly on app open. Finds the hash if the send left none,
+// verifies on chain, posts the notice if it has not gone through, grants XP and the badge once, and clears pending by the
+// rules above. Returns the sheet state ('done' | 'unseen' | 'refused' | 'off' | 'down'); 'done' with nothing pending.
+export async function recheckChipPending(deps = DEPS) {
   const p = getChipPending()
-  if (!p?.hash) return true
-  try { await deps.postChipSent(p.ref, { hash: p.hash, nim: p.nim, banner, message }); return true } catch { return false }
+  if (!p) return 'done'
+  // 1. find the hash when the unknown outcome left none.
+  let hash = p.hash
+  if (!hash) {
+    hash = await findChipTx(p.ref, p.at, deps)
+    if (!hash) { if (Date.now() - (p.at || 0) > DAY_MS) { clearChipPending(); return 'refused' } return 'unseen' }
+    setChipPending({ ...p, hash })
+  }
+  // 2. read the record for the address (and to post). 404 means the owner turned it off since the send: there is nothing
+  // left to post, so clear pending (any XP/badge was already granted at confirmation) and show off. A network error keeps
+  // pending for the next open.
+  let rec
+  try { rec = await deps.getChip(p.ref) } catch (e) { if (e?.status === 404) { clearChipPending(); return 'off' } return 'down' }
+  if (!rec?.address) { clearChipPending(); return 'off' }
+  // 3. verify, confirm, post, clear.
+  return settlePending({ ...getChipPending(), hash }, rec, deps)
 }

@@ -69,7 +69,7 @@ const resumeDismissed = new Set()
 
 // mode: 'details' (hero, pace band, About this card, history) or 'add' (amount and the Add button).
 // Without a mode: a new goal (created) opens on Add, anything else on Details.
-export default function Goal({ goalId, created, amount: preset, moveFrom = null, mode: modeParam, topUp = false }) {
+export default function Goal({ goalId, created, amount: preset, moveFrom = null, mode: modeParam, topUp = false, from = null, chipHash = null }) {
   const { t, lang, address, balance, refreshBalance, back, canGoBack, go, reset, toast, refreshing } = useApp()
   // Switch pool (v1.9): paused read from the chain (moving, ready and recovery all pause), so recovery pauses too.
   const gate = useSwitchGate(address)
@@ -328,7 +328,7 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
     setHasStaker(exists)
     if (exists) stakerFlag.set(address)
     if (!exists && nim < MIN_NEW_STAKER_NIM) { setBusy(false); return } // E2 shows under the field
-    const p = startPending({ address, goalId: goal.id, nim, beforeLuna: stakedLuna(st), newStaker: !exists })
+    const p = startPending({ address, goalId: goal.id, nim, beforeLuna: stakedLuna(st), newStaker: !exists, from, chipHash })
     setPend(p)
     try {
       // First deposit only: stake with the chosen pool, re-validated here against the five checked addresses (the stored

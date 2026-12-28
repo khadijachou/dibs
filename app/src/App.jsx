@@ -72,7 +72,7 @@ import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
 import { BackInStock } from './components/NotifyRow.jsx'
 import { check as checkBadges, getBadges } from './lib/badges.js'
-import { syncChipRecords, receiveChipIns, chipSentCount } from './lib/chipIn.js'
+import { syncChipRecords, receiveChipIns, recheckChipPending, chipSentCount } from './lib/chipIn.js'
 import { getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
 import { getMonthly, settleMonthly } from './lib/monthly.js'
@@ -456,6 +456,7 @@ export default function App() {
       Promise.resolve(refreshBoards()).finally(() => startupMark('friends')) // Friends server answered (background)
       clearBoardsQueue() // drop any deposit hashes left over from before v1.7.12 (deposits are no longer reported)
       syncChipRecords(address).catch(() => { /* chip-in records: retry on the next goals change */ }) // keep records in step at open
+      recheckChipPending().catch(() => { /* a chip-in left in flight: finish it quietly (post, confirm) or let it wait */ })
     }
   }, [ready, address])
   useEffect(() => {
