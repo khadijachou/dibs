@@ -63,10 +63,19 @@ const withoutShareEarns = (s) => {
   lines.splice(start, end - start + 1)
   return lines.join('\n')
 }
-test('badges.js is byte-for-byte unchanged vs 2.0.1 (apart from the 2.1.5 shareEarns gate)', () => {
+// Dibs 2.2 (chip in): one new set-badge rule is added, the "Chipped in" badge, earned on the first confirmed chip-in.
+// It is carved out here (the BADGES entry, the chipSent parameter threaded through evaluate/check, and the one
+// add('chipped') line) so this freeze still proves every OTHER set-badge rule is byte-for-byte unchanged.
+const withoutChip = (s) => s
+  .replace(/\n\s*\{ id: 'chipped',[^\n]*/, '')
+  .replace(/\n\s*if \(Number\(chipSent\) > 0\) add\('chipped'\)[^\n]*/, '')
+  .replace(/, chipSent = 0/g, '')
+  .replace(/, chipSent\b/g, '')
+const frozenBadges = (s) => withoutChip(withoutShareEarns(s))
+test('badges.js is byte-for-byte unchanged vs 2.0.1 (apart from the 2.1.5 shareEarns gate and the 2.2 chipped badge)', () => {
   const now = read('lib/badges.js')
   const base = execSync(`git -C ${ROOT} show ${BASE}:app/src/lib/badges.js`, { encoding: 'utf8' })
-  assert.equal(sha(withoutShareEarns(now)), sha(withoutShareEarns(base)), 'lib/badges.js changed outside shareEarns')
+  assert.equal(sha(frozenBadges(now)), sha(frozenBadges(base)), 'lib/badges.js changed outside shareEarns and the chipped badge')
 })
 
 // (3) The new collection files never carry the gift-card code and never call toast or console. The moment is built

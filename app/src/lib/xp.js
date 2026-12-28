@@ -52,6 +52,18 @@ export function recordDailyDay(day, rec) {
   write('dibs.daily.days', keys.length > 400 ? Object.fromEntries(keys.slice(-400).map((k) => [k, days[k]])) : days)
   fireXp()
 }
+// Chip-in days (v2.2 Together): the local days on which a chip-in to a friend was confirmed on the chain. Each such day
+// earns XP like a deposit, once a day whatever the count (lib/chipIn.js records the day; the amounts live in dibs.chip.*,
+// never here). Bounded like dibs.visits. This feeds the Friends board through the normal shared Profile XP sync.
+export const getChipDays = () => { const v = read('dibs.chip.xpdays', {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} }
+export function recordChipDay(day, now = Date.now()) {
+  const d = day || dayKey(now)
+  const days = getChipDays()
+  days[d] = (Number(days[d]) || 0) + 1
+  const keys = Object.keys(days).sort()
+  write('dibs.chip.xpdays', keys.length > 400 ? Object.fromEntries(keys.slice(-400).map((k) => [k, days[k]])) : days)
+  fireXp()
+}
 // Badges shared at least once: [{ id, at }], the first share of each id only.
 export const getSharedIds = () => { const v = read('dibs.badges.sharedIds', []); return Array.isArray(v) ? v : [] }
 export function addSharedId(id, now = Date.now()) {
@@ -68,7 +80,7 @@ const ms = (v) => { const n = typeof v === 'number' ? v : Date.parse(v); return 
 const byAt = (a, b) => (ms(a.at) ?? 0) - (ms(b.at) ?? 0)
 
 // Every XP event: [{ at (ms), xp, kind }].
-export function xpEvents({ goals = [], badges = {}, sharedIds = [], visits = [], questsDone = [], dailyDays = {} }) {
+export function xpEvents({ goals = [], badges = {}, sharedIds = [], visits = [], questsDone = [], dailyDays = {}, chipDays = {} }) {
   const out = []
   const add = (at, xp, kind) => { if (at != null && xp > 0) out.push({ at, xp, kind }) }
   for (const day of visits) add(dayStart(day), XP.open, 'open')
@@ -103,6 +115,8 @@ export function xpEvents({ goals = [], badges = {}, sharedIds = [], visits = [],
   for (const s of sharedIds) add(ms(s.at), XP.share, 'share')
   for (const q of questsDone) add(ms(q.at), q.id === 'days5' ? 30 : XP.quest, 'quest')
   for (const [day, rec] of Object.entries(dailyDays || {})) if (rec && rec.xp > 0) add(dayStart(day), rec.xp, 'daily')
+  // A chip-in to a friend earns deposit XP, once a day (keyed by day: a second chip-in the same day adds nothing).
+  for (const [day, n] of Object.entries(chipDays || {})) if (Number(n) > 0) add(dayStart(day), XP.deposit, 'chip')
   // A saved card is 200 XP; a v2.1 instant buy (kind 'instant') is its own 50 XP event, never quest or saving XP.
   for (const g of goals) if (g.status === 'redeemed') {
     const instant = g.kind === 'instant'
@@ -173,7 +187,7 @@ export const nextRank = (level) => RANKS.find((r) => r.level > level) || null
 // Everything a screen needs, from storage and the given goals and badges.
 export function xpSummary({ goals = [], badges = {}, now = Date.now() }) {
   const visits = getVisits()
-  const events = xpEvents({ goals, badges, sharedIds: getSharedIds(), visits, questsDone: getQuestsDone(), dailyDays: getDailyDays() })
+  const events = xpEvents({ goals, badges, sharedIds: getSharedIds(), visits, questsDone: getQuestsDone(), dailyDays: getDailyDays(), chipDays: getChipDays() })
   const xp = shownXp(totalXp(events, visits, now))
   const lv = levelOf(xp)
   return { xp, ...lv, rank: rankOf(lv.level), next: nextRank(lv.level), rhythm: rhythm(visits, now) }

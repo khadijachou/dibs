@@ -84,11 +84,21 @@ const withoutShareEarns = (s) => {
   lines.splice(start, end - start + 1)
   return lines.join('\n')
 }
+// Dibs 2.2 (chip in): the "Chipped in" badge is added to badges.js. It decides nothing about WHEN a moment fires (a
+// chip-in's cp_moment is queued from lib/chipIn.js, not from a badge rule), so the new badge entry, its add('chipped')
+// line and the chipSent parameter are carved out here, the same way the shareEarns gate is, so this freeze still proves
+// every moment-firing rule is byte-for-byte unchanged.
+const withoutChip = (s) => s
+  .replace(/\n\s*\{ id: 'chipped',[^\n]*/, '')
+  .replace(/\n\s*if \(Number\(chipSent\) > 0\) add\('chipped'\)[^\n]*/, '')
+  .replace(/, chipSent = 0/g, '')
+  .replace(/, chipSent\b/g, '')
+const frozenTrigger = (s) => withoutChip(withoutShareEarns(s))
 
-test('the moment trigger modules are byte-for-byte unchanged vs ef8bfa0 (apart from the 2.1.5 shareEarns gate)', () => {
+test('the moment trigger modules are byte-for-byte unchanged vs ef8bfa0 (apart from the 2.1.5 shareEarns gate and the 2.2 chipped badge)', () => {
   for (const f of TRIGGERS) {
     const now = read(`lib/${f}`)
     const base = execSync(`git -C ${ROOT} show ${BASE}:app/src/lib/${f}`, { encoding: 'utf8' })
-    assert.equal(sha(withoutShareEarns(now)), sha(withoutShareEarns(base)), `lib/${f} changed since ${BASE}`)
+    assert.equal(sha(frozenTrigger(now)), sha(frozenTrigger(base)), `lib/${f} changed since ${BASE}`)
   }
 })

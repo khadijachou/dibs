@@ -15,8 +15,12 @@ const BASE = 'main'
 // The frozen files: deposit, stake, unstake, unlock, release, switch-pool, keep-in-wallet, price maths, earned maths,
 // the Lightning invoice check (amount tolerance), payLightningInvoice, order polling, and gift sealing / sending. Each
 // must be byte-identical to main; the orders server (money and invoices) does not change either.
+// Dibs 2.2 (chip in): deposit.js and nimiq.js take ADDITIVE chip-in code (nimiq.js gains sendChipIn and readTx; deposit.js
+// carries a `from` field and marks a chip-in added after a confirmed deposit). The existing money logic in both is not
+// rewritten: it is proven verbatim below instead of byte-frozen here, so the additive feature cannot slip an edit into
+// the existing deposit, stake, unlock, pay or txOutcome path.
 const FROZEN = [
-  'app/src/lib/deposit.js', 'app/src/lib/nimiq.js', 'app/src/lib/unlock.js', 'app/src/lib/unlockFlow.js',
+  'app/src/lib/unlock.js', 'app/src/lib/unlockFlow.js',
   'app/src/lib/release.js', 'app/src/lib/switchFlow.js', 'app/src/lib/poolSwitch.js', 'app/src/lib/keepPick.js',
   'app/src/lib/stakeGap.js', 'app/src/lib/price.js', 'app/src/lib/earned.js', 'app/src/lib/invoice.js',
   'app/src/lib/orderWait.js', 'app/src/lib/gifts.js', 'app/src/lib/giftBox.js',
@@ -56,6 +60,28 @@ const EXPECT = [
 
 test('every saving-goal onClick / disabled / save expression survives verbatim on Redeem and Done', () => {
   for (const [src, expr] of EXPECT) assert.ok(src.includes(expr), `missing verbatim: ${expr}`)
+})
+
+// Dibs 2.2 (chip in): deposit.js and nimiq.js are no longer byte-frozen (they take additive chip-in code), so the
+// existing money logic in both is proven present verbatim here. If any of these change, the payment path moved.
+const NIMIQ = read('lib/nimiq.js')
+const DEPOSIT = read('lib/deposit.js')
+const MONEY_VERBATIM = [
+  // nimiq.js: first deposit creates the staker, later deposits add to it; the unlock sends; pay; and txOutcome.
+  [NIMIQ, '? provider.sendStakeTransaction({ value })'],
+  [NIMIQ, ': provider.sendNewStakerTransaction({ delegation: validator, value }))'],
+  [NIMIQ, 'deactivate: sim((newActiveNim) => provider.sendSetActiveStakeTransaction({ newActiveBalance: toLuna(newActiveNim) })),'],
+  [NIMIQ, 'retire: sim((nim) => provider.sendRetireStakeTransaction({ retireStake: toLuna(nim) })),'],
+  [NIMIQ, 'remove: sim((nim) => provider.sendRemoveStakeTransaction({ value: toLuna(nim) })),'],
+  [NIMIQ, 'return provider.payLightningInvoice({ invoice: invoice.trim() })'],
+  [NIMIQ, "if (tx && typeof tx === 'object' && 'executionResult' in tx) return tx.executionResult ? 'ok' : 'refused'"],
+  // deposit.js: the staked-balance sum, the "did it land" rule, and the record-once guard are unchanged.
+  [DEPOSIT, 'st ? Number(st.balance ?? st.activeBalance ?? 0) + Number(st.inactiveBalance ?? 0) + Number(st.retiredBalance ?? 0) : 0'],
+  [DEPOSIT, 'export const landed = (p, st) => stakedLuna(st) - p.beforeLuna >= toLuna(p.nim) - LUNA_PER_NIM'],
+  [DEPOSIT, 'if (goal.deposits.some((d) => d.id === p.id)) return goal'],
+]
+test('the existing deposit, stake, unlock, pay and txOutcome logic survives verbatim in deposit.js and nimiq.js', () => {
+  for (const [src, expr] of MONEY_VERBATIM) assert.ok(src.includes(expr), `missing verbatim: ${expr}`)
 })
 
 // The gift code never reaches a toast or a log. No toast( or console. call on Redeem or Done names a code value.

@@ -25,6 +25,7 @@ export const MOMENTS = {
   card_redeemed: { pose: 'cheer' },
   new_goal: { pose: 'plan' },
   quests_done: { pose: 'cheer' },
+  cp_moment: { pose: 'cheer', amount: true }, // v2.2: a friend chipped in to one of your goals
   rewards_in: { pose: 'stash', amount: true },
 }
 
@@ -32,7 +33,7 @@ export const MOMENTS = {
 // the rest in table order (card_redeemed, new_goal, quests_done, rewards_in rank below deposit_done).
 export const PRIORITY = [
   'goal_reached', 'card_ready', 'milestone_75', 'milestone_50', 'milestone_25',
-  'first_deposit', 'new_week', 'deposit_done', 'card_redeemed', 'new_goal', 'quests_done', 'rewards_in',
+  'first_deposit', 'new_week', 'deposit_done', 'card_redeemed', 'new_goal', 'quests_done', 'cp_moment', 'rewards_in',
 ]
 export const rankOf = (m) => { const i = PRIORITY.indexOf(m); return i < 0 ? PRIORITY.length : i }
 export const poseOf = (m) => MOMENTS[m]?.pose || 'cheer'
@@ -77,7 +78,7 @@ const ping = () => { try { if (typeof window !== 'undefined') window.dispatchEve
 
 // Add a moment to the queue. A once-per-goal moment already shown for its goal is skipped; an exact (moment, goal) pair
 // already waiting is not duplicated. Fires DIBM_EVENT so a Home already on screen can take it. Never throws.
-export function enqueueMoment(m, { goalId = null, amount = null } = {}, store = local()) {
+export function enqueueMoment(m, { goalId = null, amount = null, from = null } = {}, store = local()) {
   // Display only: a failure here must never break the flow that enqueued the moment (a deposit, a goal, a redeem), so
   // the whole body is guarded, not just the storage writes.
   try {
@@ -85,7 +86,9 @@ export function enqueueMoment(m, { goalId = null, amount = null } = {}, store = 
     if (isOnce(m) && readJSON(store, PLAYED_KEY, {})[`${goalId}:${m}`]) return
     const q = readJSON(store, QUEUE_KEY, [])
     if (q.some((it) => it.m === m && it.goalId === goalId)) return
-    q.push({ m, goalId, amount: amount == null ? null : amount })
+    const rec = { m, goalId, amount: amount == null ? null : amount }
+    if (from != null) rec.from = from // v2.2 cp_moment: the friend id, so the line can name who chipped in (59c)
+    q.push(rec)
     writeJSON(store, QUEUE_KEY, q)
     ping()
   } catch { /* the moment is lost, the flow is not */ }

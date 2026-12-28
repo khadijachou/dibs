@@ -196,6 +196,57 @@ export async function txOutcome(hash, { everyMs = 5000, maxMs = 120_000, isCance
   }
 }
 
+// Chip in to a friend's goal (v2.2 Together): a basic payment with data straight to the friend's wallet. Like every
+// money call it goes through Nimiq Pay's own confirmation and is never retried after an unknown outcome (the caller,
+// lib/chipIn.js, locks on TRANSACTION_OUTCOME_UNKNOWN). value is converted to luna like the other sends; data is the
+// on-chain tag dibs:ci:<ref> (<= 64 bytes, no personal data). Simulated in demo mode like deposit and pay.
+export async function sendChipIn({ recipient, nim, ref }) {
+  if (demo) simulated('chip')
+  return provider.sendBasicTransactionWithData({ recipient, value: toLuna(nim), data: `dibs:ci:${ref}` })
+}
+
+// A basic transaction's data as text. A node returns recipientData as hex, so decode hex to a UTF-8 string; anything
+// that is not even-length hex (an older host, or already text) is returned unchanged. Missing data reads as ''.
+function decodeTxData(d) {
+  const s = typeof d === 'string' ? d : ''
+  if (s && s.length % 2 === 0 && /^[0-9a-fA-F]+$/.test(s)) {
+    try {
+      const bytes = new Uint8Array(s.length / 2)
+      for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(s.slice(i * 2, i * 2 + 2), 16)
+      return new TextDecoder().decode(bytes)
+    } catch { /* not valid UTF-8: fall through */ }
+  }
+  return s
+}
+
+// Reads a transaction by hash from the chain for the chip-in checks (lib/chipIn.js checkChipTx). Polls like txOutcome
+// until the tx shows with its executionResult. Returns { status: 'ok' | 'refused' | 'unknown', recipient, sender,
+// valueNim, data }: 'ok' when it executed, 'refused' when it was included but refused, 'unknown' when not seen in time.
+// txOutcome is left unchanged; this is the richer read the chip-in flow needs (recipient, sender, value, data).
+export async function readTx(hash, { everyMs = 5000, maxMs = 120_000, isCancelled } = {}) {
+  const none = { status: 'unknown', recipient: null, sender: null, valueNim: null, data: null }
+  if (!hash) return none
+  const end = Date.now() + maxMs
+  for (;;) {
+    if (isCancelled?.()) return none
+    try {
+      const res = await provider.request({ method: 'getTransactionByHash', params: [hash] })
+      const tx = res?.data ?? res
+      if (tx && typeof tx === 'object' && 'executionResult' in tx) {
+        return {
+          status: tx.executionResult ? 'ok' : 'refused',
+          recipient: tx.to ?? null,
+          sender: tx.from ?? null,
+          valueNim: tx.value != null ? toNim(tx.value) : null,
+          data: decodeTxData(tx.recipientData),
+        }
+      }
+    } catch { /* not included yet, or an RPC hiccup: ask again */ }
+    if (Date.now() + everyMs > end) return none
+    await new Promise((r) => setTimeout(r, everyMs))
+  }
+}
+
 // Spendable NIM over every shared address (the funded HTLC address changes over time). null when unreadable.
 export async function walletNim() {
   const list = await listAccountsWithBalance()

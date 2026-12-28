@@ -6,6 +6,7 @@
 // While a pending record exists, no new deposit can start, on any goal, even after a reload.
 import { readStaker } from './nimiq.js'
 import { addDeposit, getGoal } from './goals.js'
+import { chipAdded } from './chipIn.js'
 import { LUNA_PER_NIM, toLuna } from './config.js'
 
 const KEY = 'dibs:pending'
@@ -32,8 +33,12 @@ export const pending = {
   clear() { try { localStorage.removeItem(KEY) } catch { /* ignore */ } },
 }
 
-export function startPending({ address, goalId, nim, beforeLuna, newStaker }) {
+// `from` / `chipHash` are set only when the deposit adds a friend's chip-in (v2.2): `from` is the friend id stored on the
+// deposit (display only), `chipHash` the chip-in's transaction hash, so confirmPending can mark the inbox entry added.
+export function startPending({ address, goalId, nim, beforeLuna, newStaker, from = null, chipHash = null }) {
   const p = { v: 2, id: `dep-${Date.now()}`, address, goalId, nim, beforeLuna, newStaker, at: Date.now(), tx: null, walletError: null }
+  if (from) p.from = from
+  if (chipHash) p.chipHash = chipHash
   pending.set(p)
   return p
 }
@@ -47,7 +52,10 @@ export function confirmPending(p, address = p.address) {
   pending.clear()
   if (!goal) return null
   if (goal.deposits.some((d) => d.id === p.id)) return goal
-  return addDeposit(address, p.goalId, { id: p.id, nim: p.nim, tx: p.tx || '' })
+  const updated = addDeposit(address, p.goalId, { id: p.id, nim: p.nim, tx: p.tx || '', from: p.from || null })
+  // v2.2: a confirmed chip-in add marks the inbox entry added (its NIM stops counting as waiting) and counts the stat.
+  if (p.chipHash) chipAdded(p.chipHash)
+  return updated
 }
 
 // Polls the chain until the deposit shows, or until `untilMs` passes.

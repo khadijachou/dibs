@@ -32,13 +32,14 @@ const fakeHash = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b
 
 export function createMockProvider() {
   let s = load()
-  // ok = false: included but refused by the chain (executionResult false), as for an early Retire on mainnet.
-  const tx = async (mutate, ok = true) => {
+  // ok = false: included but refused by the chain (executionResult false), as for an early Retire on mainnet. `extra`
+  // carries the fields a basic transaction records (to, from, value, recipientData), served back by getTransactionByHash.
+  const tx = async (mutate, ok = true, extra = {}) => {
     await wait(600)
     mutate()
     s.block += 60
     const hash = fakeHash()
-    s.txs = { ...(s.txs || {}), [hash]: { ok, block: height(s) } }
+    s.txs = { ...(s.txs || {}), [hash]: { ok, block: height(s), ...extra } }
     const keys = Object.keys(s.txs)
     if (keys.length > 20) delete s.txs[keys[0]]
     save(s)
@@ -119,6 +120,13 @@ export function createMockProvider() {
         }
       })
     },
+    // Chip in (v2.2): a basic payment with data, straight from this wallet to a friend. Charges the balance and records
+    // the fields readTx reads back, with recipientData hex-encoded like a real node returns a basic tx's data.
+    sendBasicTransactionWithData({ recipient, value, data }) {
+      if (value > s.balance) fail('INSUFFICIENT_FUNDS', 'Not enough NIM')
+      const recipientData = Array.from(new TextEncoder().encode(String(data || '')), (b) => b.toString(16).padStart(2, '0')).join('')
+      return tx(() => { s.balance -= value }, true, { to: recipient, from: ADDRESS, value, recipientData })
+    },
     async payLightningInvoice({ invoice }) {
       if (!/^ln/i.test(invoice)) fail('INVALID_INVOICE', 'Not a Lightning invoice')
       await wait(900)
@@ -137,7 +145,8 @@ export function createMockProvider() {
       if (method === 'getTransactionByHash') {
         const rec = s.txs?.[params?.[0]]
         if (!rec) throw new Error('Transaction not found')
-        return { data: { hash: params[0], blockNumber: rec.block, executionResult: rec.ok } }
+        const { ok, block, ...extra } = rec
+        return { data: { hash: params[0], blockNumber: block, executionResult: ok, ...extra } }
       }
       // v1.10 "Your rewards": the sample payout list, served to lib/payouts.js just like a real node would (same code
       // path). About 40 payouts over 20 days from one pool, for whatever address is asked.

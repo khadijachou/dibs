@@ -26,9 +26,9 @@ const has = (args, id) => evaluate({ now: AFTER, ...args }).some((x) => x.id ===
 
 beforeEach(() => store.clear())
 
-test('27 badges in five groups', () => {
-  assert.equal(BADGES.length, 27)
-  assert.equal(new Set(BADGES.map((b) => b.id)).size, 27)
+test('28 badges, all ids unique', () => {
+  assert.equal(BADGES.length, 28)
+  assert.equal(new Set(BADGES.map((b) => b.id)).size, 28)
 })
 
 // v1.3.0: the two Insights badges sit in the On the way group, right after rebalancer.
@@ -205,7 +205,15 @@ test('Quests badges: dayone and days7 from full days, quests50 from daily plus w
   assert.ok(has({ dailyDays: seven }, 'days7'))
   assert.ok(!has({ dailyDays: seven, weeklyDone: 35 }, 'quests50')) // 14 daily + 35 weekly = 49
   assert.ok(has({ dailyDays: seven, weeklyDone: 36 }, 'quests50'))  // 14 + 36 = 50
-  assert.equal(BADGES.length, 27)
+  assert.equal(BADGES.length, 28)
+})
+
+// v2.2 Together: the Chipped in badge is earned on the first confirmed chip-in (chipSent > 0), and not before.
+test('chipped earns from the first confirmed chip-in only', () => {
+  assert.ok(!has({}, 'chipped'))
+  assert.ok(!has({ chipSent: 0 }, 'chipped'))
+  assert.ok(has({ chipSent: 1 }, 'chipped'))
+  assert.ok(has({ chipSent: 5 }, 'chipped'))
 })
 
 // v1.3.0: the two new rules (lib/insights.js) earn best_week and weeks8, and change nothing else for the same inputs.

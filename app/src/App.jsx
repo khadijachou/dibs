@@ -72,6 +72,7 @@ import HowItWorks from './components/HowItWorks.jsx'
 import BadgeStamp from './components/BadgeStamp.jsx'
 import { BackInStock } from './components/NotifyRow.jsx'
 import { check as checkBadges, getBadges } from './lib/badges.js'
+import { syncChipRecords, receiveChipIns, chipSentCount } from './lib/chipIn.js'
 import { getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
 import { getMonthly, settleMonthly } from './lib/monthly.js'
@@ -307,7 +308,7 @@ export default function App() {
     // Daily quests (lib/quests.js): keep today's set live and complete the Add NIM quest from the ledger, before the
     // badge check reads the daily records.
     try { checkDaily(listGoals(addr)) } catch { /* display only */ }
-    const ids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly() })
+    const ids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly(), chipSent: chipSentCount() })
     // Level up (lib/seen.js): a "lvl:N" item in the same queue, after any badge. The first run of this version stores
     // the current level silently.
     let lvl = null
@@ -328,7 +329,7 @@ export default function App() {
     // the daily and weekly checks and on every app start, so a quest finished just before midnight is caught next launch.
     try {
       if (settleMonthly()) {
-        const mids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly() })
+        const mids = await checkBadges({ goals: listGoals(addr), earnedNim: c.value ?? 0, dailyDays: getDailyDays(), weeklyDone: getQuestsDone().length, monthly: getMonthly(), chipSent: chipSentCount() })
         if (mids.length) setStamps((q) => { const [head, ...rest] = q; const next = [...rest, ...mids.filter((id) => !q.includes(id))]; const isLvl = (id) => id.startsWith('lvl:'); return [...(head ? [head] : []), ...next.filter((id) => !isLvl(id)), ...next.filter(isLvl)] })
       }
     } catch { /* display only */ }
@@ -454,11 +455,20 @@ export default function App() {
       syncQuiet(address) // uploads the shared level with the Profile XP (feeds both boards; Global ranks by level)
       Promise.resolve(refreshBoards()).finally(() => startupMark('friends')) // Friends server answered (background)
       clearBoardsQueue() // drop any deposit hashes left over from before v1.7.12 (deposits are no longer reported)
+      syncChipRecords(address).catch(() => { /* chip-in records: retry on the next goals change */ }) // keep records in step at open
     }
   }, [ready, address])
   useEffect(() => {
     let timer
-    const onGoals = () => { clearTimeout(timer); timer = setTimeout(() => badgeCheckRef.current(), 300) }
+    const onGoals = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        badgeCheckRef.current()
+        // v2.2 chip in: sync the server records from the same place goals are saved, so a goal that reached 100 %,
+        // started unlocking or was deleted drops its record at once and no screen can forget it. Quiet.
+        if (friendsEnabled() && friendsIsOn() && addressRef.current) syncChipRecords(addressRef.current).catch(() => {})
+      }, 300)
+    }
     window.addEventListener('dibs:goals', onGoals)
     return () => { clearTimeout(timer); window.removeEventListener('dibs:goals', onGoals) }
   }, [])
@@ -599,7 +609,13 @@ export default function App() {
     ensureEncKeyQuiet() // register this phone's gift-box key if the server does not have it (quiet)
     let live = true
     loadMe()
-      .then((r) => { if (live) giftsRef.current = Array.isArray(r?.gifts) ? r.gifts : [] })
+      .then((r) => {
+        if (!live) return
+        giftsRef.current = Array.isArray(r?.gifts) ? r.gifts : []
+        // v2.2 chip in: verify each relayed notice on the chain and show only what checks out (queues the Dib moment,
+        // leaves a History row). Dropped silently if it does not check out; the server notice is marked seen either way.
+        if (Array.isArray(r?.chipIns) && r.chipIns.length) receiveChipIns(r.chipIns).catch(() => {})
+      })
       .catch(() => { if (live) giftsRef.current = [] })
       .finally(() => { if (live) setRevealReady(true) })
     return () => { live = false }

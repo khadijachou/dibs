@@ -111,10 +111,14 @@ export function updateGoal(address, id, patch) {
   return goals.find((g) => g.id === id)
 }
 
-export function addDeposit(address, id, { nim, tx, id: depositId = null }) {
+export function addDeposit(address, id, { nim, tx, id: depositId = null, from = null }) {
   const g = getGoal(address, id)
   if (!g) return null
-  return updateGoal(address, id, { deposits: [...g.deposits, { id: depositId, nim, tx, at: new Date().toISOString() }] })
+  // v2.2 "chip in": a deposit that adds a friend's chip-in carries `from` (the friend id, display only). Omitted when
+  // absent so an ordinary deposit keeps the exact shape it always had.
+  const dep = { id: depositId, nim, tx, at: new Date().toISOString() }
+  if (from) dep.from = from
+  return updateGoal(address, id, { deposits: [...g.deposits, dep] })
 }
 
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))

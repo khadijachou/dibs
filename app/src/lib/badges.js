@@ -34,6 +34,7 @@ export const BADGES = [
   { id: 'quests50', group: 'quest', glyph: 'fifty' },
   { id: 'cycle3', group: 'special', glyph: 'iii' },
   { id: 'spread', group: 'special', glyph: 'share' },
+  { id: 'chipped', group: 'special', glyph: 'hands' },
 ]
 // The monthly challenge badges (lib/monthly.js) form their own group, after the daily Quests group. They are not listed
 // in BADGES (there is one per month, open-ended): their ids are 'month-YYYY-MM' and they are earned from the dibs.monthly
@@ -87,7 +88,7 @@ function hasGap(g) {
 }
 
 // The badges whose condition holds now: [{ id, goalId? }], goalId = the goal that met it when there is one.
-export function evaluate({ goals = [], earnedNim = 0, shared = false, dailyDays = {}, weeklyDone = 0, monthly = {}, now = Date.now() }) {
+export function evaluate({ goals = [], earnedNim = 0, shared = false, dailyDays = {}, weeklyDone = 0, monthly = {}, chipSent = 0, now = Date.now() }) {
   const earned = Number(earnedNim) || 0
   const out = []
   const add = (id, goal) => out.push(goal ? { id, goalId: goal.id } : { id })
@@ -126,6 +127,7 @@ export function evaluate({ goals = [], earnedNim = 0, shared = false, dailyDays 
   for (const key of Object.keys(monthly || {})) add(monthBadgeId(key))
   if (now < CYCLE3_END) add('cycle3')
   if (shared) add('spread')
+  if (Number(chipSent) > 0) add('chipped') // v2.2: the first chip-in to a friend, confirmed on the chain
   return out
 }
 
@@ -147,12 +149,12 @@ export const setShared = () => { try { localStorage.setItem(SHARED, '1') } catch
 // a phone (no dibs.badges yet) records everything already met without announcing it: no stamp flood for existing users.
 // Checks run one at a time, so two of them never announce the same badge.
 let chain = Promise.resolve([])
-export function check({ goals = [], earnedNim = 0, dailyDays = {}, weeklyDone = 0, monthly = {}, now = Date.now() } = {}) {
+export function check({ goals = [], earnedNim = 0, dailyDays = {}, weeklyDone = 0, monthly = {}, chipSent = 0, now = Date.now() } = {}) {
   const run = () => {
     const raw = readRaw()
     const first = raw === null
     const have = raw || {}
-    const met = evaluate({ goals, earnedNim, shared: isShared(), dailyDays, weeklyDone, monthly, now })
+    const met = evaluate({ goals, earnedNim, shared: isShared(), dailyDays, weeklyDone, monthly, chipSent, now })
     const fresh = met.filter((m) => !have[m.id])
     if (!fresh.length && !first) return []
     const at = new Date(now).toISOString()
