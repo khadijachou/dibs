@@ -72,7 +72,7 @@ export function ChipWaitCard({ goal, brand, entry }) {
         <ChunkyButton variant="primary" size={58} className="cap" onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: entry.nim, topUp: true, from: entry.friendId, chipHash: entry.hash })}>
           <span>{t('cp_add_to', { brand: brand.name })}</span><small>{t('confirm_hint')}</small>
         </ChunkyButton>
-        <ChunkyButton variant="secondary" size={58} disabled={thanked} onClick={() => setThanked(true)}>{thanked ? t('frd_gift_thanks_sent') : t('frd_gift_say_thanks')}</ChunkyButton>
+        <ChunkyButton variant="secondary" size={58} disabled={thanked} onClick={() => setThanked(true)}>{thanked ? t('frd_gift_thanks_sent') : t('frd_gift_say_thanks', { name })}</ChunkyButton>
       </div>
     </ChunkyCard>
   )
