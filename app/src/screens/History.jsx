@@ -14,6 +14,8 @@ import { dayKey } from '../lib/xp.js'
 import { BADGE, UNLOCK_TITLE, dayDeposits, fmtTime, foldHistoryRewards } from './historyView.js'
 import { steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
 import { labSample } from '../lib/labSample.js'
+import { getInbox } from '../lib/chipIn.js'
+import { friendInfo } from '../lib/friends.js'
 
 const EXPLORER = 'https://nimiq.watch/#'
 const CHIPS = [['all', 'po_chip_all'], ['dep', 'po_chip_dep'], ['rw', 'po_chip_rw'], ['cards', 'po_chip_cards']]
@@ -45,7 +47,14 @@ export default function History({ focus, brand = null }) {
   const goalById = new Map(goals.map((g) => [g.id, g]))
   const cards = boughtGoals(goals).filter((g) => !brand || g.brandKey === brand).sort((a, b) => String(b.payment?.at || b.createdAt).localeCompare(String(a.payment?.at || a.createdAt)))
   const cardName = (c) => `${itemLabel(t, c)}${c.region ? ` · ${t(`region_${c.region}`)}` : ''}`
-  const events = buildTimeline(goals, (g) => itemLabel(t, g), (s) => localName(t, s, { title: true }), cardName)
+  const timeline = buildTimeline(goals, (g) => itemLabel(t, g), (s) => localName(t, s, { title: true }), cardName)
+  // Chip in (v2.2): a friend's chip-in that has arrived (in the wallet, not yet added to the goal) shows its own History
+  // row, cp_hist. Once added it becomes a normal deposit row (with the friend's avatar on the goal screen). No tx link.
+  const chipEvents = sample ? [] : getInbox().filter((e) => !e.added && goalById.has(e.goalId)).map((e) => ({
+    id: `cp-${e.hash}`, type: 'chip', at: e.at, nim: e.nim, goalId: e.goalId,
+    goal: itemLabel(t, goalById.get(e.goalId)), name: friendInfo(e.friendId)?.name || t('frd_title'),
+  }))
+  const events = [...timeline, ...chipEvents].sort((a, b) => String(b.at).localeCompare(String(a.at)))
 
   // Rewards: one row a day at most (lib/earnLog.js stepsByDay), with the day's amount, the note time and the note's pool.
   const rewardDays = stepsByDay(steps(log?.points || []))
@@ -81,6 +90,7 @@ export default function History({ focus, brand = null }) {
   const noHistory = events.length === 0 && rewardDays.length === 0
 
   const title = (e) => {
+    if (e.type === 'chip') return t('cp_hist', { name: e.name, amount: fmtNim(e.nim, lang) })
     if (e.type === 'deposit') return t('hist_deposit')
     if (e.type === 'move') return t('hist_move', { from: e.from, to: e.to })
     if (e.type === 'unlock') return t(UNLOCK_TITLE[e.step] || 'hist_unlock_started')
@@ -94,7 +104,7 @@ export default function History({ focus, brand = null }) {
 
   const rowBody = (e) => {
     const g = goalById.get(e.goalId)
-    const badge = BADGE_ICON[e.type] ?? (BADGE[e.type] ?? BADGE.withdraw)
+    const badge = e.type === 'chip' ? <Icon name="gift" size={13} stroke={2.5} /> : (BADGE_ICON[e.type] ?? (BADGE[e.type] ?? BADGE.withdraw))
     return (
       <>
         <span className="tl-logo" aria-hidden="true">
@@ -112,7 +122,7 @@ export default function History({ focus, brand = null }) {
         </span>
         <span className="tl-end">
           {e.pending ? <span className="tl-amt tl-pending">{t('redeem_continue')} ›</span>
-            : e.type !== 'change' && <span className="tl-amt">{e.type === 'deposit' ? '+' : e.type === 'kept' ? '−' : ''}{fmtNim(e.nim, lang)} NIM</span>}
+            : e.type !== 'change' && e.type !== 'chip' && <span className="tl-amt">{e.type === 'deposit' ? '+' : e.type === 'kept' ? '−' : ''}{fmtNim(e.nim, lang)} NIM</span>}
           <span className="tl-time">{fmtTime(e.at, lang)}</span>
         </span>
       </>

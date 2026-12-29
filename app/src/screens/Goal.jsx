@@ -38,6 +38,10 @@ import { useDuplicateText } from '../components/useDuplicateText.js'
 import { CardFlip, GiftFace, useCardFlip } from '../components/CardFlip.jsx'
 import { ChunkyCard, ChunkyButton, MilestonePath } from '../components/chunky.jsx'
 import { DibRow } from '../components/GoalDib.jsx'
+import { ChipSwitchCard, ChipWaitCard } from '../components/Chip.jsx'
+import { FriendAvatar } from '../components/Avatar.jsx'
+import { chipEligible, getInbox, pctOf } from '../lib/chipIn.js'
+import { enabled as friendsEnabled, isOn as friendsIsOn, friendInfo } from '../lib/friends.js'
 import { CardIssue } from '../components/CardIssue.jsx'
 import { goalCardIssue, payLockedFor, readyReturnPatch } from '../lib/availability.js'
 import { goalVersion } from '../lib/version.js'
@@ -577,6 +581,14 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
           )}
         </ChunkyCard>
         </CardFlip>
+        {/* Chip in (v2.2): a friend's chip-ins waiting to be added (newest first), then the switch card, both above the Dib
+            row. Only on a saving goal under 100 % that is not unlocking, with Friends on. The switch card follows chipEligible. */}
+        {friendsEnabled() && friendsIsOn() && chipEligible(goal, pctOf(goal)) && (<>
+          {getInbox().filter((e) => e.goalId === goal.id && !e.added).slice().reverse().map((e) => (
+            <ChipWaitCard key={e.hash} goal={goal} brand={brand} entry={e} />
+          ))}
+          <ChipSwitchCard goal={goal} brand={brand} />
+        </>)}
         <DibRow goal={goal} plan={p} />
         {/* v1.11 Weekly plan card: the week dots, the pace state and (at 2+ weeks to catch up) Move / Get my NIM back. */}
         {goal.status === 'saving' && (
@@ -612,11 +624,16 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
             <ChunkyCard as="section" className="dep2">
               {goal.deposits.slice().reverse().map((d) => {
                 // Deposits get a mint coins tile; moves, withdrawals and other kinds a track tile. Labels and taps as today.
+                // A chip-in added by a friend (d.from, v2.2) shows the friend's avatar and "From {name} · chipped in".
                 const tile = !d.kind ? { icon: 'coins', mint: true } : d.kind === 'move' ? { icon: 'swap' } : { icon: 'wallet' }
+                const f = d.from ? (friendInfo(d.from) || {}) : null
+                const fname = f ? (f.name || t('frd_title')) : null
                 return (
                   <div className={`dep2-row${d.kind ? ' ' + d.kind : ''}`} key={(d.id || d.tx) + d.at}>
-                    <span className={`dep2-ic${tile.mint ? ' mint' : ''}`} aria-hidden="true"><Icon name={tile.icon} size={17} /></span>
-                    <span className="dep2-tx"><b className="dep2-amt">{d.nim < 0 ? '−' : '+'}{fmtNim(Math.abs(d.nim), lang)} NIM</b>{rowLabel(d) && <small className="dep2-note">{rowLabel(d)}</small>}</span>
+                    {f
+                      ? <span className="dep2-ic cp-av-ic" aria-hidden="true"><FriendAvatar avatar={f.avatar} name={fname} size={30} /></span>
+                      : <span className={`dep2-ic${tile.mint ? ' mint' : ''}`} aria-hidden="true"><Icon name={tile.icon} size={17} /></span>}
+                    <span className="dep2-tx"><b className="dep2-amt">{d.nim < 0 ? '−' : '+'}{fmtNim(Math.abs(d.nim), lang)} NIM</b>{f ? <small className="dep2-note">{t('cp_row', { name: fname })}</small> : (rowLabel(d) && <small className="dep2-note">{rowLabel(d)}</small>)}</span>
                     <span className="dep2-date">{Date.now() - Date.parse(d.at) < 60_000 ? t('goal_just_now') : fmtDate(d.at, lang)}</span>
                   </div>
                 )

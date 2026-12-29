@@ -14,6 +14,7 @@ import { NAME_MAX } from '../lib/name.js'
 import { fmtNim } from '../lib/format.js'
 import { useXp } from '../lib/useXp.js'
 import BrandSheet from '../components/BrandSheet.jsx'
+import { FriendChipBtn, ChipSheet } from '../components/Chip.jsx'
 import {
   ThreeWay, ConfirmSheet, AmountConsentSheet, PrivateLine, Skeleton, FriendNotice, brandByKey, WishPill,
 } from '../components/FriendsParts.jsx'
@@ -42,6 +43,7 @@ function findGiftGoal(address, friendId, brandKey) {
 function ProfileCards({ profile, friend = null }) {
   const { t, lang, go, address } = useApp()
   const [giftBrand, setGiftBrand] = useState(null) // the brand whose BrandSheet is open for a new gift
+  const [chipGoal, setChipGoal] = useState(null) // the Active goal whose chip-in sheet is open (v2.2)
   const totals = profile.totals && Number.isFinite(profile.totals.saved) ? profile.totals : null
   const badges = (profile.badges || []).filter((id) => badgeById(id))
   const wishlist = (profile.wishlist || []).map(brandByKey).filter(Boolean)
@@ -80,6 +82,7 @@ function ProfileCards({ profile, friend = null }) {
                 <BrandLogo brand={b} className="frd2-goal-logo" />
                 <span className="frd2-goal-mid"><b>{g.value ? `${b.name} · ${g.value}` : b.name}</b><span className="frd2-bar" aria-hidden="true"><i style={{ width: `${g.pct}%` }} /></span></span>
                 <span className="frd2-pct">{g.pct}%</span>
+                {friend && g.chipIn && g.ref && <FriendChipBtn onClick={() => setChipGoal({ ...g, brand: b })} />}
               </div>
             )
           })}</div>
@@ -122,6 +125,10 @@ function ProfileCards({ profile, friend = null }) {
         </ChunkyCard>
       )}
       {giftBrand && <BrandSheet brand={giftBrand} onClose={() => setGiftBrand(null)} onPick={pickGift} />}
+      {chipGoal && friend && (
+        <ChipSheet ownerId={friend.id} ownerName={profile.name} ownerAvatar={profile.avatar} ownerLook={profile.look}
+          chipRef={chipGoal.ref} brand={chipGoal.brand} pct={chipGoal.pct} onClose={() => setChipGoal(null)} />
+      )}
     </>
   )
 }

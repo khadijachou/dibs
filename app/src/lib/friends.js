@@ -46,6 +46,18 @@ const notify = () => { try { window.dispatchEvent(new Event(FRIENDS_EVENT)) } ca
 
 export const enabled = () => Boolean(config.friendsUrl)
 export const getState = () => readJSON(K.main, null)
+
+// A small display-only cache of the friends list (id -> { name, avatar, look }), so chip-in cards, deposit rows and the
+// Home moment can name a friend without a server round-trip. Only the display fields the friend already shares are kept;
+// never an address. Refreshed whenever the friends list is fetched (loadFriends), and cleared with Friends off.
+const K_NAMES = 'dibs.friends.names'
+export function cacheFriendList(list) {
+  if (!Array.isArray(list)) return
+  const m = {}
+  for (const f of list) if (f?.id) m[f.id] = { name: f.name || '', avatar: f.avatar || null, look: f.look || null }
+  writeJSON(K_NAMES, m)
+}
+export const friendInfo = (id) => (id ? (readJSON(K_NAMES, {}) || {})[id] || null : null)
 export const isOn = () => Boolean(getState()?.on)
 export const getVis = () => ({ ...DEFAULT_VIS, ...(readJSON(K.vis, null) || {}) })
 export const getBackSeen = () => readStr(K.backSeen) === '1'
@@ -61,7 +73,7 @@ export const inviteText = (t, code) => `${t('frd_share_text', { code })}\n${OPEN
 // How many of the seven shared items are on (not 'off'). Unknown keys are ignored. Used by the "Who sees what" rows.
 const VIS_KEYS = ['avatar', 'level', 'badges', 'totals', 'goals', 'cards', 'wishlist']
 export const visSummary = (vis) => ({ n: VIS_KEYS.filter((k) => vis && vis[k] && vis[k] !== 'off').length })
-const clearAll = () => { for (const k of Object.values(K)) del(k) }
+const clearAll = () => { for (const k of Object.values(K)) del(k); del(K_NAMES) }
 
 // ---- crypto (loaded on demand) ------------------------------------------------------------------------------
 const toHex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('')
@@ -195,7 +207,7 @@ export const declineInvite = (id) => request('DELETE', `/v1/invites/${encodeURIC
 export const removeFriend = (id) => request('DELETE', `/v1/friends/${encodeURIComponent(id)}`)
 export const userProfile = (id) => request('GET', `/v1/users/${encodeURIComponent(id)}`)
 // Loading variants that retry quietly while the server wakes up (used by the Friends screen and profiles).
-export const loadFriends = () => requestSeq('GET', '/v1/friends')
+export const loadFriends = () => requestSeq('GET', '/v1/friends').then((d) => { cacheFriendList(d?.friends); return d })
 export const loadProfile = (id) => requestSeq('GET', `/v1/users/${encodeURIComponent(id)}`)
 export const loadAsFriend = () => requestSeq('GET', '/v1/me/as-friend')
 

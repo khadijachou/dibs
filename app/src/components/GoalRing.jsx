@@ -3,6 +3,7 @@ import { Ring } from './ui.jsx'
 import { burstSeen, markBurst } from '../lib/seen.js'
 import { armBoardsGoalOffer } from '../lib/boards.js'
 import { listGoals } from '../lib/goals.js'
+import { waitingNim } from '../lib/chipIn.js'
 import { useApp } from '../App.jsx'
 import { fmtNim } from '../lib/format.js'
 import { useXp } from '../lib/useXp.js'
@@ -136,11 +137,21 @@ function ProgressRing({ goal, pct, milestone, size = 100, stroke = 12 }) {
   const mint = full && phase !== 'wait'
   const ring = useRingStyle()
   const styled = !mint && ring !== 'solid' // default (solid) and the full/mint ring stay exactly as before
+  // Chip in (v2.2, option A): a light mint segment right after the staked arc, length = waiting NIM / target, capped so
+  // the staked arc plus the segment never passes 100 %. The percent text and every count stay staked-only. Home and details.
+  const waiting = goal.targetNim > 0 && goal.status === 'saving' ? waitingNim(goal.id) : 0
+  const segPct = waiting > 0 ? Math.min((waiting / goal.targetNim) * 100, Math.max(0, 100 - pct * 100)) : 0
   return (
     <div className={`ring-wrap${milestone ? ' ms-pulse' : ''}${phase === 'go' ? ' burst' : ''}${styled ? ` lk-ring lk-ring-${ring}` : ''}`}>
       {styled
         ? <StyleRing value={pct} size={size} style={ring} stroke={stroke} />
         : <Ring value={pct} size={size} stroke={stroke} label={`${Math.round(pct * 100)}%`} track="var(--ring-track)" color={mint ? MINT : CORAL} />}
+      {segPct > 0.1 && (
+        <svg className="cp-ring-wait" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(43,196,143,.55)" strokeWidth={stroke} pathLength={100}
+            strokeDasharray={`${segPct.toFixed(2)} 100`} strokeDashoffset={(-pct * 100).toFixed(2)} transform="rotate(-90 60 60)" />
+        </svg>
+      )}
       <div className={`pct${notStarted ? ' fd-ns' : ''}`}>{notStarted ? t('fd_not_started') : `${Math.round(pct * 100)}%`}</div>
       {phase === 'go' && (
         <div className="burst-dots" aria-hidden="true">

@@ -160,6 +160,8 @@ const EXCEPTIONS = {
   '.sm-poster-letter': LOGO, // a brand initial inside a month poster logo tile: 11 px Poppins 700
   '.av-sheet-name': 'the Your-avatar sheet name: 22 px Poppins 800 (Dibs 2.0.1, between heading 18 and title 26, one line beside the story)',
   '.gin-instant': 'the Get it now "Instant" pill: 11 px Poppins 700 uppercase (Dibs 2.1, under the 12 label token, like the other small pills)',
+  '.cp-amt-v': 'the chip-in amount field: 40 px Poppins 700 (v2.2, the typed amount headline, above the 32 display token, like the Add / target amount)',
+  '.cp-done h2': 'the chip-in done / checking / unseen title: 21 px Poppins 600 (v2.2, no token between heading 18 and title 26, like dq-done-h)',
 }
 
 const ALL = CSS.flatMap(rules)

@@ -7,6 +7,9 @@ import { useApp } from '../App.jsx'
 import { Dib } from './Dib.jsx'
 import { DibSays } from './chunky.jsx'
 import { fmtNim } from '../lib/format.js'
+import { getGoal } from '../lib/goals.js'
+import { brandByKey } from './FriendsParts.jsx'
+import { friendInfo } from '../lib/friends.js'
 import { DIBM_EVENT, MOMENTS, hasAmount, playMomentVoice, poseOf, takeMoment } from '../lib/dibMoments.js'
 
 const reducedMotion = () => { try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) } catch { return false } }
@@ -45,11 +48,21 @@ export function useHomeMoment() {
 // The Dib line that reacts. base = { text, pose, voice } for the normal (no-moment) line. When a moment is active the
 // pose art and line switch; reduced motion keeps the base art and only switches the text.
 export function DibSaysMoment({ moment, reduced, base, className = 'home-dib', size = 64 }) {
-  const { t, lang } = useApp()
+  const { t, lang, address } = useApp()
   const active = Boolean(moment)
   if (!active) return <DibSays className={className} layout="side" size={size} pose={base.pose} voice={base.voice} text={base.text} />
   const pose = moment.pose
-  const text = momentLine(t, moment.m, moment.amount, lang)
+  // Chip in (v2.2): the cp_moment line names the friend (from the cached friends list) and the brand (from the goal),
+  // never from the moment alone. Any other moment uses momentLine.
+  let text
+  if (moment.m === 'cp_moment') {
+    const name = friendInfo(moment.from)?.name || t('frd_title')
+    const g = getGoal(address, moment.goalId)
+    const brand = g?.brandName || brandByKey(g?.brandKey)?.name || ''
+    text = t('cp_moment', { name, amount: fmtNim(Math.round(moment.amount || 0), lang), brand })
+  } else {
+    text = momentLine(t, moment.m, moment.amount, lang)
+  }
   const art = reduced ? null : <Dib pose={pose} size={size} />
   return <DibSays className={className} layout="side" size={size} pose={pose} voice={`m_${moment.m}`} art={art} pop={!reduced} text={text} />
 }

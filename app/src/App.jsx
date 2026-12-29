@@ -58,7 +58,7 @@ import YearRecap from './screens/YearRecap.jsx'
 import { ProfileBackSheet, JoinBoardsSheet } from './components/FriendsParts.jsx'
 import { RankSheet } from './components/LookParts.jsx'
 import { rankToAnnounce, markRankSeen } from './lib/looks.js'
-import { isOn as friendsIsOn, enabled as friendsEnabled, getState as friendsGetState, syncQuiet, setPendingCode, me as loadMe, ensureEncKeyQuiet } from './lib/friends.js'
+import { isOn as friendsIsOn, enabled as friendsEnabled, getState as friendsGetState, syncQuiet, setPendingCode, me as loadMe, ensureEncKeyQuiet, loadFriends } from './lib/friends.js'
 import { nextReveal, markRevealSeen } from './lib/reveal.js'
 import { gbToAnnounce, lineKey } from './lib/giftBanners.js'
 import GiftReveal from './components/GiftReveal.jsx'
@@ -457,6 +457,7 @@ export default function App() {
       clearBoardsQueue() // drop any deposit hashes left over from before v1.7.12 (deposits are no longer reported)
       syncChipRecords(address).catch(() => { /* chip-in records: retry on the next goals change */ }) // keep records in step at open
       recheckChipPending().catch(() => { /* a chip-in left in flight: finish it quietly (post, confirm) or let it wait */ })
+      loadFriends().catch(() => { /* fills the id->name/avatar cache (lib/friends.js) for chip-in cards and the moment */ })
     }
   }, [ready, address])
   useEffect(() => {

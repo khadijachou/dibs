@@ -34,7 +34,7 @@ export const BADGES = [
   { id: 'quests50', group: 'quest', glyph: 'fifty' },
   { id: 'cycle3', group: 'special', glyph: 'iii' },
   { id: 'spread', group: 'special', glyph: 'share' },
-  { id: 'chipped', group: 'special', glyph: 'hands' },
+  { id: 'chipped', group: 'special', glyph: 'gift' },
 ]
 // The monthly challenge badges (lib/monthly.js) form their own group, after the daily Quests group. They are not listed
 // in BADGES (there is one per month, open-ended): their ids are 'month-YYYY-MM' and they are earned from the dibs.monthly

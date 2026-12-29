@@ -56,15 +56,16 @@ test('part 20: the news "Show earlier updates" handler and the seen marker are u
 // ---- 3. The Privacy and Terms section texts are unchanged (display only: not one word edited) ----
 const LEGAL_KEYS = [
   ...['lead', '1h', '1b', '2h', '2b', '3h', '3b', '4h', '4b', '5h', '5b', '6h', '6b', '7h', '7b',
-    '8h', '8b1t', '8b1_a', '8b1_b', '8b1_c', '8b1', '8b2t', '8b2', '8b3t', '8b3', '8b4t', '8b4', '8b5t', '8b5'].map((s) => `privacy_${s}`),
-  ...['lead', '1h', '1b', '2h', '2b', '3h', '3b', '4h', '4b', '5h', '5b', '6h', '6b', '7h', '7b'].map((s) => `terms_${s}`),
+    '8h', '8b1t', '8b1_a', '8b1_b', '8b1_c', '8b1', '8b2t', '8b2', '8b3t', '8b3', '8b4t', '8b4', '8b5t', '8b5', '8b6t', '8b6'].map((s) => `privacy_${s}`),
+  ...['lead', '1h', '1b', '2h', '2b', '3h', '3b', '4h', '4b', '5h', '5b', '6h', '6b', '7h', '7b', '8h', '8b'].map((s) => `terms_${s}`),
   'legal_updated', 'legal_questions',
 ]
 // The hash of every Privacy/Terms string (en, fr, es). Any wording change breaks this. Updated in Dibs 2.0.1:
 // privacy_8b1_c now says the shared avatar is an animal or your Nimiq Pay face (avatars can be animals). Updated in
-// Dibs 2.1 "Get it now": terms_1b adds that, with enough NIM in the wallet, a card can be bought now with no saving,
-// with LEGAL_UPDATED bumped to 2026-12-20.
-const LEGAL_HASH = '5fe21860b854c24f0486122ddf828e1a7dfe26322bcc1054c61a6f87aef5d53e'
+// Dibs 2.1 "Get it now": terms_1b adds that, with enough NIM in the wallet, a card can be bought now with no saving.
+// Dibs 2.2 "Chip in": a sixth Friends-privacy group (privacy_8b6) and an eighth Terms section (terms_8) are added for
+// chip in, with LEGAL_UPDATED bumped to 2026-12-29.
+const LEGAL_HASH = '59362dab4a5c9f42b65833ad9db43afbf3513de2b014e50dae66fd30aa03e39e'
 
 test('part 20: the legal section strings are unchanged (display only)', () => {
   for (const k of LEGAL_KEYS) {

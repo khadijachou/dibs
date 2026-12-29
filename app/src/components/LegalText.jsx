@@ -10,10 +10,10 @@ import { markNewsSeen } from '../lib/newsSeen.js'
 // (More > Legal) and by the sheets opened from the onboarding agreement line.
 // Every sentence must stay true to the code: when what Dibs does with data changes, update the texts and LEGAL_UPDATED.
 export const APP_VERSION = version.replace(/\.0$/, '') // "1.0.0" -> "1.0"
-export const LEGAL_UPDATED = '2026-12-20'
+export const LEGAL_UPDATED = '2026-12-29'
 export const HELP_EMAIL = 'calldibs.contact@gmail.com'
 // Sections per page (privacy_1h..7b, terms_1h..7b). Rewards has its own layout since v1.1.12 (screens/Legal.jsx).
-const SECTIONS = { privacy: 8, terms: 7 }
+const SECTIONS = { privacy: 8, terms: 8 }
 // Dibs 2.0 part 20: one icon tile per legal section. More sections than icons on a page => keep cycling. Tones cycle
 // coral / mint / butter / grey. Existing icons only (components/ui.jsx): nearest match where no exact glyph exists.
 const SEC_ICONS = {
@@ -78,7 +78,7 @@ export function LegalText({ page }) {
               </ul>
               <p>{t('privacy_8b1')}</p>
             </div>
-            {[2, 3, 4, 5].map((k) => (
+            {[2, 3, 4, 5, 6].map((k) => (
               <div className="lf-grp" key={k}>
                 <b className="lf-lead">{t(`privacy_8b${k}t`)}</b>
                 <p>{t(`privacy_8b${k}`)}</p>

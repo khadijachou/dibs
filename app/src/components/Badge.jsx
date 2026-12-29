@@ -43,6 +43,8 @@ const GLYPHS = {
   seven: '<text x="12" y="17" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="13" fill="currentColor" stroke="none">7</text>',
   fifty: '<text x="12" y="16.5" text-anchor="middle" font-family="Poppins" font-weight="700" font-size="11" fill="currentColor" stroke="none">50</text>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.8 15.7 6.2M8.3 13.2l7.4 4.6"/>',
+  // v2.2 "Chipped in": the gift icon from components/ui.jsx, in the badge stroke style.
+  gift: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18"/><path d="M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z"/>',
 }
 
 const LOCK = '<g transform="translate(19.2 15.5)"><circle r="4.2" fill="#1B1920"/>'

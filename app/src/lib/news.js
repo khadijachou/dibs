@@ -14,6 +14,11 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.2 "Together": chip in to a friend's goal. The one-time sheet ships ahead of the version bump; bigSheetFor keeps it
+  // hidden until the app reaches 2.2.0. Not big (no More dot): the sheet shows it, then a line in What's new.
+  { date: '2026-12-29', key: 'news_119', v: '2.2', hero: true, title: 'bigup_22_title', dib: 'bigup_22_dib', sheet: [
+    { icon: 'gift', title: 'bigup_22_1', line: 'bigup_22_1b', go: 'home' },
+  ] },
   // v2.1.16: a smaller first step. A new goal can start with a little NIM (the Add field opens at a small start, never
   // above the wallet), and Home shows goals that have not started yet. No sheet (no pop-up).
   { date: '2026-12-28', key: 'news_118', v: '2.1.16' },
