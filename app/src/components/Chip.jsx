@@ -52,7 +52,6 @@ export function ChipSwitchCard({ goal, brand }) {
 // ---- owner: a waiting card (spec 5), one per chip-in not yet added ----------------------------------------------
 export function ChipWaitCard({ goal, brand, entry }) {
   const { t, lang, go } = useApp()
-  const [thanked, setThanked] = useState(false)
   const f = friendInfo(entry.friendId) || {}
   const name = f.name || t('frd_title') // a removed friend: a neutral label, never an id
   const hasBanner = entry.banner && entry.banner !== 'none'
@@ -68,12 +67,10 @@ export function ChipWaitCard({ goal, brand, entry }) {
           <span>{entry.message}</span>
         </div>
       )}
-      <div className="cp-wait-acts">
-        <ChunkyButton variant="primary" size={58} className="cap" onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: entry.nim, topUp: true, from: entry.friendId, chipHash: entry.hash })}>
-          <span>{t('cp_add_to', { brand: brand.name })}</span><small>{t('confirm_hint')}</small>
-        </ChunkyButton>
-        <ChunkyButton variant="secondary" size={58} disabled={thanked} onClick={() => setThanked(true)}>{thanked ? t('frd_gift_thanks_sent') : t('frd_gift_say_thanks', { name })}</ChunkyButton>
-      </div>
+      {/* Add to {brand} takes the full row. A chip-in thanks (with a server endpoint) comes in a later 2.2.x. */}
+      <ChunkyButton variant="primary" size={58} className="cap cp-wait-add" onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: entry.nim, topUp: true, from: entry.friendId, chipHash: entry.hash })}>
+        <span>{t('cp_add_to', { brand: brand.name })}</span><small>{t('confirm_hint')}</small>
+      </ChunkyButton>
     </ChunkyCard>
   )
 }
@@ -136,8 +133,10 @@ export function ChipSheet({ ownerId, ownerName, ownerAvatar, ownerLook, chipRef,
 
   useEffect(() => {
     let live = true
-    // A chip-in already in flight (an earlier unseen send): resume it rather than start a new one.
-    if (getChipPending()) { setState('checking'); recheckChipPending().then((r) => { if (live) setState(r === 'pick' ? 'pick' : sheetState(r)) }).catch(() => { if (live) setState('down') }); return () => { live = false } }
+    // A chip-in already in flight (an earlier unseen send): resume it rather than start a new one. Capture the pending
+    // amount before rechecking, so a confirm-on-open done screen shows what was sent.
+    const pend = getChipPending()
+    if (pend) { setState('checking'); recheckChipPending().then((r) => { if (!live) return; if (r === 'done') setDoneNim(pend.nim ?? amount); setState(r === 'pick' ? 'pick' : sheetState(r)) }).catch(() => { if (live) setState('down') }); return () => { live = false } }
     getChip(chipRef).then(() => { if (live) setState('pick') }).catch((e) => { if (live) setState(e?.status === 404 ? 'off' : 'down') })
     return () => { live = false }
   }, [chipRef])
@@ -158,7 +157,10 @@ export function ChipSheet({ ownerId, ownerName, ownerAvatar, ownerLook, chipRef,
   }
   const checkAgain = async () => {
     setState('checking')
-    try { const r = await recheckChipPending(); if (r === 'done') setDoneNim(getChipPending()?.nim || amount); setState(sheetState(r)) }
+    // Read the pending amount BEFORE rechecking: recheck clears pending on confirmation, so the done screen must show
+    // the amount actually sent, not the amount still typed in the field.
+    const pendingNim = getChipPending()?.nim ?? amount
+    try { const r = await recheckChipPending(); if (r === 'done') setDoneNim(pendingNim); setState(sheetState(r)) }
     catch { setState('down') }
   }
 

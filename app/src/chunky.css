@@ -1054,6 +1054,7 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .cp-msg-bn > * { width: 100%; height: 100%; }
 .cp-wait-acts { display: flex; gap: 10px; }
 .cp-wait-acts > * { flex: 1; }
+.cp-wait .cp-wait-add { width: 100%; }
 .cp-fbtn { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 6px 10px; border: 0; border-radius: 999px; background: #15896A; color: #fff; font: 600 var(--fs-label) var(--font-body); box-shadow: inset 0 -2px 0 #0e6a51; cursor: pointer; flex: none; }
 .cp-sheet { display: flex; flex-direction: column; gap: 12px; }
 .cp-head { display: flex; align-items: center; justify-content: flex-start; gap: 10px; position: relative; }
