@@ -1038,13 +1038,13 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 
 /* Chip in to a friend's goal (v2.2 Together): the switch card, the waiting card, the friend pill and the sheet.
    Font sizes use the --fs-* tokens; the two special sizes (.cp-amt-v 40, .cp-done h2 21) are listed in typeScale.test.js. */
-.cp-sw { display: flex; flex-direction: column; gap: 12px; }
+.cp-sw { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .cp-sw-row { display: flex; align-items: center; gap: 12px; }
 .cp-sw-tx { flex: 1; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .cp-sw-tx b { font: 600 var(--fs-strong)/1.2 var(--font-display); }
 .cp-sw-tx small { font: 500 var(--fs-meta)/1.35 var(--font-body); color: var(--muted); }
 .cp-share { width: 100%; gap: 8px; }
-.cp-wait { display: flex; flex-direction: column; gap: 12px; border-color: rgba(43,196,143,.45) !important; }
+.cp-wait { padding: 14px; display: flex; flex-direction: column; gap: 12px; border-color: rgba(43,196,143,.45) !important; }
 .cp-wait-top { display: flex; align-items: center; gap: 12px; }
 .cp-wait-tx { display: flex; flex-direction: column; gap: 2px; }
 .cp-wait-tx b { font: 600 var(--fs-strong)/1.25 var(--font-display); }
