@@ -10,6 +10,7 @@ import { sha256 } from '@noble/hashes/sha2.js'
 import { createMemoryStore } from './store.js'
 import { makeApp } from './index.js'
 import { addressOf } from './crypto.js'
+import { THX_ID_RE } from './chipIn.js'
 
 const toHex = (u8) => Buffer.from(u8).toString('hex')
 const utf8 = (s) => new Uint8Array(Buffer.from(String(s), 'utf8'))
@@ -247,6 +248,147 @@ test('duplicate hash is still blocked after the notice is capped out', async () 
   assert.ok(!(await call(a, O, 'GET', '/v1/me')).body.chipIns.some((n) => n.hash === h))
   // ...but the marker survives, so re-posting the same hash is still refused.
   assert.equal((await call(a, G, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 1000 })).status, 409)
+})
+
+// ---- thanks (v2.2.2) --------------------------------------------------------------------------------------------
+// Helper: post a chip-in and return its hash, so the owner has something to thank.
+async function chipIn(a, O, F, ref, over = {}) {
+  const h = hash64()
+  const r = await call(a, F, 'POST', `/v1/chip/${ref}/sent`, { hash: h, nim: 1000, ...over })
+  assert.equal(r.status, 201)
+  return h
+}
+
+test('thanks: 200, the friend sees it, seen deletes it, and the notice carries no nim/address/hash', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O)) // brandKey 'steam'
+  const h = await chipIn(a, O, F, ref)
+
+  const thx = await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, { message: 'Thank you!' })
+  assert.equal(thx.status, 200); assert.deepEqual(thx.body, { ok: true })
+
+  // The friend's /v1/me lists the thanks; the owner's own /v1/me has none (thanks are for the friend).
+  const fme = await call(a, F, 'GET', '/v1/me')
+  assert.equal(fme.body.chipThanks.length, 1)
+  const n = fme.body.chipThanks[0]
+  assert.equal(n.ownerId, O.id); assert.equal(n.brandKey, 'steam'); assert.equal(n.message, 'Thank you!')
+  assert.ok(THX_ID_RE.test(n.id)); assert.ok(n.at)
+  // No amount, address or hash anywhere in the notice.
+  assert.deepEqual(Object.keys(n).sort(), ['at', 'brandKey', 'id', 'message', 'ownerId'])
+  assert.ok(!('nim' in n) && !('address' in n) && !('hash' in n))
+  assert.ok(!JSON.stringify(n).includes(h) && !JSON.stringify(n).includes(O.address))
+  assert.equal((await call(a, O, 'GET', '/v1/me')).body.chipThanks.length, 0)
+
+  // Seen deletes it (idempotent), and the id must be 16 hex.
+  assert.equal((await call(a, F, 'POST', `/v1/me/chip-thanks/${n.id}/seen`)).status, 200)
+  assert.equal((await call(a, F, 'GET', '/v1/me')).body.chipThanks.length, 0)
+  assert.equal((await call(a, F, 'POST', `/v1/me/chip-thanks/${n.id}/seen`)).status, 200) // idempotent
+  assert.equal((await call(a, F, 'POST', `/v1/me/chip-thanks/nothex/seen`)).status, 400)
+})
+
+test('thanks: a second thanks for the same hash gives 409', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  const h = await chipIn(a, O, F, ref)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, {})).status, 200)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, { message: 'again' })).status, 409)
+  // Only the first thanks reached the friend.
+  assert.equal((await call(a, F, 'GET', '/v1/me')).body.chipThanks.length, 1)
+})
+
+test('thanks: an empty message is allowed and the notice then has no message field', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  const h = await chipIn(a, O, F, ref)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, {})).status, 200)
+  const n = (await call(a, F, 'GET', '/v1/me')).body.chipThanks[0]
+  assert.equal(n.message, '') // listThanks returns '' when no message was stored
+})
+
+test('thanks: a removed friend gives 403', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  const h = await chipIn(a, O, F, ref)
+  await call(a, O, 'DELETE', `/v1/friends/${F.id}`) // the owner removes the friend
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, {})).status, 403)
+})
+
+test('thanks: no marker gives 404, and an old flag marker (pre-2.2.2) gives 404', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  // No chip-in posted for this hash: no marker.
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${hash64()}/thanks`, {})).status, 404)
+  // An old marker that still holds the flag 1 (no friendId): cannot be thanked.
+  const old = hash64()
+  await store.set(`fr:chiphash:${O.id}:${old}`, 1)
+  await store.sadd(`fr:chiphashes:${O.id}`, old)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${old}/thanks`, {})).status, 404)
+})
+
+test('thanks: a bad hash or a link message gives 400', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  const h = await chipIn(a, O, F, ref)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/nothex/thanks`, {})).status, 400)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, { message: 'see shop.com/deal' })).status, 400)
+})
+
+test('thanks: the daily limit gives 429 (per owner per day)', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  // The chip-in post itself caps at 20/friend/day, so seed 21 markers directly (what a posted chip-in leaves behind).
+  const hashes = Array.from({ length: 21 }, () => hash64())
+  for (const h of hashes) { await store.set(`fr:chiphash:${O.id}:${h}`, { friendId: F.id, brandKey: 'steam' }); await store.sadd(`fr:chiphashes:${O.id}`, h) }
+  for (let i = 0; i < 20; i++) assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${hashes[i]}/thanks`, {})).status, 200, `thanks ${i}`)
+  assert.equal((await call(a, O, 'POST', `/v1/me/chip-ins/${hashes[20]}/thanks`, {})).status, 429)
+})
+
+test('thanks: DELETE /v1/me cleans up for both the owner and the friend', async () => {
+  const store = createMemoryStore()
+  const a = makeApp(store, {})
+  const O = await user(a, 'Owen'); const F = await user(a, 'Fay')
+  await befriend(a, O, F)
+  const ref = ref8()
+  await call(a, O, 'PUT', `/v1/me/chip/${ref}`, recBody(O))
+  const h = await chipIn(a, O, F, ref)
+  const thx = await call(a, O, 'POST', `/v1/me/chip-ins/${h}/thanks`, { message: 'Thank you!' })
+  assert.equal(thx.status, 200)
+  const id = (await call(a, F, 'GET', '/v1/me')).body.chipThanks[0].id
+
+  // The owner deletes the account: their thanks markers and index go.
+  await call(a, O, 'DELETE', '/v1/me')
+  assert.equal(await store.get(`fr:chipthx:${O.id}:${h}`), null)
+  assert.deepEqual(await store.smembers(`fr:chipthxs:${O.id}`), [])
+  // The friend deletes the account: their received thanks notice and index go.
+  await call(a, F, 'DELETE', '/v1/me')
+  assert.equal(await store.get(`fr:thxnote:${F.id}:${id}`), null)
+  assert.deepEqual(await store.smembers(`fr:thxnotes:${F.id}`), [])
 })
 
 test('the 20-record cap', async () => {

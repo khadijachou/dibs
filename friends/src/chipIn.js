@@ -9,12 +9,21 @@
 //   - a sent notice       fr:chipnote:<ownerId>:<hash>   { ref, friendId, hash, nim, banner?, message?, sentAt }
 //     indexed by owner     fr:chipnotes:<ownerId>  with a 30-day TTL, deleted once the owner marks it seen
 //   - a per-friend daily rate-limit counter fr:chiprate:<friendId>:<utcday> (a count, auto-expiring)
+//
+// v2.2.2 adds thanks. The owner says thanks for a chip in (by its hash); it lands as a notice on the FRIEND who chipped in:
+//   - a thanks notice      fr:thxnote:<friendId>:<id>   { id, ownerId, brandKey, message?, at }
+//     indexed per friend    fr:thxnotes:<friendId>      30-day TTL and 100 cap, exactly like the chip-in notices
+//   - a thanks dedupe marker fr:chipthx:<ownerId>:<hash>  (one thanks per hash, same 400-day TTL as the chip-in marker)
+//     indexed per owner     fr:chipthxs:<ownerId>       so DELETE /v1/me can remove the markers the owner made
+//   - a per-owner daily rate-limit counter fr:chipthxrate:<ownerId>:<utcday> (a count, auto-expiring)
+import { randomBytes } from 'node:crypto'
 import { validValue } from './rules.js'
 import { validAddress } from './crypto.js'
 
 export const REF_RE = /^[0-9a-z]{8}$/ // the 8-char record id, lowercase alphanumerics (matches the on-chain dibs:ci:<ref>)
 export const GOAL_ID_RE = /^[0-9a-z-]{1,64}$/ // the goal id the app already makes (crypto.randomUUID or a numeric fallback)
 export const HASH_RE = /^[0-9a-f]{64}$/ // a transaction hash
+export const THX_ID_RE = /^[0-9a-f]{16}$/ // a thanks notice id (server-generated, 16 hex = 8 random bytes)
 export const MAX_RECORDS = 20 // chip-in records one owner may hold (one per goal)
 export const MAX_NOTICES = 100 // newest sent notices kept per owner; the oldest drop with their index entry (like gifts)
 export const MAX_SENT_PER_DAY = 20 // chip-in notices one friend may post per UTC day (like direct gifts)
@@ -32,6 +41,12 @@ const notesKey = (ownerId) => `fr:chipnotes:${ownerId}`
 const hashKey = (ownerId, hash) => `fr:chiphash:${ownerId}:${hash}`
 const hashesKey = (ownerId) => `fr:chiphashes:${ownerId}`
 const rateKey = (friendId, day) => `fr:chiprate:${friendId}:${day}`
+// Thanks (v2.2.2): the notice goes to the friend who chipped in, the dedupe marker and rate counter belong to the owner.
+const thxNoteKey = (friendId, id) => `fr:thxnote:${friendId}:${id}`
+const thxNotesKey = (friendId) => `fr:thxnotes:${friendId}`
+const thxMarkKey = (ownerId, hash) => `fr:chipthx:${ownerId}:${hash}`
+const thxMarksKey = (ownerId) => `fr:chipthxs:${ownerId}`
+const thxRateKey = (ownerId, day) => `fr:chipthxrate:${ownerId}:${day}`
 const utcDay = (iso) => String(iso || '').slice(0, 10)
 
 // validate a nim amount: a positive, finite number with at most 6 decimals (and a sane upper bound). JSON sends a number.
@@ -117,14 +132,16 @@ export async function annotateGoals(store, ownerId, goals) {
 
 // A friend posts a sent notice for a ref. The caller must already be an accepted friend of the owner (the route checks).
 // Returns 'ok', 'dup' (this hash was already posted for this owner: 409), or 'limit' (friend over MAX_SENT_PER_DAY: 429).
-export async function addSentNotice(store, ownerId, friendId, { ref, hash, nim, banner = '', message = '' }) {
+export async function addSentNotice(store, ownerId, friendId, { ref, hash, nim, banner = '', message = '', brandKey = '' }) {
   const sentAt = new Date().toISOString()
   const day = utcDay(sentAt)
   const count = Number(await store.get(rateKey(friendId, day))) || 0
   if (count >= MAX_SENT_PER_DAY) return 'limit'
   // dedupe on the long-lived marker, not the notice: a hash already posted (by anyone) for this owner is rejected, so
   // nobody can re-post another friend's transaction under their own name - even after the owner opened the first notice.
-  if (!(await store.setIfAbsent(hashKey(ownerId, hash), 1, HASH_TTL_SEC))) return 'dup'
+  // The marker keeps the friend (to thank them later) and the brand (so a thanks does not depend on the chip-in record,
+  // which the owner may have deleted). An older marker still holding the flag 1 (pre-2.2.2) stays valid for this dedupe.
+  if (!(await store.setIfAbsent(hashKey(ownerId, hash), { friendId, brandKey }, HASH_TTL_SEC))) return 'dup'
   await store.sadd(hashesKey(ownerId), hash)
   const note = { ref, friendId, hash, nim, sentAt }
   if (banner) note.banner = banner
@@ -175,11 +192,81 @@ export async function seenNotice(store, ownerId, hash) {
   return 'ok'
 }
 
+// ---- thanks (v2.2.2) --------------------------------------------------------------------------------------------
+
+// Read the chip-in dedupe marker for an owner + hash. The thanks route reads it to decide 404 (no marker, or an old flag
+// marker without a friendId) and 403 (the friend on it is no longer accepted). Returns the stored value, or null.
+export const getHashMarker = (store, ownerId, hash) => store.get(hashKey(ownerId, hash))
+
+// The owner says thanks for a chip in (identified by its hash). The route has already confirmed the marker exists, carries
+// a friendId, and that the friend is still accepted. Returns 'dup' (a thanks for this hash already exists: 409), 'limit'
+// (the owner is over MAX_SENT_PER_DAY thanks today: 429), or 'ok' (a notice was stored for the friend: 200).
+export async function addThanks(store, ownerId, hash, friendId, brandKey, message = '') {
+  const at = new Date().toISOString()
+  const day = utcDay(at)
+  // 409 before 429 (spec order): a read-only existence check first, so a rate-limited request never burns the marker.
+  if (await store.get(thxMarkKey(ownerId, hash))) return 'dup'
+  const count = Number(await store.get(thxRateKey(ownerId, day))) || 0
+  if (count >= MAX_SENT_PER_DAY) return 'limit'
+  if (!(await store.setIfAbsent(thxMarkKey(ownerId, hash), { at }, HASH_TTL_SEC))) return 'dup' // lost a race: still a dup
+  await store.sadd(thxMarksKey(ownerId), hash)
+  const id = randomBytes(8).toString('hex') // 16 hex
+  const note = { id, ownerId, brandKey, at }
+  if (message) note.message = message
+  await store.set(thxNoteKey(friendId, id), note)
+  await store.sadd(thxNotesKey(friendId), id)
+  await store.expire(thxNoteKey(friendId, id), NOTICE_TTL_SEC)
+  await store.set(thxRateKey(ownerId, day), count + 1)
+  await store.expire(thxRateKey(ownerId, day), RATE_TTL_SEC)
+  await capThanks(store, friendId)
+  return 'ok'
+}
+
+// Keep the friend's newest MAX_NOTICES thanks (by `at`); drop the oldest with their index entries. Prunes stale members.
+async function capThanks(store, friendId) {
+  const notes = []
+  for (const id of await store.smembers(thxNotesKey(friendId))) {
+    const rec = await store.get(thxNoteKey(friendId, id))
+    if (!rec) { await store.srem(thxNotesKey(friendId), id); continue }
+    notes.push(rec)
+  }
+  if (notes.length <= MAX_NOTICES) return
+  notes.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)) // oldest first
+  for (const rec of notes.slice(0, notes.length - MAX_NOTICES)) {
+    await store.del(thxNoteKey(friendId, rec.id))
+    await store.srem(thxNotesKey(friendId), rec.id)
+  }
+}
+
+// The friend's received thanks, newest first. Prunes stale (expired or missing) index members. No amount, address or hash.
+export async function listThanks(store, friendId) {
+  const out = []
+  for (const id of await store.smembers(thxNotesKey(friendId))) {
+    const rec = await store.get(thxNoteKey(friendId, id))
+    if (!rec) { await store.srem(thxNotesKey(friendId), id); continue }
+    out.push({ id: rec.id, ownerId: rec.ownerId, brandKey: rec.brandKey, message: rec.message || '', at: rec.at })
+  }
+  out.sort((a, b) => (a.at > b.at ? -1 : a.at < b.at ? 1 : 0)) // newest first
+  return out
+}
+
+// The friend marks a thanks seen: delete it. Idempotent. Returns 'ok' (deleted) or 'not_found'.
+export async function seenThanks(store, friendId, id) {
+  const rec = await store.get(thxNoteKey(friendId, id))
+  await store.srem(thxNotesKey(friendId), id)
+  if (!rec) return 'not_found'
+  await store.del(thxNoteKey(friendId, id))
+  return 'ok'
+}
+
 // Delete account: drop every record the owner holds, every notice addressed to them, and every dedupe marker, with all
 // three indexes. The markers go only on account delete, never on "seen" or the cap, so a live account keeps its history.
+// v2.2.2: also drop the thanks this user received (as a friend) and the thanks markers they made (as an owner), + indexes.
 export async function dropChipFor(store, ownerId) {
   for (const ref of await store.smembers(byOwnerKey(ownerId))) await store.del(chipKey(ref))
   for (const hash of await store.smembers(notesKey(ownerId))) await store.del(noteKey(ownerId, hash))
   for (const hash of await store.smembers(hashesKey(ownerId))) await store.del(hashKey(ownerId, hash))
-  await store.del(byOwnerKey(ownerId), notesKey(ownerId), hashesKey(ownerId))
+  for (const id of await store.smembers(thxNotesKey(ownerId))) await store.del(thxNoteKey(ownerId, id))
+  for (const hash of await store.smembers(thxMarksKey(ownerId))) await store.del(thxMarkKey(ownerId, hash))
+  await store.del(byOwnerKey(ownerId), notesKey(ownerId), hashesKey(ownerId), thxNotesKey(ownerId), thxMarksKey(ownerId))
 }

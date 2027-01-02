@@ -26,14 +26,15 @@ import {
   BOARDS, boardsChoice, boardMembers, setBoards, dropBoardsFor, countDeposit, makeFetchTx, walletKeys,
 } from './boards.js'
 import {
-  REF_RE, HASH_RE, validNim, cleanChipFields, getChip, putChip, deleteChip,
+  REF_RE, HASH_RE, THX_ID_RE, validNim, cleanChipFields, getChip, putChip, deleteChip,
   annotateGoals, addSentNotice, listNotices, seenNotice, dropChipFor,
+  getHashMarker, addThanks, listThanks, seenThanks,
 } from './chipIn.js'
 import { sweepExpiredBoxes } from './giftBoxIndex.js'
 import { bump as bumpStats, read as readCounters } from './counters.js'
 
 // Bumped per app release that changes this service (chip in to a friend's goal, v2.2 Together). Independent of app/package.json.
-export const VERSION = '1.9.6'
+export const VERSION = '1.9.7'
 export const SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000 // every 6 h while the process is up (the free instance also sweeps at start)
 const STORE_PROBE_MS = 1500 // health: a real store read must answer within this, else storeOk:false
 const AVATAR_ROW_CAP = 50 // avatars travel on at most the first 50 friend rows (size guard)
@@ -343,7 +344,9 @@ export function makeApp(store, env = process.env, opts = {}) {
     const prof = visibleProfile({ id: u.id, name: u.name, visibility: u.visibility, shared, look: u.look }, 'self')
     // Pending chip-in notices a friend sent to this owner (v2.2): each { ref, friendId, hash, nim, banner, message, sentAt },
     // newest first, carried on the owner's own /v1/me exactly as gifts are. Cleared one at a time by .../chip-ins/:hash/seen.
-    return c.json({ ...prof, code: u.code, gifts: await giftsReceived(u.id, encPub), chipIns: await listNotices(store, u.id), boards: boardsChoice(u), wallets: walletKeys(u).length })
+    // v2.2.2: chipThanks are the thanks THIS user received (as a friend who chipped in): { id, ownerId, brandKey, message, at },
+    // newest first, no amount/address/hash. Cleared one at a time by .../chip-thanks/:id/seen.
+    return c.json({ ...prof, code: u.code, gifts: await giftsReceived(u.id, encPub), chipIns: await listNotices(store, u.id), chipThanks: await listThanks(store, u.id), boards: boardsChoice(u), wallets: walletKeys(u).length })
   })
 
   // Link another of the wallet's addresses (v1.7.11): on Nimiq Pay the address Friends was registered with and the one
@@ -997,7 +1000,7 @@ export function makeApp(store, env = process.env, opts = {}) {
     if (message === null) return c.json({ error: 'BAD_MESSAGE' }, 400)
     const banner = cleanGiftBanner(body.banner)
     if (banner === null) return c.json({ error: 'BAD_BANNER' }, 400)
-    const r = await addSentNotice(store, rec.ownerId, me, { ref, hash, nim: body.nim, banner, message })
+    const r = await addSentNotice(store, rec.ownerId, me, { ref, hash, nim: body.nim, banner, message, brandKey: rec.brandKey })
     if (r === 'dup') return c.json({ error: 'DUPLICATE' }, 409)
     if (r === 'limit') return c.json({ error: 'LIMIT' }, 429)
     bumpStats({ chip_in_sent: 1 }) // an anonymous daily total: no ids, no amount
@@ -1010,6 +1013,37 @@ export function makeApp(store, env = process.env, opts = {}) {
     const hash = String(c.req.param('hash') || '').toLowerCase()
     if (!HASH_RE.test(hash)) return c.json({ error: 'BAD_REQUEST' }, 400)
     await seenNotice(store, me, hash)
+    return c.json({ ok: true })
+  })
+
+  // The owner says thanks for a chip in (v2.2.2). A signed owner request, like the other /v1/me writes. The hash names the
+  // chip-in; the marker the friend's sent notice left (chipIn.js) carries the friend id and brand, so a thanks still works
+  // after the notice expired or the record was deleted. One thanks per hash (409). On 200 a small notice lands on the
+  // friend who chipped in; it carries no amount, no address and no hash. Answers in order: 400, 404, 403, 409, 429, 200.
+  app.post('/v1/me/chip-ins/:hash/thanks', async (c) => {
+    const me = c.get('me')
+    const hash = String(c.req.param('hash') || '').toLowerCase()
+    if (!HASH_RE.test(hash)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    const body = parseJson(c.get('rawBody'))
+    const message = cleanGiftMessage(body?.message)
+    if (message === null) return c.json({ error: 'BAD_MESSAGE' }, 400)
+    const marker = await getHashMarker(store, me, hash)
+    // No marker, or an old flag marker (value 1, pre-2.2.2) without a friendId: nothing to thank.
+    if (!marker || typeof marker !== 'object' || !marker.friendId) return c.json({ error: 'NOT_FOUND' }, 404)
+    if (!(await store.sismember(friendsKey(me), marker.friendId))) return c.json({ error: 'FORBIDDEN' }, 403)
+    const r = await addThanks(store, me, hash, marker.friendId, marker.brandKey || '', message)
+    if (r === 'dup') return c.json({ error: 'DUPLICATE' }, 409)
+    if (r === 'limit') return c.json({ error: 'LIMIT' }, 429)
+    bumpStats({ chip_thanks_sent: 1 }) // an anonymous daily total: no ids
+    return c.json({ ok: true })
+  })
+
+  // The friend marks a received thanks seen after the app read it: delete it. Idempotent. (id is a 16-hex notice id.)
+  app.post('/v1/me/chip-thanks/:id/seen', async (c) => {
+    const me = c.get('me')
+    const id = String(c.req.param('id') || '').toLowerCase()
+    if (!THX_ID_RE.test(id)) return c.json({ error: 'BAD_REQUEST' }, 400)
+    await seenThanks(store, me, id)
     return c.json({ ok: true })
   })
 

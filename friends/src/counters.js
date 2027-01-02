@@ -14,7 +14,7 @@ const TTL_SECONDS = 400 * 24 * 60 * 60
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 const MAX_DAYS = 400
 
-export const STAT_FIELDS = ['registered', 'gifts_sent', 'gifts_opened', 'gifts_expired', 'wishlist_adds', 'board_joins', 'chip_in_sent']
+export const STAT_FIELDS = ['registered', 'gifts_sent', 'gifts_opened', 'gifts_expired', 'wishlist_adds', 'board_joins', 'chip_in_sent', 'chip_thanks_sent']
 
 export const dayUTC = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10)
 
