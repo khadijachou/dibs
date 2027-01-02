@@ -214,7 +214,7 @@ function useCountdown(expiresAt) {
 // It disappears at expiry (live tick) or once paid (the stored order is cleared). Shown on the hub and the empty Home.
 function ResumeRow() {
   const { t, address, go } = useApp()
-  const found = soonestOrder(Date.now(), { hasPayLock: payLockFor })
+  const found = soonestOrder(Date.now(), { hasPayLock: payLockFor, itemIdOf: (id) => getGoal(address, id)?.itemId })
   const goal = found ? getGoal(address, found.goalId) : null
   const left = useCountdown(found?.order?.expiresAt)
   if (!found || !goal || left <= 0) return null

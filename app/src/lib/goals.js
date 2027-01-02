@@ -107,9 +107,16 @@ export function createInstant(address, { item, brand = null, nimUsd = null, nim 
 // Every change to a goal goes through here (addDeposit and settleGoal too) and stamps updatedAt.
 export function updateGoal(address, id, patch) {
   const updatedAt = new Date().toISOString()
-  const goals = read(address).map((g) => (g.id === id ? { ...g, ...patch, updatedAt } : g))
-  write(address, goals)
-  return goals.find((g) => g.id === id)
+  const goals = read(address)
+  // resume checkout (2.2.1): any change that swaps the card (itemId) drops the goal's stored locked price, so Redeem
+  // and the Home row never restore an order for a card the goal no longer holds. itemId encodes the value and region
+  // (steam-5 vs steam-20, amazon_com-usa-10 vs -uk-10), so this one check covers Change card and every value/region
+  // swap. cardChangePatch (the changeFor flow) is the only path that changes it today; any future one is covered too.
+  const before = goals.find((g) => g.id === id)
+  if (before && patch && 'itemId' in patch && patch.itemId !== before.itemId) clearOrder(id)
+  const next = goals.map((g) => (g.id === id ? { ...g, ...patch, updatedAt } : g))
+  write(address, next)
+  return next.find((g) => g.id === id)
 }
 
 export function addDeposit(address, id, { nim, tx, id: depositId = null, from = null }) {

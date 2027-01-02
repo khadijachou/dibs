@@ -20,15 +20,31 @@ const iso = (ms) => new Date(ms).toISOString()
 const order = (id, minsLeft, extra = {}) => ({ orderId: id, orderToken: `${id}-tok`, invoice: `lnbc-${id}`, sats: 1234, usd: 5, expiresAt: iso(NOW + minsLeft * 60_000), ...extra })
 const reset = () => mem.clear()
 
-test('restore within the lock returns the same order, no shop call needed', () => {
+test('restore within the lock returns the same order for the same card, no shop call needed', () => {
   reset()
-  saveOrder('g1', order('ord_1', 24), NOW)
-  const got = storedOrder('g1', NOW)
+  saveOrder('g1', order('ord_1', 24), NOW, 'steam-5')
+  const got = storedOrder('g1', NOW, 'steam-5')
   assert.ok(got, 'the order is restored')
   assert.equal(got.orderId, 'ord_1')
   assert.equal(got.orderToken, 'ord_1-tok')
   assert.equal(got.invoice, 'lnbc-ord_1')
+  assert.equal(got.itemId, 'steam-5', 'the card it was saved for is kept with it')
   assert.equal(got.expiresAt, iso(NOW + 24 * 60_000), 'same expiry, so the same countdown')
+})
+
+// resume checkout (2.2.1): a stored order carries the goal's itemId, and is restored only for the goal's current card.
+test('a stored record whose itemId does not match is cleared and not restored', () => {
+  reset()
+  saveOrder('g1', order('ord_1', 24), NOW, 'steam-5') // the order was for Steam 5
+  assert.equal(storedOrder('g1', NOW, 'steam-20'), null, 'the goal now holds Steam 20: nothing is restored')
+  assert.ok(!('g1' in JSON.parse(mem.get(ORDERS_KEY) || '{}')), 'and the mismatched record is dropped from storage')
+})
+
+test('a record with no itemId is cleared once the card is checked against it', () => {
+  reset()
+  saveOrder('g1', order('ord_1', 24), NOW) // saved before 2.2.1 stored the card, no itemId
+  assert.equal(storedOrder('g1', NOW, 'steam-5'), null, 'no card on the record: it cannot be trusted, nothing restores')
+  assert.ok(!('g1' in JSON.parse(mem.get(ORDERS_KEY) || '{}')), 'and it is dropped')
 })
 
 test('an email or code on the order is never stored', () => {
@@ -91,6 +107,13 @@ test('soonestOrder skips a goal that has a pay lock', () => {
   saveOrder('g1', order('ord_1', 24), NOW)
   const hasPayLock = (id) => id === 'g1'
   assert.equal(soonestOrder(NOW, { hasPayLock }), null, 'a locked goal is owned by the unknown-outcome flow')
+})
+
+test('soonestOrder skips a record whose card no longer matches the goal', () => {
+  reset()
+  saveOrder('g1', order('ord_1', 24), NOW, 'steam-5')
+  assert.equal(soonestOrder(NOW, { itemIdOf: () => 'steam-20' }), null, 'the goal switched card: the Home row hides it')
+  assert.equal(soonestOrder(NOW, { itemIdOf: () => 'steam-5' })?.goalId, 'g1', 'a matching card still shows')
 })
 
 test('soonestOrder returns the order that expires first when two exist', () => {

@@ -32,12 +32,12 @@ test('the swap rule sits right after PAY_UNKNOWN and the SIM entry exists', () =
 // ---- Redeem: restore, save, clear, notice --------------------------------------------------------------------------
 test('Redeem initial order prefers the pay lock, then a stored order', () => {
   // The init reads the pay lock first (wins), else storedOrder; a `restored` flag is kept only for the stored case.
-  assert.match(REDEEM, /const l = readPayLock\(goalId\);\s*if \(l\?\.orderId\) return \{ orderId: l\.orderId, orderToken: l\.orderToken \|\| null \};\s*return storedOrder\(goalId\)/)
-  assert.match(REDEEM, /const \[restored, setRestored\] = useState\(\(\) => !readPayLock\(goalId\)\?\.orderId && !!storedOrder\(goalId\)\)/)
+  assert.match(REDEEM, /const l = readPayLock\(goalId\);\s*if \(l\?\.orderId\) return \{ orderId: l\.orderId, orderToken: l\.orderToken \|\| null \};\s*return storedOrder\(goalId, Date\.now\(\), goal\?\.itemId\)/)
+  assert.match(REDEEM, /const \[restored, setRestored\] = useState\(\(\) => !readPayLock\(goalId\)\?\.orderId && !!storedOrder\(goalId, Date\.now\(\), goal\?\.itemId\)\)/)
 })
-test('Redeem saves the order after api.createOrder (real and demo) and never from a bare read', () => {
-  assert.match(REDEEM, /const o = await api\.createOrder\(item\.id, email\)\s*\n\s*saveOrder\(goalId, o\)/)
-  assert.match(REDEEM, /saveOrder\(goalId, demoOrder\)/)
+test('Redeem saves the order (with the goal itemId) after api.createOrder (real and demo) and never from a bare read', () => {
+  assert.match(REDEEM, /const o = await api\.createOrder\(item\.id, email\)\s*\n\s*saveOrder\(goalId, o, Date\.now\(\), goal\.itemId\)/)
+  assert.match(REDEEM, /saveOrder\(goalId, demoOrder, Date\.now\(\), goal\.itemId\)/)
 })
 test('Redeem clears the stored order on pay success, confirmed, duplicate', () => {
   const clears = REDEEM.match(/clearOrder\(/g) || []
@@ -77,7 +77,7 @@ test('the money-moving payment calls survive verbatim (getItNow guard expression
 
 // ---- Home row ------------------------------------------------------------------------------------------------------
 test('Home ResumeRow reads the soonest order, skips a pay-locked goal, hides at expiry, opens Redeem', () => {
-  assert.match(HOME, /const found = soonestOrder\(Date\.now\(\), \{ hasPayLock: payLockFor \}\)/)
+  assert.match(HOME, /const found = soonestOrder\(Date\.now\(\), \{ hasPayLock: payLockFor, itemIdOf: \(id\) => getGoal\(address, id\)\?\.itemId \}\)/)
   assert.match(HOME, /if \(!found \|\| !goal \|\| left <= 0\) return null/)
   assert.match(HOME, /onClick=\{\(\) => go\('redeem', \{ goalId: goal\.id \}\)\}/)
   // rendered above the goals block and on the empty Home

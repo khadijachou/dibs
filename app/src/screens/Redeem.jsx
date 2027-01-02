@@ -68,9 +68,10 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
   // A pay lock left by an earlier session restores the locked state: order = { orderId } only, no invoice to pay. The
   // lock wins. Otherwise (resume checkout, 2.2.1) a stored order for this goal whose price lock is still live restores
   // the same invoice and countdown, so the user comes back to the same price from Home without asking the shop again.
-  const [order, setOrder] = useState(() => { const l = readPayLock(goalId); if (l?.orderId) return { orderId: l.orderId, orderToken: l.orderToken || null }; return storedOrder(goalId) }) // { orderId, orderToken, invoice, sats, usd, expiresAt }
-  // The order above came from storage (not a fresh request): the one mint rc_back line shows, only then.
-  const [restored, setRestored] = useState(() => !readPayLock(goalId)?.orderId && !!storedOrder(goalId))
+  const [order, setOrder] = useState(() => { const l = readPayLock(goalId); if (l?.orderId) return { orderId: l.orderId, orderToken: l.orderToken || null }; return storedOrder(goalId, Date.now(), goal?.itemId) }) // { orderId, orderToken, invoice, sats, usd, expiresAt }
+  // The order above came from storage (not a fresh request): the one mint rc_back line shows, only then. A stored order
+  // for a card the goal no longer holds (Change card, 2.2.1) is not its order: storedOrder clears and ignores it.
+  const [restored, setRestored] = useState(() => !readPayLock(goalId)?.orderId && !!storedOrder(goalId, Date.now(), goal?.itemId))
   const [invoice, setInvoice] = useState('')
   const [left, setLeft] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -205,7 +206,7 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
     setBusy(true)
     try {
       const o = await api.createOrder(item.id, email)
-      saveOrder(goalId, o) // resume checkout (2.2.1): keep the locked price so leaving Redeem survives
+      saveOrder(goalId, o, Date.now(), goal.itemId) // resume checkout (2.2.1): keep the locked price (with the card it is for) so leaving Redeem survives
       setRestored(false)
       setOrder(o)
     } catch (e) {
@@ -220,7 +221,7 @@ export default function Redeem({ goalId: goalIdProp, instant = false, brandKey =
         // (resume checkout, 2.2.1), so the restore and Home-row flow can be exercised in demo mode.
         const sats = Math.round((goal.usd / (prices?.btcUsd || 80000)) * 1e8)
         const demoOrder = { orderId: 'demo-' + Date.now(), invoice: 'lnbc' + sats * 10 + 'n1' + 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'.repeat(3), sats, usd: goal.usd, expiresAt: new Date(Date.now() + 30 * 60_000).toISOString() }
-        saveOrder(goalId, demoOrder)
+        saveOrder(goalId, demoOrder, Date.now(), goal.itemId)
         setRestored(false)
         setOrder(demoOrder)
       } else if (key === 'RATE_LIMIT') {

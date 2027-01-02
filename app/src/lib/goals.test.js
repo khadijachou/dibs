@@ -307,3 +307,27 @@ test('keepInWallet refuses bad input and leaves storage byte for byte unchanged'
     assert.equal(localStorage.getItem('dibs.goals'), before) // nothing written
   }
 })
+
+// resume checkout (2.2.1): updateGoal drops the goal's stored locked price whenever the patch swaps the card (itemId),
+// so Redeem and the Home row never restore an order for a card the goal no longer holds. This is what the changeFor
+// flow does (Plan.jsx switchCard → updateGoal with cardChangePatch, which sets itemId: the new card).
+const orders = await import('./orders.js')
+const FUT = '2099-01-01T00:00:00Z'
+const savedOrders = () => JSON.parse(localStorage.getItem('dibs.orders') || '{}')
+
+test('Change card after an order: the stored order is dropped and nothing is restored for the new card', () => {
+  const g = make(STEAM_5_USA)
+  orders.saveOrder(g.id, { orderId: 'ord_1', expiresAt: FUT }, Date.now(), g.itemId)
+  assert.ok(g.id in savedOrders(), 'the order is kept while the goal holds Steam 5')
+  // cardChangePatch's shape: a new itemId (and the fields that ride with it), keeping id, deposits and status.
+  updateGoal(ADDR, g.id, { itemId: STEAM_20_USA.id, itemName: STEAM_20_USA.name, itemDetail: STEAM_20_USA.detail, usd: STEAM_20_USA.usd })
+  assert.equal(orders.storedOrder(g.id, Date.now(), STEAM_20_USA.id), null, 'no order for the new card: Continue asks the shop')
+  assert.ok(!(g.id in savedOrders()), 'the old order is gone from storage')
+})
+
+test('a patch that does not change the card keeps the stored order', () => {
+  const g = make(STEAM_5_USA)
+  orders.saveOrder(g.id, { orderId: 'ord_1', expiresAt: FUT }, Date.now(), g.itemId)
+  updateGoal(ADDR, g.id, { status: 'ready' }) // no itemId in the patch
+  assert.ok(orders.storedOrder(g.id, Date.now(), g.itemId), 'the order survives a non-card change')
+})

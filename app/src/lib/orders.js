@@ -4,9 +4,10 @@
 // event, no log line, no Friends field, no diagnostics (diagnostics and stats read only named keys, never dibs.orders).
 //
 // Kept per goal id. The stored record holds ONLY what is needed to show and pay the same invoice: orderId, orderToken,
-// invoice, sats, usd, expiresAt, at. NEVER the email, the gift card code, PIN or link. An expired record is dropped on
-// read; a record whose goal is gone is pruned at app open; the pay lock (dibs.pending) still owns a goal while a payment
-// outcome is unknown, so soonestOrder skips any goal that has one.
+// invoice, sats, usd, expiresAt, at, plus itemId (the goal's card at the time of the order, so a record for an old card
+// is never restored after Change card, 2.2.1). NEVER the email, the gift card code, PIN or link. An expired record is
+// dropped on read; a record whose goal is gone is pruned at app open; the pay lock (dibs.pending) still owns a goal
+// while a payment outcome is unknown, so soonestOrder skips any goal that has one.
 //
 // Pure-ish: every function takes `now` so node --test can drive the clock; the storage wrappers read and write
 // dibs.orders the same way lib/watch.js does (globalThis.localStorage, guarded for node and private mode).
@@ -36,24 +37,29 @@ function shape(order, now) {
   return rec
 }
 
-// Store the order the shop just locked, for this goal id. No-op without a goal id or a restorable order.
-export function saveOrder(goalId, order, now = Date.now()) {
+// Store the order the shop just locked, for this goal id. No-op without a goal id or a restorable order. itemId is the
+// goal's card at the time of the order: storedOrder and soonestOrder use it to refuse a record for a card the goal no
+// longer holds (Change card, 2.2.1).
+export function saveOrder(goalId, order, now = Date.now(), itemId = null) {
   if (!goalId) return
   const rec = shape(order, now)
   if (!rec) return
+  if (itemId != null) rec.itemId = itemId
   const all = readAll()
   all[goalId] = rec
   writeAll(all)
 }
 
-// The stored order for this goal, ONLY while its price lock is still in the future. An expired record is removed here
-// (the current flow then asks the shop for a new price on Continue).
-export function storedOrder(goalId, now = Date.now()) {
+// The stored order for this goal, ONLY while its price lock is still in the future AND it was saved for the goal's
+// current card. An expired record, a record with no itemId, or one whose itemId no longer matches is removed here (the
+// current flow then asks the shop for a new price on Continue). itemId is optional: omit it to skip the card check.
+export function storedOrder(goalId, now = Date.now(), itemId = undefined) {
   if (!goalId) return null
   const all = readAll()
   const rec = all[goalId]
   if (!rec) return null
-  if (!isFuture(rec.expiresAt, now)) { delete all[goalId]; writeAll(all); return null }
+  const stale = !isFuture(rec.expiresAt, now) || (itemId !== undefined && rec.itemId !== itemId)
+  if (stale) { delete all[goalId]; writeAll(all); return null }
   return rec
 }
 
@@ -65,13 +71,15 @@ export function clearOrder(goalId) {
 }
 
 // Home's row: the valid stored order that expires first, skipping any goal that has a pay lock (that goal is owned by
-// the unknown-outcome flow). hasPayLock is a predicate (goalId -> boolean). Read only, never writes.
-export function soonestOrder(now = Date.now(), { hasPayLock } = {}) {
+// the unknown-outcome flow) and any record whose card no longer matches the goal (Change card, 2.2.1). hasPayLock is a
+// predicate (goalId -> boolean); itemIdOf reads the goal's current itemId (goalId -> itemId). Read only, never writes.
+export function soonestOrder(now = Date.now(), { hasPayLock, itemIdOf } = {}) {
   const all = readAll()
   let best = null
   for (const [goalId, rec] of Object.entries(all)) {
     if (!rec?.expiresAt || !isFuture(rec.expiresAt, now)) continue
     if (typeof hasPayLock === 'function' && hasPayLock(goalId)) continue
+    if (typeof itemIdOf === 'function' && itemIdOf(goalId) !== rec.itemId) continue
     const exp = Date.parse(rec.expiresAt)
     if (!best || exp < best.exp) best = { goalId, order: rec, exp }
   }
