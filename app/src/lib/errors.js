@@ -38,6 +38,9 @@ function classifyKey(err, ctx) {
   if (type === 'PERMISSION_DENIED') return ctx === 'pay' ? 'PAY_CANCELLED' : 'DEP_CANCELLED'
   if (type === 'DUPLICATE_PAYMENT') return 'PAY_DUPLICATE'
   if (type === 'TRANSACTION_OUTCOME_UNKNOWN') return 'PAY_UNKNOWN'
+  // Nimiq Pay's NIM-to-Lightning swap refused to start (1 Jan 2027: INVALID_TRANSACTION "Cannot create swap"). Nothing
+  // was sent: say so, and let the user try again or pick USDT, instead of the generic error.
+  if (ctx === 'pay' && type === 'INVALID_TRANSACTION' && /swap/i.test(`${err?.message || ''} ${err?.error?.message || ''}`)) return 'PAY_SWAP_UNAVAILABLE'
   // Nimiq Pay keeps an earlier request open (9 Nov: a refused Retire stayed "pending") and refuses the next one
   // with INTERNAL_ERROR "A transaction is still pending". Not a release problem: say so.
   if (ctx === 'unlock' && /still pending/i.test(`${err?.message || ''} ${err?.error?.message || ''}`)) return 'UNL_WALLET_PENDING'
@@ -57,6 +60,7 @@ const SIM = {
   PAY_CANCELLED: { ctx: 'pay', type: 'PERMISSION_DENIED' },
   PAY_UNKNOWN: { ctx: 'pay', type: 'TRANSACTION_OUTCOME_UNKNOWN' },
   PAY_DUPLICATE: { ctx: 'pay', type: 'DUPLICATE_PAYMENT' },
+  PAY_SWAP_UNAVAILABLE: { ctx: 'pay', type: 'INVALID_TRANSACTION', message: 'Cannot create swap' },
   UNL_NOT_RELEASED: { ctx: 'unlock', type: 'INVALID_TRANSACTION' },
   UNL_WALLET_PENDING: { ctx: 'unlock', type: 'INTERNAL_ERROR', message: 'A transaction is still pending' },
   // Not an error: the demo wallet's next Stop staking (or a staker already unlocking) gets a release 12 h away,

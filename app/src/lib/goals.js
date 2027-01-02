@@ -6,6 +6,7 @@
 import { versionOf } from './version.js'
 import { savePref } from './prefs.js'
 import { removeTag } from './occasions.js'
+import { clearOrder } from './orders.js'
 
 // v1.2.9: one key for every address. Nimiq Pay rotates the funded address, which once left copies of the same
 // goal under six keys on one phone. Goals now live under this one key; the address is still passed in (callers do
@@ -211,6 +212,7 @@ export function removeGoal(address, id) {
   if (!g) throw new Error('Goal not found')
   if (!deletable(g)) throw new Error('Goal still holds NIM')
   forget([id])
+  clearOrder(id) // resume checkout (2.2.1): a deleted goal keeps no stored locked price
   removeTag(id) // v1.11.1 part 2: drop the goal's occasion tag (lib/occasions.js) when the goal is gone
 }
 
@@ -224,6 +226,7 @@ export function dropInstant(address, id) {
   if (!g || g.kind !== 'instant' || g.status !== 'buying' || g.payment) return
   if (g.orderRequested || payLockFor(id)) return
   forget([id])
+  clearOrder(id) // resume checkout (2.2.1): the record is gone, so its stored locked price goes too
 }
 
 // v2.1 "Get it now": at launch, remove instant records left 'buying' by a crashed session: no payment, no order ever

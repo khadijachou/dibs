@@ -13,6 +13,7 @@ import { switchStore } from './lib/poolSwitch.js'
 import { getPrices } from './lib/price.js'
 import { makeT } from './lib/i18n.js'
 import { getGoal, listGoals, progress, tidyInstant } from './lib/goals.js'
+import { pruneOrders } from './lib/orders.js'
 import { moveGoalsOnce } from './lib/goalsMove.js'
 import { initBurst, levelBandToAnnounce } from './lib/seen.js'
 import { markNewsSeen } from './lib/newsSeen.js'
@@ -378,6 +379,8 @@ export default function App() {
       const addr = (funded[0] || accounts[0]).address
       moveGoalsOnce(localStorage, addr, Date.now()) // v1.2.9: one-time move of the old per-address keys into dibs.goals
       tidyInstant(addr) // 2.1: drop instant-buy records a crashed session left empty (no payment, order or lock, 1h+ old)
+      pruneOrders(listGoals(addr).map((g) => g.id)) // 2.2.1: forget a stored locked price whose goal is gone
+
       initBurst(listGoals(addr), (g) => progress(g) >= 1) // first run of this version: no burst for goals already full
       migrateStampedOnce(listGoals(addr)) // 2.0.2: brands already got are marked stamped, so no pop-up for old cards
       setAddress(addr)

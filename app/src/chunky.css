@@ -1098,3 +1098,18 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .cp-ring-wait { position: absolute; inset: 0; pointer-events: none; }
 .cp-sheet .chunk-btn.cap, .cp-wait .chunk-btn.cap { flex-direction: column; gap: 1px; line-height: 1.15; }
 .cp-sheet .chunk-btn.cap small, .cp-wait .chunk-btn.cap small { font: 500 var(--fs-label)/1.2 var(--font-body); color: #fff6ec; opacity: .85; white-space: nowrap; }
+
+/* Resume checkout (2.2.1): the Home row for a locked price waiting to be paid, and the rc-back line on a restored
+   Redeem. Butter border and shadow (the price-lock accent); the row taps through to Redeem. */
+.rc-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 16px; border: 2px solid rgba(255,201,77,.45); background: var(--card); box-shadow: 0 3px 0 rgba(201,154,30,.35); color: var(--cream); text-align: left; cursor: pointer; margin: 2px 0 6px; }
+.rc-row:active { transform: translateY(3px); box-shadow: none; transition: transform 80ms, box-shadow 80ms; }
+:root[data-theme="light"] .rc-row { border-color: #F3D98A; box-shadow: 0 3px 0 #E9C970; background: #fff; }
+.rc-logo { width: 40px; height: 40px; border-radius: 12px; overflow: hidden; flex: none; }
+.rc-logo > * { width: 100%; height: 100%; }
+.rc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-tx b { font: 600 var(--fs-strong)/1.25 var(--font-display); }
+.rc-tx small { display: inline-flex; align-items: center; gap: 4px; font: 600 var(--fs-label) var(--font-body); color: #FFC94D; font-variant-numeric: tabular-nums; }
+:root[data-theme="light"] .rc-tx small { color: #946a00; }
+.rc-chev { color: var(--muted); display: inline-flex; }
+.rc-back { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: rgba(43,196,143,.12); color: #2BC48F; font: 600 var(--fs-meta) var(--font-body); }
+:root[data-theme="light"] .rc-back { color: #15896A; }

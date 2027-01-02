@@ -14,6 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.2.1 "resume checkout": a locked price survives leaving the payment screen (it waits on Home, one tap back to the
+  // same price), and Nimiq Pay's "cannot start the Lightning payment" gets a clear message. No sheet, so no pop-up.
+  { date: '2027-01-02', key: 'news_120', v: '2.2.1' },
   // v2.2 "Together": chip in to a friend's goal. The one-time sheet ships ahead of the version bump; bigSheetFor keeps it
   // hidden until the app reaches 2.2.0. Not big (no More dot): the sheet shows it, then a line in What's new.
   { date: '2026-12-29', key: 'news_119', v: '2.2', hero: true, title: 'bigup_22_title', dib: 'bigup_22_dib', sheet: [

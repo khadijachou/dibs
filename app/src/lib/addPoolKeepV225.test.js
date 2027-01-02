@@ -102,11 +102,16 @@ const BASE = '84132ea' // Dibs 2.0 part 24, the base of part 25
 // stake, unlock, pay and txOutcome calls are byte-for-byte frozen, see getItNowV210); the demo wallet (mockProvider.js)
 // simulates the new call; deposit.js carries a `from` field and marks a chip-in added after a confirmed deposit; and
 // dibMoments.js adds the cp_moment Dib moment. No deposit, stake, unlock, price or earned maths changed.
+// Dibs 2.2.1 (resume checkout): the new orders.js keeps a locked price on the phone (dibs.orders) so leaving Redeem
+// survives, and errors.js classifies one more Nimiq Pay failure (PAY_SWAP_UNAVAILABLE, the swap refusing to start).
+// Both are additive: goals.js clears a stored order when its goal is gone, but no deposit, stake, unlock, price or
+// earned maths changed (the money path is proven verbatim in getItNowV210).
 const ALLOWED = ['/i18n.js', '/poster.js', '/news.js', '/avatars.js', '/looks.js', '/friends.js', '/collection.js', '/holiday.js', '/holidayState.js',
   '/instant.js', '/goals.js', '/goalOrder.js', '/profileStats.js', '/yearRecap.js', '/boards.js', '/xp.js', '/history.js', '/stats.js',
   '/brands.js', '/api.js', '/fiatValue.js', '/diagnostics.js', '/startup.js', '/freshStart.js', '/catalog.js', '/useCatalog.js', '/splashTiming.js', '/badges.js',
   '/pools.js', '/poolsApi.js', '/watch.js', '/sound.js', '/firstStart.js', '/fdBack.js', '/quests.js',
-  '/chipIn.js', '/nimiq.js', '/mockProvider.js', '/deposit.js', '/dibMoments.js']
+  '/chipIn.js', '/nimiq.js', '/mockProvider.js', '/deposit.js', '/dibMoments.js',
+  '/orders.js', '/errors.js']
 test('no file under lib/ other than i18n.js (and the listed display-only exceptions) differs from the base commit', () => {
   const out = execSync(`git -C ${new URL('../../', SRC).pathname} diff --name-only ${BASE} -- app/src/lib`, { encoding: 'utf8' })
   const changed = out.split('\n').map((s) => s.trim()).filter(Boolean)

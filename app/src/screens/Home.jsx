@@ -9,7 +9,8 @@ import { popularPicks, launchSeed } from '../lib/popularPicks.js'
 import { JoinBoardsSheet } from '../components/FriendsParts.jsx'
 import { boardsGoalOfferDue, markBoardsGoalShown, hideBoardsGoalOffer, setBoardsAskNever, BOARDS_EVENT } from '../lib/boards.js'
 import { fmtFiatValue } from '../lib/fiatValue.js'
-import { listGoals, progress, savedNim, isSavingGoal, stakerFlag } from '../lib/goals.js'
+import { listGoals, progress, savedNim, isSavingGoal, stakerFlag, getGoal, payLockFor } from '../lib/goals.js'
+import { soonestOrder } from '../lib/orders.js'
 import { firstStartNim, lowWallet, notStarted } from '../lib/firstStart.js'
 import { takeFdBack, pruneFdBack } from '../lib/fdBack.js'
 import { giftOf } from '../lib/gifts.js'
@@ -194,6 +195,42 @@ export function goalBrand(goal) {
   return brandOf(findItem(goal.itemId)) || { name: goal.itemName }
 }
 
+// Resume checkout (2.2.1, option A): a live mm:ss countdown for a stored order's price lock. Returns 0 (hidden) with no
+// expiry. Mirrors the Redeem countdown, display only.
+function useCountdown(expiresAt) {
+  const [left, setLeft] = useState(() => (expiresAt ? Math.max(0, Math.round((Date.parse(expiresAt) - Date.now()) / 1000)) : 0))
+  useEffect(() => {
+    if (!expiresAt) { setLeft(0); return undefined }
+    const tick = () => setLeft(Math.max(0, Math.round((Date.parse(expiresAt) - Date.now()) / 1000)))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [expiresAt])
+  return left
+}
+
+// One row above the goals for the locked price that expires first, shown only when no pay lock owns that goal (the
+// unknown-outcome flow owns a locked goal). The whole row opens Redeem, which restores the same order and countdown.
+// It disappears at expiry (live tick) or once paid (the stored order is cleared). Shown on the hub and the empty Home.
+function ResumeRow() {
+  const { t, address, go } = useApp()
+  const found = soonestOrder(Date.now(), { hasPayLock: payLockFor })
+  const goal = found ? getGoal(address, found.goalId) : null
+  const left = useCountdown(found?.order?.expiresAt)
+  if (!found || !goal || left <= 0) return null
+  const brand = goalBrand(goal)
+  const name = (goal.brandName || brand.name || '').replace(/ gift card$/i, '')
+  const value = detailText(t, goal, { short: true })
+  const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+  return (
+    <button type="button" className="rc-row" onClick={() => go('redeem', { goalId: goal.id })}>
+      <span className="rc-logo"><BrandLogo brand={brand} /></span>
+      <span className="rc-tx"><b>{t('rc_row', { brand: name, value })}</b><small><Icon name="info" size={12} stroke={2.6} /> {t('rc_row_sub', { time: mm })}</small></span>
+      <span className="rc-chev" aria-hidden="true"><Icon name="chevron" size={18} /></span>
+    </button>
+  )
+}
+
 export default function Home() {
   const { address } = useApp()
   const goals = labSample()?.goals ?? listGoals(address)
@@ -249,6 +286,8 @@ function Welcome() {
         </div>
         {/* Switch pool (v1.9): a phone with no goals still sees the moving / ready / finish-setting-up card. */}
         <PoolSwitchBanner address={address} />
+        {/* Resume checkout (2.2.1): an instant buy's locked price waiting to be paid, even with no saving goals. */}
+        <ResumeRow />
         <OpenInNimiqPay />
         <StatsCard />
         {/* Popular picks: one brand per category, region-aware, not already in the promo carousel. */}
@@ -343,6 +382,8 @@ function Hub({ goals }) {
         <h2 className="sr-only">{t('home_title')}</h2>
         {/* Switch pool (v1.9): the moving / ready / recovering card sits above the active goals (step 2 is offered here too). */}
         <PoolSwitchBanner address={address} />
+        {/* Resume checkout (2.2.1): a locked price waiting to be paid, above the goals. */}
+        <ResumeRow />
         {/* Dib's line, the goal chips and the goal carousel, one block that keeps the Dib subject in step with the card. */}
         {live.length > 0 && <Goals goals={live} earned={earned} switching={switching} />}
         {/* Usage stats: asked once to users who finished onboarding before the consent step. */}
