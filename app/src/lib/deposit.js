@@ -52,7 +52,7 @@ export function confirmPending(p, address = p.address) {
   pending.clear()
   if (!goal) return null
   if (goal.deposits.some((d) => d.id === p.id)) return goal
-  const updated = addDeposit(address, p.goalId, { id: p.id, nim: p.nim, tx: p.tx || '', from: p.from || null })
+  const updated = addDeposit(address, p.goalId, { id: p.id, nim: p.nim, tx: p.tx || '', from: p.from || null, chipHash: p.chipHash || null })
   // v2.2: a confirmed chip-in add marks the inbox entry added (its NIM stops counting as waiting) and counts the stat.
   if (p.chipHash) chipAdded(p.chipHash)
   return updated

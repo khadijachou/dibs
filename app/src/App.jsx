@@ -74,6 +74,7 @@ import BadgeStamp from './components/BadgeStamp.jsx'
 import { BackInStock } from './components/NotifyRow.jsx'
 import { check as checkBadges, getBadges } from './lib/badges.js'
 import { syncChipRecords, receiveChipIns, recheckChipPending, chipSentCount } from './lib/chipIn.js'
+import { storeThanks, markThanksMomentShown, markThanksSeen } from './lib/together.js'
 import { getDailyDays, getQuestsDone, levelOf, rankOf, recordVisit, xpSummary } from './lib/xp.js'
 import { checkDaily, checkQuest, weeklyXp } from './lib/quests.js'
 import { getMonthly, settleMonthly } from './lib/monthly.js'
@@ -620,6 +621,16 @@ export default function App() {
         // v2.2 chip in: verify each relayed notice on the chain and show only what checks out (queues the Dib moment,
         // leaves a History row). Dropped silently if it does not check out; the server notice is marked seen either way.
         if (Array.isArray(r?.chipIns) && r.chipIns.length) receiveChipIns(r.chipIns).catch(() => {})
+        // v2.2.2 together: a friend you chipped in to said thanks. Store the new notices, queue one cheer Dib moment
+        // each (the line names the owner and brand, the message follows in quotes), then mark them seen so the server
+        // drops them. The thanks stay on the phone for History. No amount, address or hash is in the notice.
+        if (Array.isArray(r?.chipThanks) && r.chipThanks.length) {
+          for (const n of storeThanks(r.chipThanks)) {
+            enqueueMoment('tg_moment', { from: n.ownerId, brand: n.brandKey || null, msg: n.message || null })
+            markThanksMomentShown(n.id)
+            markThanksSeen(n.id).catch(() => { /* the server drops it on its own TTL too */ })
+          }
+        }
       })
       .catch(() => { if (live) giftsRef.current = [] })
       .finally(() => { if (live) setRevealReady(true) })

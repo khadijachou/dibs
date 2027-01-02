@@ -1113,3 +1113,40 @@ button.tl-btn:focus-visible { border-radius: 14px; }
 .rc-chev { color: var(--muted); display: inline-flex; }
 .rc-back { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; background: rgba(43,196,143,.12); color: #2BC48F; font: 600 var(--fs-meta) var(--font-body); }
 :root[data-theme="light"] .rc-back { color: #15896A; }
+
+/* Together, part 2 (v2.2.2): the owner's "Say thanks" pill and sheet, and the together moment when a chipped-in goal is
+   ready. Colours follow the chip-in family (mint accent, coral heart). Font sizes are --fs-* tokens; the two sheet titles
+   (.tg-sheet h2 21, .tg-h 22) and the message field (.tg-msg-field 16) are the listed typeScale exceptions. */
+.tg-pill { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 9px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; color: var(--cream); font: 600 var(--fs-label) var(--font-body); cursor: pointer; width: fit-content; }
+.tg-pill.sent { border-color: transparent; background: rgba(43,196,143,.14); color: #2BC48F; cursor: default; }
+:root[data-theme="light"] .tg-pill.sent { color: #15896A; }
+.dep2-tx .tg-pill { display: flex; }
+.tg-wait-thx { width: 100%; }
+.tg-pill.sent.tg-wait-thx { justify-content: center; padding: 12px; }
+.tg-sheet { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.tg-sheet h2 { margin: 0; font: 600 21px/1.2 var(--font-display); }
+.tg-sub { margin: -4px 0 0; color: var(--muted); font-size: var(--fs-body); line-height: 1.45; }
+.tg-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tg-chip { padding: 8px 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--cream); font: 600 var(--fs-meta) var(--font-body); cursor: pointer; }
+.tg-chip.on { border-color: #15896A; background: rgba(43,196,143,.14); }
+.tg-msg { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line); }
+.tg-msg-field { width: 100%; border: 0; background: transparent; resize: none; color: var(--cream); font: 500 16px var(--font-body); line-height: 1.4; outline: none; }
+.tg-msg small { align-self: flex-end; color: var(--muted); font-size: var(--fs-label); }
+.tg-sheet > .chunk-btn { width: 100%; }
+.tg-card { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 22px 18px 18px !important; }
+.tg-over { font: 700 var(--fs-label)/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: #2BC48F; }
+:root[data-theme="light"] .tg-over { color: #15896A; }
+.tg-art { display: flex; flex-direction: column; align-items: center; }
+.tg-logo { width: 84px; height: 84px; border-radius: 22px; overflow: hidden; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+.tg-logo * { width: 100% !important; height: 100% !important; border-radius: 0 !important; }
+.tg-avs { display: flex; margin-top: -14px; }
+.tg-av { margin-left: -8px; border-radius: 50%; box-shadow: 0 0 0 3px var(--card); line-height: 0; }
+.tg-av:first-child { margin-left: 0; }
+.tg-h { margin: 4px 0 0; font: 600 22px/1.25 var(--font-display); }
+.tg-acts { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.tg-acts > * { width: 100%; }
+.tg-hav { border-radius: 50%; overflow: hidden; line-height: 0; }
+.tg-hbadge { background: #E8482A !important; color: #fff !important; }
+.tg-hmsg { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 10px 10px 10px 3px; background: var(--chunk-track); font: 500 var(--fs-meta)/1.35 var(--font-body); color: var(--cream); width: fit-content; max-width: 100%; }
+.tg-htag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(43,196,143,.14); color: #2BC48F; font: 700 var(--fs-label) var(--font-body); }
+:root[data-theme="light"] .tg-htag { color: #15896A; }

@@ -60,6 +60,12 @@ export function DibSaysMoment({ moment, reduced, base, className = 'home-dib', s
     const g = getGoal(address, moment.goalId)
     const brand = g?.brandName || brandByKey(g?.brandKey)?.name || ''
     text = t('cp_moment', { name, amount: fmtNim(Math.round(moment.amount || 0), lang), brand })
+  } else if (moment.m === 'tg_moment') {
+    // v2.2.2: a friend you chipped in to said thanks. The friend has no local goal for it, so the brand comes from the
+    // moment's brand key; the owner's optional message follows in quotes.
+    const name = friendInfo(moment.from)?.name || t('frd_title')
+    const brand = brandByKey(moment.brand)?.name || ''
+    text = t('tg_moment', { name, brand }) + (moment.msg ? ` “${moment.msg}”` : '')
   } else {
     text = momentLine(t, moment.m, moment.amount, lang)
   }

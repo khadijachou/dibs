@@ -14,6 +14,9 @@
 // Optional on a sheet-carrying release: hero: true, with title and dib (i18n keys). The sheet then leads with a waving
 // Dib, the release's own title (Poppins 800) and Dib's line, instead of the generic "What's new in v{v}" head.
 export const NEWS = [
+  // v2.2.2 "Together, part 2": the owner can say thanks when a friend chips in, and sees who helped when a goal is ready.
+  // Display and a small signed relay; no sheet, so no pop-up. A line in What's new only (not big, no More dot).
+  { date: '2027-01-02', key: 'news_121', v: '2.2.2' },
   // v2.2.1 "resume checkout": a locked price survives leaving the payment screen (it waits on Home, one tap back to the
   // same price), and Nimiq Pay's "cannot start the Lightning payment" gets a clear message. No sheet, so no pop-up.
   { date: '2027-01-02', key: 'news_120', v: '2.2.1' },

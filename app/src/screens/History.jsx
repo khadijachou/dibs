@@ -15,7 +15,10 @@ import { BADGE, UNLOCK_TITLE, dayDeposits, fmtTime, foldHistoryRewards } from '.
 import { steps, stepsByDay, useEarnLog } from '../lib/earnLog.js'
 import { labSample } from '../lib/labSample.js'
 import { getInbox } from '../lib/chipIn.js'
+import { getThanks } from '../lib/together.js'
 import { friendInfo } from '../lib/friends.js'
+import { brandByKey } from '../components/FriendsParts.jsx'
+import { FriendAvatar } from '../components/Avatar.jsx'
 
 const EXPLORER = 'https://nimiq.watch/#'
 const CHIPS = [['all', 'po_chip_all'], ['dep', 'po_chip_dep'], ['rw', 'po_chip_rw'], ['cards', 'po_chip_cards']]
@@ -54,7 +57,12 @@ export default function History({ focus, brand = null }) {
     id: `cp-${e.hash}`, type: 'chip', at: e.at, nim: e.nim, goalId: e.goalId,
     goal: itemLabel(t, goalById.get(e.goalId)), name: friendInfo(e.friendId)?.name || t('frd_title'),
   }))
-  const events = [...timeline, ...chipEvents].sort((a, b) => String(b.at).localeCompare(String(a.at)))
+  // Together (v2.2.2): a thanks the user received for a chip in they sent (lib/together.js, kept on the phone). Its own
+  // History row: the owner's avatar with a heart badge, no amount, no tx. The owner and brand are read from the notice.
+  const thanksEvents = sample ? [] : getThanks().map((e) => ({
+    id: `tg-${e.id}`, type: 'thanks', at: e.at, ownerId: e.ownerId, brandKey: e.brandKey, message: e.message || '',
+  }))
+  const events = [...timeline, ...chipEvents, ...thanksEvents].sort((a, b) => String(b.at).localeCompare(String(a.at)))
 
   // Rewards: one row a day at most (lib/earnLog.js stepsByDay), with the day's amount, the note time and the note's pool.
   const rewardDays = stepsByDay(steps(log?.points || []))
@@ -158,7 +166,32 @@ export default function History({ focus, brand = null }) {
     </li>
   )
 
+  // A thanks row (v2.2.2, friend side): the owner's avatar with a coral heart badge, "{name} said thanks", "Chip in to
+  // {brand}", the message in a chat bubble when present, then the mint "Thanks" tag and the time. No amount, no tx.
+  const thanksRow = (e) => {
+    const owner = friendInfo(e.ownerId)
+    const name = (owner && owner.name) || t('frd_title')
+    const brand = brandByKey(e.brandKey)?.name || ''
+    return (
+      <li key={e.id} className="tl-row thanks">
+        <div className="tl-btn static">
+          <span className="tl-logo" aria-hidden="true">
+            <span className="tl-logo-img tg-hav"><FriendAvatar avatar={owner?.avatar} name={name} size={44} frame={owner?.look?.frame} /></span>
+            <span className="tl-badge tg-hbadge"><Icon name="heart" size={12} stroke={2.8} /></span>
+          </span>
+          <span className="tl-main">
+            <b>{t('tg_hist', { name })}</b>
+            <span className="tl-goal">{t('tg_hist_for', { brand })}</span>
+            {e.message && <span className="tg-hmsg">“{e.message}”</span>}
+          </span>
+          <span className="tl-end"><span className="tg-htag">{t('tg_hist_tag')}</span><span className="tl-time">{fmtTime(e.at, lang)}</span></span>
+        </div>
+      </li>
+    )
+  }
+
   const actionRow = (e) => {
+    if (e.type === 'thanks') return thanksRow(e)
     // v2.1: a pending "Bought now" row (an instant buy left mid-payment) taps back into Redeem for that record, where
     // the existing lock / polling / confirm logic resolves it, exactly as Get my card does for a saving goal.
     if (e.pending) {

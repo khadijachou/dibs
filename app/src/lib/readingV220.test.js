@@ -65,7 +65,9 @@ const LEGAL_KEYS = [
 // Dibs 2.1 "Get it now": terms_1b adds that, with enough NIM in the wallet, a card can be bought now with no saving.
 // Dibs 2.2 "Chip in": a sixth Friends-privacy group (privacy_8b6) and an eighth Terms section (terms_8) are added for
 // chip in, with LEGAL_UPDATED bumped to 2026-12-29.
-const LEGAL_HASH = '59362dab4a5c9f42b65833ad9db43afbf3513de2b014e50dae66fd30aa03e39e'
+// Dibs 2.2.2 "Together, part 2": privacy_8b6 gains one sentence, that a thanks message for a chip in is relayed to that
+// friend and kept until they open it (the same model as chip-in and gift messages), with LEGAL_UPDATED bumped to 2027-01-02.
+const LEGAL_HASH = '591f7bf5be2d1a41c22646cd564034d501f3e4ad4d265a00e3c6561c7679dab3'
 
 test('part 20: the legal section strings are unchanged (display only)', () => {
   for (const k of LEGAL_KEYS) {

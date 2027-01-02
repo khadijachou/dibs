@@ -39,6 +39,8 @@ import { CardFlip, GiftFace, useCardFlip } from '../components/CardFlip.jsx'
 import { ChunkyCard, ChunkyButton, MilestonePath } from '../components/chunky.jsx'
 import { DibRow } from '../components/GoalDib.jsx'
 import { ChipSwitchCard, ChipWaitCard } from '../components/Chip.jsx'
+import { ThanksSheet, TogetherSheet, ThanksPill } from '../components/Together.jsx'
+import { isThanked, isThxHidden, togetherShown, markTogetherShown, liveContributors } from '../lib/together.js'
 import { FriendAvatar } from '../components/Avatar.jsx'
 import { chipEligible, getInbox, pctOf } from '../lib/chipIn.js'
 import { enabled as friendsEnabled, isOn as friendsIsOn, friendInfo } from '../lib/friends.js'
@@ -106,6 +108,13 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const closeMoveSrc = useCallback(() => setMoveSrc(null), [])
   const alive = useRef(true)
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  // v2.2.2 together: the "Say thanks" sheet ({ friendId, brandName, hash }), the one-time together sheet, and a tick that
+  // re-renders the thanks pills after a send so they flip to "Thanks sent" (the state lives in lib/together.js storage).
+  const [thanks, setThanks] = useState(null)
+  const [together, setTogether] = useState(false)
+  const [, bumpThx] = useState(0)
+  const openThanks = useCallback((a) => setThanks(a), [])
+  const onThxDone = useCallback(() => bumpThx((n) => n + 1), [])
 
   const saved = goal ? savedNim(goal) : 0
   const remaining = goal ? Math.max(0, goal.targetNim - saved) : 0
@@ -265,6 +274,16 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
   const dismissResume = () => { resumeDismissed.add(goal.id); setResumeHidden(true) }
   const reached = saved >= goal.targetNim
   const pct = progress(goal)
+  // v2.2.2 together moment (owner only): when a saving goal a friend chipped in to reaches 100 %, show the together sheet
+  // once per goal. Queued after the ring burst (a short delay) so it never collides with it or the milestone moment; no
+  // sheet when no contributor remains (all removed). markTogetherShown on open makes it once per goal forever.
+  useEffect(() => {
+    if (!reached || goal.status !== 'saving') return undefined
+    if (!(friendsEnabled() && friendsIsOn()) || togetherShown(goal.id)) return undefined
+    if (liveContributors(goal).length === 0) return undefined
+    const id = setTimeout(() => { if (!alive.current) return; markTogetherShown(goal.id); setTogether(true) }, 1400)
+    return () => clearTimeout(id)
+  }, [goal.id, reached, goal.status]) // eslint-disable-line react-hooks/exhaustive-deps
   const switchPaused = gate.paused
   const amountNim = parseNim(amount)
   const p = planOf(goal)
@@ -585,11 +604,16 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
             row. Only on a saving goal under 100 % that is not unlocking, with Friends on. The switch card follows chipEligible. */}
         {friendsEnabled() && friendsIsOn() && chipEligible(goal, pctOf(goal)) && (<>
           {getInbox().filter((e) => e.goalId === goal.id && !e.added).slice().reverse().map((e) => (
-            <ChipWaitCard key={e.hash} goal={goal} brand={brand} entry={e} />
+            <ChipWaitCard key={e.hash} goal={goal} brand={brand} entry={e} onThanks={openThanks} />
           ))}
           <ChipSwitchCard goal={goal} brand={brand} />
         </>)}
         <DibRow goal={goal} plan={p} />
+        {/* v2.2.2 together: the owner's thanks sheet and the one-time together moment (both display + a signed relay). */}
+        {thanks && <ThanksSheet friendId={thanks.friendId} brandName={thanks.brandName} hash={thanks.hash} onClose={() => setThanks(null)} onSent={onThxDone} onHidden={onThxDone} />}
+        {together && <TogetherSheet goal={goal} brand={brand} onClose={() => setTogether(false)}
+          onStartUnlock={() => { setTogether(false); go('unlock', { goalId: goal.id }) }}
+          onSayThanks={(c) => { setTogether(false); setThanks({ friendId: c.id, brandName: brand.name, hash: c.hash }) }} />}
         {/* v1.11 Weekly plan card: the week dots, the pace state and (at 2+ weeks to catch up) Move / Get my NIM back. */}
         {goal.status === 'saving' && (
           <WeeklyPlan goal={goal} canManage={canManage} startUnlockBy={startUnlockBy(goal)}
@@ -633,7 +657,8 @@ export default function Goal({ goalId, created, amount: preset, moveFrom = null,
                     {f
                       ? <span className="dep2-ic cp-av-ic" aria-hidden="true"><FriendAvatar avatar={f.avatar} name={fname} size={30} /></span>
                       : <span className={`dep2-ic${tile.mint ? ' mint' : ''}`} aria-hidden="true"><Icon name={tile.icon} size={17} /></span>}
-                    <span className="dep2-tx"><b className="dep2-amt">{d.nim < 0 ? '−' : '+'}{fmtNim(Math.abs(d.nim), lang)} NIM</b>{f ? <small className="dep2-note">{t('cp_row', { name: fname })}</small> : (rowLabel(d) && <small className="dep2-note">{rowLabel(d)}</small>)}</span>
+                    <span className="dep2-tx"><b className="dep2-amt">{d.nim < 0 ? '−' : '+'}{fmtNim(Math.abs(d.nim), lang)} NIM</b>{f ? <small className="dep2-note">{t('cp_row', { name: fname })}</small> : (rowLabel(d) && <small className="dep2-note">{rowLabel(d)}</small>)}
+                      {f && d.chipHash && !isThxHidden(d.chipHash) && <ThanksPill sent={isThanked(d.chipHash)} onClick={() => openThanks({ friendId: d.from, brandName: brand.name, hash: d.chipHash })} />}</span>
                     <span className="dep2-date">{Date.now() - Date.parse(d.at) < 60_000 ? t('goal_just_now') : fmtDate(d.at, lang)}</span>
                   </div>
                 )

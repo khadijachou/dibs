@@ -4,6 +4,7 @@ import { burstSeen, markBurst } from '../lib/seen.js'
 import { armBoardsGoalOffer } from '../lib/boards.js'
 import { listGoals } from '../lib/goals.js'
 import { waitingNim } from '../lib/chipIn.js'
+import { ringWaitSegment } from '../lib/ringJoin.js'
 import { useApp } from '../App.jsx'
 import { fmtNim } from '../lib/format.js'
 import { useXp } from '../lib/useXp.js'
@@ -141,15 +142,18 @@ function ProgressRing({ goal, pct, milestone, size = 100, stroke = 12 }) {
   // the staked arc plus the segment never passes 100 %. The percent text and every count stay staked-only. Home and details.
   const waiting = goal.targetNim > 0 && goal.status === 'saving' ? waitingNim(goal.id) : 0
   const segPct = waiting > 0 ? Math.min((waiting / goal.targetNim) * 100, Math.max(0, 100 - pct * 100)) : 0
+  // v2.2.2 ring join: start the waiting segment after the coral arc's round cap (lib/ringJoin.js), butt-capped, so the
+  // two never overlap; null when the segment would sit entirely under the cap.
+  const seg = segPct > 0 ? ringWaitSegment(pct, segPct, stroke) : null
   return (
     <div className={`ring-wrap${milestone ? ' ms-pulse' : ''}${phase === 'go' ? ' burst' : ''}${styled ? ` lk-ring lk-ring-${ring}` : ''}`}>
       {styled
         ? <StyleRing value={pct} size={size} style={ring} stroke={stroke} />
         : <Ring value={pct} size={size} stroke={stroke} label={`${Math.round(pct * 100)}%`} track="var(--ring-track)" color={mint ? MINT : CORAL} />}
-      {segPct > 0.1 && (
+      {seg && (
         <svg className="cp-ring-wait" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
           <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(43,196,143,.55)" strokeWidth={stroke} pathLength={100}
-            strokeDasharray={`${segPct.toFixed(2)} 100`} strokeDashoffset={(-pct * 100).toFixed(2)} transform="rotate(-90 60 60)" />
+            strokeDasharray={`${seg.length.toFixed(2)} 100`} strokeDashoffset={seg.offset.toFixed(2)} strokeLinecap="butt" transform="rotate(-90 60 60)" />
         </svg>
       )}
       <div className={`pct${notStarted ? ' fd-ns' : ''}`}>{notStarted ? t('fd_not_started') : `${Math.round(pct * 100)}%`}</div>

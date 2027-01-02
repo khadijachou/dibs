@@ -16,6 +16,8 @@ import { giftMessageError } from '../lib/gifts.js'
 import { holidayDateOn } from '../lib/holidayState.js'
 import { XP } from '../lib/xp.js'
 import { chipRecFor, setChipSwitch, getChip, chipIn, recheckChipPending, getChipPending } from '../lib/chipIn.js'
+import { isThanked, isThxHidden } from '../lib/together.js'
+import { ThanksPill } from './Together.jsx'
 
 const CHIPS = [1000, 5000, 10000]
 const FREE_BANNERS = ['birthday', 'thanks', 'congrats', 'because'] // the free gift banner row (lib/giftBanners.js), reused
@@ -50,15 +52,19 @@ export function ChipSwitchCard({ goal, brand }) {
 }
 
 // ---- owner: a waiting card (spec 5), one per chip-in not yet added ----------------------------------------------
-export function ChipWaitCard({ goal, brand, entry }) {
+export function ChipWaitCard({ goal, brand, entry, onThanks }) {
   const { t, lang, go } = useApp()
-  const f = friendInfo(entry.friendId) || {}
-  const name = f.name || t('frd_title') // a removed friend: a neutral label, never an id
+  const f = friendInfo(entry.friendId)
+  const name = (f && f.name) || t('frd_title') // a removed friend: a neutral label, never an id
   const hasBanner = entry.banner && entry.banner !== 'none'
+  // v2.2.2 "Say thanks": a secondary button under Add to {brand}, or the mint "Thanks sent" pill once sent. Hidden when
+  // the friend is gone (no friendInfo) or the server refused the thanks for this chip-in (isThxHidden).
+  const canThank = Boolean(f) && !isThxHidden(entry.hash)
+  const thanked = isThanked(entry.hash)
   return (
     <ChunkyCard className="cp-wait">
       <div className="cp-wait-top">
-        <FriendAvatar avatar={f.avatar} name={name} size={40} frame={f.look?.frame} />
+        <FriendAvatar avatar={f?.avatar} name={name} size={40} frame={f?.look?.frame} />
         <span className="cp-wait-tx"><b>{t('cp_got', { name, amount: fmtNim(entry.nim, lang) })}</b><small>{t('cp_wait_sub', { brand: brand.name })}</small></span>
       </div>
       {entry.message && (
@@ -67,10 +73,12 @@ export function ChipWaitCard({ goal, brand, entry }) {
           <span>{entry.message}</span>
         </div>
       )}
-      {/* Add to {brand} takes the full row. A chip-in thanks (with a server endpoint) comes in a later 2.2.x. */}
       <ChunkyButton variant="primary" size={58} className="cap cp-wait-add" onClick={() => go('goal', { goalId: goal.id, mode: 'add', amount: entry.nim, topUp: true, from: entry.friendId, chipHash: entry.hash })}>
         <span>{t('cp_add_to', { brand: brand.name })}</span><small>{t('confirm_hint')}</small>
       </ChunkyButton>
+      {canThank && (thanked
+        ? <span className="tg-pill sent tg-wait-thx"><Icon name="check" size={12} stroke={3} />{t('tg_sent')}</span>
+        : <ChunkyButton variant="secondary" size={48} className="tg-wait-thx" onClick={() => onThanks?.({ friendId: entry.friendId, brandName: brand.name, hash: entry.hash })}>{t('tg_say')}</ChunkyButton>)}
     </ChunkyCard>
   )
 }

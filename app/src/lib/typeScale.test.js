@@ -162,6 +162,9 @@ const EXCEPTIONS = {
   '.gin-instant': 'the Get it now "Instant" pill: 11 px Poppins 700 uppercase (Dibs 2.1, under the 12 label token, like the other small pills)',
   '.cp-amt-v': 'the chip-in amount field: 40 px Poppins 700 (v2.2, the typed amount headline, above the 32 display token, like the Add / target amount)',
   '.cp-done h2': 'the chip-in done / checking / unseen title: 21 px Poppins 600 (v2.2, no token between heading 18 and title 26, like dq-done-h)',
+  '.tg-sheet h2': 'the Say thanks sheet title: 21 px Poppins 600 (v2.2.2, no token between heading 18 and title 26, like cp-done h2)',
+  '.tg-h': 'the together moment title: 22 px Poppins 600 (v2.2.2, no token between heading 18 and title 26, like the other moment titles)',
+  '.tg-msg-field': FIELD, // the thanks message field: 16 px (v2.2.2, a form field, never under 16 px so iOS does not zoom)
 }
 
 const ALL = CSS.flatMap(rules)

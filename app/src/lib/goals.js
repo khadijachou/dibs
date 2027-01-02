@@ -119,13 +119,15 @@ export function updateGoal(address, id, patch) {
   return next.find((g) => g.id === id)
 }
 
-export function addDeposit(address, id, { nim, tx, id: depositId = null, from = null }) {
+export function addDeposit(address, id, { nim, tx, id: depositId = null, from = null, chipHash = null }) {
   const g = getGoal(address, id)
   if (!g) return null
-  // v2.2 "chip in": a deposit that adds a friend's chip-in carries `from` (the friend id, display only). Omitted when
-  // absent so an ordinary deposit keeps the exact shape it always had.
+  // v2.2 "chip in": a deposit that adds a friend's chip-in carries `from` (the friend id, display only) and, since
+  // v2.2.2, `chipHash` (the chip-in's transaction hash) so the owner's thanks belongs to the right chip-in. Both are
+  // omitted when absent so an ordinary deposit keeps the exact shape it always had.
   const dep = { id: depositId, nim, tx, at: new Date().toISOString() }
   if (from) dep.from = from
+  if (chipHash) dep.chipHash = chipHash
   return updateGoal(address, id, { deposits: [...g.deposits, dep] })
 }
 
